@@ -24,6 +24,11 @@ The site ships as two images under one tag: a frontend and an API.
   origin and needs no CORS.
 - One `Dockerfile` has a final stage per image. Only the frontend stage runs the Node stage.
 - The cv page renders on the client from the API.
+- The chart ships one NetworkPolicy per workload, off by default, with egress. The frontend may
+  reach DNS and, only while `config.umami.url` is set, Umami. The API may reach DNS only. The
+  API's egress to cvd is added with its first endpoint.
+- The chart nests its values by workload under `frontend` and `api`, with the shared settings
+  under `config`. This is a breaking change, and the chart README lists every move.
 
 ## Consequences
 

@@ -23,7 +23,9 @@ nested `AGENTS.md` files that load when a file below their directory is read.
 - `internal/depsync` holds the tests behind `task check:govue-version`.
 - `web/` is the Vue SPA.
 - `charts/simon-ostendorf.de/` is the Helm chart. Its `README.md` covers installing and
-  configuring it.
+  configuring it. Values are nested by workload (`frontend`, `api`) with shared settings under
+  `config`. The routing is fixed: `/api` goes to the API, the rest to the frontend. Images are
+  `simon-ostendorf-de-frontend` and `simon-ostendorf-de-api`.
 - One `Dockerfile` has a final stage per image, `frontend` and `api`.
   `docker-compose.yaml` runs both for local development.
 - Both `simon-ostendorf.de` and `www.simon-ostendorf.de` exist in production, with `www`
@@ -35,6 +37,7 @@ nested `AGENTS.md` files that load when a file below their directory is read.
 - `cmd/frontend/AGENTS.md`: govue's frontend, legal aliases, counting, access log, dev proxy.
 - `cmd/api/AGENTS.md`: the API, its JSON 404 and the rule that it embeds no frontend.
 - `internal/routes/AGENTS.md`: the route table, its two validators and the path rule.
+- `charts/AGENTS.md`: the chart's shape, the NetworkPolicy rules and its checks.
 - `web/AGENTS.md`: the Vue SPA, i18n, legal texts, the generated theme and the prerender.
 
 ## Docs

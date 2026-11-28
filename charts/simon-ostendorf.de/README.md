@@ -157,9 +157,9 @@ other ingress and egress for its pods. A policy selects only its own part's pods
 The frontend has no egress unless `config.umami.url` is set. Page views are counted on the
 server, so the frontend then needs DNS and Umami. While the URL is set,
 `frontend.networkPolicy.umami` needs a `cidr` (a Umami outside the cluster), a
-`namespaceSelector` or a `podSelector` (one inside it), or the render fails. Without the rule the
-page views would be dropped. `frontend.networkPolicy.umami.port` is the port `config.umami.url` names, `443` by
-default.
+`namespaceSelector` or a `podSelector` (one inside it), or the render fails. Without the rule
+the page views would be dropped. `frontend.networkPolicy.umami.port` is the port
+`config.umami.url` names, `443` by default.
 
 No rule admits kubelet probe traffic: traffic from the node a pod runs on is always allowed.
 

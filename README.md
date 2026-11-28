@@ -115,8 +115,10 @@ docker build --target api .
 ```
 
 Each image is one manifest list for `linux/amd64` and `linux/arm64`. Both images are released
-under one tag. `docker-compose.yaml` is for local development only; see
-`charts/simon-ostendorf.de/README.md` for a cluster installation.
+under one tag, as `ghcr.io/ostendorf-cloud/simon-ostendorf-de-frontend` and
+`ghcr.io/ostendorf-cloud/simon-ostendorf-de-api`. `docker-compose.yaml` is for local
+development only; see `charts/simon-ostendorf.de/README.md` for a cluster installation, its
+values and its NetworkPolicy objects.
 
 ## Development
 
