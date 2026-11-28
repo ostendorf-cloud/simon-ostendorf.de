@@ -8,10 +8,11 @@ permissions: {}
 
 jobs:
   # The site's two images, the frontend and the API, released under one tag
-  # and deployed together. The frontend keeps the repository's own image
-  # name, the API adds "-api": the two have to agree with the image
-  # repositories the chart defaults to in charts/simon-ostendorf.de/
-  # values.yaml. Each image is built once per platform, each on that
+  # and deployed together. They are named simon-ostendorf-de-frontend and
+  # simon-ostendorf-de-api, with a dash where the repository has a dot, the
+  # same as the chart: they have to agree with the image repositories the
+  # chart defaults to in charts/simon-ostendorf.de/values.yaml. Each image
+  # is built once per platform, each on that
   # platform's own native GitHub-hosted runner, amd64 on ubuntu-latest and
   # arm64 on ubuntu-24.04-arm, rather than cross-compiled through QEMU:
   # emulating the Vue build and the Go compile would cost far more than
@@ -21,6 +22,7 @@ jobs:
   # digests of one image into one multi-platform manifest list.
   image-build:
     strategy:
+      fail-fast: false
       matrix:
         image: [frontend, api]
         platform: [linux/amd64, linux/arm64]
@@ -38,8 +40,7 @@ jobs:
       contents: read
       packages: write
     env:
-      # An empty suffix for the frontend: the && || form falls through to ''.
-      IMAGE: ghcr.io/${{ github.repository }}${{ matrix.image == 'api' && '-api' || '' }}
+      IMAGE: ghcr.io/${{ github.repository_owner }}/simon-ostendorf-de-${{ matrix.image }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
@@ -84,6 +85,7 @@ jobs:
   image-merge:
     needs: image-build
     strategy:
+      fail-fast: false
       matrix:
         image: [frontend, api]
     runs-on: ubuntu-latest
@@ -93,7 +95,7 @@ jobs:
     permissions:
       packages: write
     env:
-      IMAGE: ghcr.io/${{ github.repository }}${{ matrix.image == 'api' && '-api' || '' }}
+      IMAGE: ghcr.io/${{ github.repository_owner }}/simon-ostendorf-de-${{ matrix.image }}
     steps:
       - name: Resolve the image tags
         id: tags
