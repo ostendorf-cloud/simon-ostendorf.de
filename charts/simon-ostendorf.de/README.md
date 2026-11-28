@@ -220,11 +220,11 @@ It is a breaking change for an existing release:
   `affinity` moved under `frontend` and `api`. The old top level image named the site's own
   image. Set `frontend.image.repository` and `api.image.repository` when your values pin the
   old repository.
-- `frontend.networkPolicy` replaces the top level `networkPolicy`. The API has its own,
-  `api.networkPolicy`.
+- `frontend.networkPolicy` and `api.networkPolicy` are new. The previous release had no
+  `NetworkPolicy` and no `networkPolicy` value. Both default to off, so an upgrade adds none.
+  Once enabled, the frontend's policy allows egress only while `config.umami.url` is set.
+  Without it the policy denies all egress, DNS included. See "NetworkPolicy".
 - `umami.url` and `umami.websiteId` moved to `config.umami.url` and `config.umami.websiteId`.
-- The frontend's `NetworkPolicy` now allows egress only while `config.umami.url` is set.
-  Without it the policy denies all egress, DNS included.
 - `ingress.hosts[].paths` is gone and the values schema rejects it: the paths are fixed, see
   "External routing". Reduce each host to `{host: ...}`.
 - `Ingress` and `HTTPRoute` names are unchanged, `<release>-simon-ostendorf-de`, but both now
