@@ -1,0 +1,102 @@
+suite: the chart never sets FRONTEND_DEV_API_PROXY
+# FRONTEND_DEV_API_PROXY points the frontend at a development API. It is for a
+# developer's machine only and must never reach a cluster, whatever the values.
+# Every combination below renders both Deployments and asserts it is absent
+# from each of them.
+templates:
+  - templates/deployment-frontend.yaml
+  - templates/deployment.yaml
+tests:
+  - it: is absent with the default values
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: FRONTEND_DEV_API_PROXY
+          any: true
+        template: templates/deployment-frontend.yaml
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: FRONTEND_DEV_API_PROXY
+          any: true
+        template: templates/deployment.yaml
+
+  - it: is absent with an Ingress, Umami, trusted proxies and the NetworkPolicy
+    set:
+      config:
+        trustedProxies: 10.0.0.0/8
+      umami:
+        url: http://umami.umami.svc.cluster.local
+        websiteId: 0f1e2d3c-4b5a-4968-8776-655443322110
+      ingress:
+        enabled: true
+      frontend:
+        networkPolicy:
+          enabled: true
+          ingressController:
+            namespaceSelector:
+              kubernetes.io/metadata.name: ingress-nginx
+          umami:
+            cidr: 198.51.100.0/24
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: FRONTEND_DEV_API_PROXY
+          any: true
+        template: templates/deployment-frontend.yaml
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: FRONTEND_DEV_API_PROXY
+          any: true
+        template: templates/deployment.yaml
+
+  - it: is absent with an HTTPRoute, replicas above one and a non-default listen address
+    set:
+      httpRoute:
+        enabled: true
+        parentRefs:
+          name: shared-gateway
+          namespace: gateway-system
+      replicaCount: 2
+      frontend:
+        replicaCount: 3
+      config:
+        addr: ":9000"
+        adminAddr: ":9001"
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: FRONTEND_DEV_API_PROXY
+          any: true
+        template: templates/deployment-frontend.yaml
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: FRONTEND_DEV_API_PROXY
+          any: true
+        template: templates/deployment.yaml
+
+  - it: is absent even when a values key of that name is passed, which no template reads
+    set:
+      frontend:
+        env:
+          FRONTEND_DEV_API_PROXY: http://localhost:9999
+      config:
+        frontendDevApiProxy: http://localhost:9999
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: FRONTEND_DEV_API_PROXY
+          any: true
+        template: templates/deployment-frontend.yaml
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: FRONTEND_DEV_API_PROXY
+          any: true
+        template: templates/deployment.yaml

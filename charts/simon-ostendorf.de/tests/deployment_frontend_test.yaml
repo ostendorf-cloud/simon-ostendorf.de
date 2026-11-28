@@ -1,0 +1,232 @@
+suite: frontend with default values
+templates:
+  - templates/deployment-frontend.yaml
+  - templates/service-frontend.yaml
+  - templates/serviceaccount-frontend.yaml
+tests:
+  - it: renders a Deployment named after the frontend with its own selector labels
+    template: templates/deployment-frontend.yaml
+    asserts:
+      - isKind:
+          of: Deployment
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-simon-ostendorf-de-frontend
+      - equal:
+          path: metadata.labels["app.kubernetes.io/name"]
+          value: simon-ostendorf-de-frontend
+      - equal:
+          path: metadata.labels["app.kubernetes.io/component"]
+          value: frontend
+      - equal:
+          path: spec.selector.matchLabels["app.kubernetes.io/name"]
+          value: simon-ostendorf-de-frontend
+      - equal:
+          path: spec.template.metadata.labels["app.kubernetes.io/name"]
+          value: simon-ostendorf-de-frontend
+
+  - it: runs the frontend image at the chart's appVersion, the same tag as the API
+    template: templates/deployment-frontend.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: ghcr.io/ostendorf-cloud/simon-ostendorf-de-frontend:0.1.0
+
+  - it: follows frontend.image.tag when set, independent of the API's tag
+    template: templates/deployment-frontend.yaml
+    set:
+      frontend:
+        image:
+          tag: v9.9.9
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: ghcr.io/ostendorf-cloud/simon-ostendorf-de-frontend:v9.9.9
+
+  - it: renders one replica by default and rolls out with the default strategy
+    template: templates/deployment-frontend.yaml
+    asserts:
+      - equal:
+          path: spec.replicas
+          value: 1
+      - isNull:
+          path: spec.strategy
+
+  - it: follows frontend.replicaCount, independent of the API's
+    template: templates/deployment-frontend.yaml
+    set:
+      frontend:
+        replicaCount: 3
+    asserts:
+      - equal:
+          path: spec.replicas
+          value: 3
+
+  - it: wires the plain env vars with their documented defaults
+    template: templates/deployment-frontend.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ADDR
+            value: ":8080"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ADMIN_ADDR
+            value: ":8081"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: LOG_LEVEL
+            value: "info"
+
+  - it: holds no secret, so it reads no env var from a Secret, mounts no volume and has no envFrom
+    template: templates/deployment-frontend.yaml
+    set:
+      umami:
+        url: https://umami.example.test
+        websiteId: 123e4567-e89b-42d3-a456-426614174000
+    asserts:
+      - notExists:
+          path: spec.template.spec.containers[0].env[0].valueFrom
+      - notExists:
+          path: spec.template.spec.containers[0].env[3].valueFrom
+      - isNull:
+          path: spec.template.spec.containers[0].envFrom
+      - isNull:
+          path: spec.template.spec.volumes
+
+  - it: runs as the distroless nonroot uid/gid with a read-only root filesystem
+    template: templates/deployment-frontend.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.securityContext.runAsUser
+          value: 65532
+      - equal:
+          path: spec.template.spec.securityContext.runAsNonRoot
+          value: true
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem
+          value: true
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.allowPrivilegeEscalation
+          value: false
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.capabilities.drop[0]
+          value: ALL
+
+  - it: probes healthz for liveness and readyz for readiness, both on the admin port
+    template: templates/deployment-frontend.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.httpGet.path
+          value: /healthz
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.httpGet.port
+          value: admin
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.httpGet.path
+          value: /readyz
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.httpGet.port
+          value: admin
+      - isNull:
+          path: spec.template.spec.containers[0].startupProbe
+
+  - it: probes healthz for startup on the admin port when enabled
+    template: templates/deployment-frontend.yaml
+    set:
+      frontend:
+        startupProbe:
+          enabled: true
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].startupProbe.httpGet.path
+          value: /healthz
+      - equal:
+          path: spec.template.spec.containers[0].startupProbe.httpGet.port
+          value: admin
+
+  - it: exposes both the public and the admin container port from its own service values
+    template: templates/deployment-frontend.yaml
+    set:
+      frontend:
+        service:
+          port: 9000
+          adminPort: 9001
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].ports[0].containerPort
+          value: 9000
+      - equal:
+          path: spec.template.spec.containers[0].ports[1].containerPort
+          value: 9001
+
+  - it: always sets resource requests
+    template: templates/deployment-frontend.yaml
+    asserts:
+      - isNotNull:
+          path: spec.template.spec.containers[0].resources.requests.cpu
+      - isNotNull:
+          path: spec.template.spec.containers[0].resources.requests.memory
+
+  - it: gives the pod 30 seconds to terminate by default, shared with the API
+    template: templates/deployment-frontend.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.terminationGracePeriodSeconds
+          value: 30
+
+  - it: never auto-mounts the ServiceAccount token onto the pod
+    template: templates/deployment-frontend.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.automountServiceAccountToken
+          value: false
+
+  - it: renders a ClusterIP Service for the frontend alone, selecting only the frontend's pods
+    template: templates/service-frontend.yaml
+    asserts:
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-simon-ostendorf-de-frontend
+      - equal:
+          path: spec.type
+          value: ClusterIP
+      - equal:
+          path: spec.selector
+          value:
+            app.kubernetes.io/name: simon-ostendorf-de-frontend
+            app.kubernetes.io/instance: RELEASE-NAME
+      - equal:
+          path: spec.ports[0].port
+          value: 8080
+      - equal:
+          path: spec.ports[1].name
+          value: admin
+      - equal:
+          path: spec.ports[1].port
+          value: 8081
+
+  - it: creates a ServiceAccount named after the frontend that never auto-mounts its token
+    template: templates/serviceaccount-frontend.yaml
+    asserts:
+      - isKind:
+          of: ServiceAccount
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-simon-ostendorf-de-frontend
+      - equal:
+          path: automountServiceAccountToken
+          value: false
+
+  - it: renders no ServiceAccount when frontend.serviceAccount.create is false
+    template: templates/serviceaccount-frontend.yaml
+    set:
+      frontend:
+        serviceAccount:
+          create: false
+    asserts:
+      - hasDocuments:
+          count: 0

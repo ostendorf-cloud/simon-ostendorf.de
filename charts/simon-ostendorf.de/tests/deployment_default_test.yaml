@@ -1,4 +1,4 @@
-suite: deployment with default values
+suite: API with default values
 templates:
   - templates/deployment.yaml
   - templates/service.yaml
@@ -6,12 +6,59 @@ templates:
   - templates/ingress.yaml
   - templates/httproute.yaml
 tests:
-  - it: renders exactly one replica by default
+  - it: renders a Deployment named after the API with its own selector labels
+    template: templates/deployment.yaml
+    asserts:
+      - isKind:
+          of: Deployment
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-simon-ostendorf-de-api
+      - equal:
+          path: metadata.labels["app.kubernetes.io/name"]
+          value: simon-ostendorf-de-api
+      - equal:
+          path: metadata.labels["app.kubernetes.io/component"]
+          value: api
+      - equal:
+          path: spec.selector.matchLabels["app.kubernetes.io/name"]
+          value: simon-ostendorf-de-api
+      - equal:
+          path: spec.template.metadata.labels["app.kubernetes.io/name"]
+          value: simon-ostendorf-de-api
+
+  - it: runs the API image at the chart's appVersion
+    template: templates/deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: ghcr.io/ostendorf-cloud/simon-ostendorf-de-api:0.1.0
+
+  - it: follows image.tag when set, independent of the frontend's tag
+    template: templates/deployment.yaml
+    set:
+      image:
+        tag: v9.9.9
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: ghcr.io/ostendorf-cloud/simon-ostendorf-de-api:v9.9.9
+
+  - it: renders exactly one replica by default, the same default as the frontend
     template: templates/deployment.yaml
     asserts:
       - equal:
           path: spec.replicas
           value: 1
+
+  - it: follows replicaCount, with no upper bound
+    template: templates/deployment.yaml
+    set:
+      replicaCount: 3
+    asserts:
+      - equal:
+          path: spec.replicas
+          value: 3
 
   - it: rolls out with the default strategy, no Recreate override
     template: templates/deployment.yaml
@@ -37,6 +84,24 @@ tests:
           content:
             name: LOG_LEVEL
             value: "info"
+
+  - it: reads no Umami variable, the API counts no page views
+    template: templates/deployment.yaml
+    set:
+      umami:
+        url: https://umami.example.test
+        websiteId: 123e4567-e89b-42d3-a456-426614174000
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: UMAMI_URL
+          any: true
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: UMAMI_WEBSITE_ID
+          any: true
 
   - it: never creates a Secret from plaintext values
     template: templates/deployment.yaml
@@ -128,8 +193,11 @@ tests:
     template: templates/deployment.yaml
     asserts:
       - equal:
-          path: metadata.labels["app.kubernetes.io/name"]
+          path: metadata.labels["app.kubernetes.io/part-of"]
           value: simon-ostendorf-de
+      - equal:
+          path: metadata.labels["app.kubernetes.io/instance"]
+          value: RELEASE-NAME
       - equal:
           path: metadata.labels["app.kubernetes.io/version"]
           value: "0.1.0"
@@ -139,19 +207,21 @@ tests:
       - equal:
           path: metadata.labels["app.kubernetes.io/managed-by"]
           value: Helm
-      - equal:
-          path: spec.template.metadata.labels["app.kubernetes.io/name"]
-          value: simon-ostendorf-de
 
-  - it: renders a ClusterIP Service by default
+  - it: renders a ClusterIP Service for the API alone, selecting only the API's pods
     template: templates/service.yaml
     asserts:
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-simon-ostendorf-de-api
       - equal:
           path: spec.type
           value: ClusterIP
       - equal:
-          path: spec.ports[0].port
-          value: 8080
+          path: spec.selector
+          value:
+            app.kubernetes.io/name: simon-ostendorf-de-api
+            app.kubernetes.io/instance: RELEASE-NAME
 
   - it: exposes the admin port as a second named port on the Service, alongside the public one
     template: templates/service.yaml
@@ -175,11 +245,14 @@ tests:
           path: spec.ports[1].targetPort
           value: admin
 
-  - it: creates a ServiceAccount with no RBAC by default
+  - it: creates a ServiceAccount named after the API with no RBAC by default
     template: templates/serviceaccount.yaml
     asserts:
       - isKind:
           of: ServiceAccount
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-simon-ostendorf-de-api
 
   - it: never auto-mounts the ServiceAccount token onto the ServiceAccount itself
     template: templates/serviceaccount.yaml

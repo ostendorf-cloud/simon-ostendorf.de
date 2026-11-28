@@ -1,8 +1,10 @@
-suite: deployment page view counting
+suite: page view counting and trusted proxies
 templates:
+  - templates/deployment-frontend.yaml
   - templates/deployment.yaml
 tests:
-  - it: sets no Umami and no proxy variable by default
+  - it: sets no Umami and no proxy variable on the frontend by default
+    template: templates/deployment-frontend.yaml
     asserts:
       - notContains:
           path: spec.template.spec.containers[0].env
@@ -20,7 +22,8 @@ tests:
             name: TRUSTED_PROXIES
           any: true
 
-  - it: wires UMAMI_URL and UMAMI_WEBSITE_ID as plain values
+  - it: wires UMAMI_URL and UMAMI_WEBSITE_ID as plain values on the frontend
+    template: templates/deployment-frontend.yaml
     set:
       umami:
         url: https://umami.example.test
@@ -37,11 +40,19 @@ tests:
             name: UMAMI_WEBSITE_ID
             value: 123e4567-e89b-42d3-a456-426614174000
 
-  - it: gives the pod 30 seconds to terminate by default
+  - it: gives each pod 30 seconds to terminate by default
     asserts:
       - equal:
           path: spec.template.spec.terminationGracePeriodSeconds
           value: 30
+
+  - it: follows terminationGracePeriodSeconds on both workloads
+    set:
+      terminationGracePeriodSeconds: 45
+    asserts:
+      - equal:
+          path: spec.template.spec.terminationGracePeriodSeconds
+          value: 45
 
   - it: renders with ingress on and no trusted proxies, since counting is optional
     set:
@@ -73,7 +84,20 @@ tests:
     asserts:
       - notFailedTemplate: {}
 
-  - it: wires TRUSTED_PROXIES when set
+  - it: wires TRUSTED_PROXIES on the frontend when set
+    template: templates/deployment-frontend.yaml
+    set:
+      config:
+        trustedProxies: 10.0.0.0/8
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TRUSTED_PROXIES
+            value: 10.0.0.0/8
+
+  - it: wires TRUSTED_PROXIES on the API when set, since its access log resolves the client too
+    template: templates/deployment.yaml
     set:
       config:
         trustedProxies: 10.0.0.0/8
