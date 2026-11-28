@@ -253,9 +253,11 @@ jobs:
       - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78  # v5.3.0
       - run: task lint:shell
 
+  # The frontend and the API image, each on every platform's native runner.
   docker-build:
     strategy:
       matrix:
+        image: [frontend, api]
         platform: [linux/amd64, linux/arm64]
         include:
           - platform: linux/amd64
@@ -270,11 +272,14 @@ jobs:
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
         with:
           context: .
+          target: ${{ matrix.image }}
           platforms: ${{ matrix.platform }}
           push: false
           load: true
-          tags: simon-ostendorf.de:smoke
-      - run: scripts/smoke-test-image.sh simon-ostendorf.de:smoke
+          tags: simon-ostendorf-de-${{ matrix.image }}:smoke
+      - run: scripts/smoke-test-image.sh "simon-ostendorf-de-${IMAGE}:smoke" "${IMAGE}"
+        env:
+          IMAGE: ${{ matrix.image }}
 
   helm-lint:
     runs-on: ubuntu-latest
