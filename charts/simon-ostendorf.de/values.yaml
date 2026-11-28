@@ -1,138 +1,17 @@
 # Default values for simon-ostendorf-de.
 # This is a YAML-formatted file.
-# Declare variables to be passed into your templates.
 #
-# The site is two workloads, deployed together from one release with one
-# version tag (the image tag of each defaults to the chart's appVersion):
-#   frontend  the Vue build with the prerendered pages, the `frontend:` block
-#             below
-#   api       the data under /api, the top level values of this file
-#             (replicaCount, image, service, resources, probes) and the
-#             shared `config` block
-# `config` and `umami` are shared: both read the same listen addresses, log
-# level and trusted proxies from `config`. Only the frontend reads `umami`.
-
-# The API's replica count. Same default as frontend.replicaCount. The API
-# keeps no state of its own yet, so there is no upper bound and no Recreate
-# strategy. Add a guard here once an endpoint needs one.
-replicaCount: 1
-
-image:
-  # The API image.
-  repository: ghcr.io/ostendorf-cloud/simon-ostendorf-de-api
-  # Defaults to .Chart.AppVersion when left empty.
-  tag: ""
-  pullPolicy: IfNotPresent
+# The site is two workloads, released under one tag and deployed together: the
+# frontend (the pages, cmd/frontend) and the API (cmd/api). Each has its own
+# block below, with its own Deployment, Service, ServiceAccount and
+# NetworkPolicy. Everything both read, and the Ingress or HTTPRoute that
+# routes /api to the API and every other path to the frontend, is shared
+# and sits at the top level.
 
 imagePullSecrets: []
 
 nameOverride: ""
 fullnameOverride: ""
-
-serviceAccount:
-  # No RBAC is created: this application makes no Kubernetes API calls of its own.
-  create: true
-  annotations: {}
-  name: ""
-
-podAnnotations: {}
-podLabels: {}
-
-# Matches the Dockerfile's distroless "nonroot" base image, uid/gid 65532.
-podSecurityContext:
-  runAsNonRoot: true
-  runAsUser: 65532
-  runAsGroup: 65532
-  fsGroup: 65532
-  seccompProfile:
-    type: RuntimeDefault
-
-securityContext:
-  readOnlyRootFilesystem: true
-  allowPrivilegeEscalation: false
-  capabilities:
-    drop:
-      - ALL
-
-service:
-  type: ClusterIP
-  # The API's Service. Also used as the container port and for the probes:
-  # must match the port encoded in config.addr (default ":8080" for both).
-  # This is the only API port the chart's own Ingress or HTTPRoute ever
-  # routes to (the /api path).
-  port: 8080
-  # govue's admin listener: health, readiness and metrics, never routed by
-  # this chart's own Ingress or HTTPRoute (templates/ingress.yaml and
-  # templates/httproute.yaml only ever reference service.port above and
-  # frontend.service.port).
-  # Reached only from inside the cluster, by a kubelet's probe or a
-  # Prometheus ServiceMonitor/PodMonitor (not part of this chart). Must
-  # match the port encoded in config.adminAddr (default ":8081" for both).
-  adminPort: 8081
-
-# Ingress and httpRoute below are two ways to reach this chart's own Services
-# externally, chosen by their own enabled flag. Mutually exclusive (see
-# templates/deployment.yaml's own fail guard): an install never renders
-# both for the same hostname. Both default to false, so a default install
-# renders no external route at all until one of the two is chosen.
-#
-# The routing is fixed, for every host: /api goes to the API's Service,
-# everything else (/) to the frontend's Service, both on their http port. An
-# admin port is never routed. Breaking: hosts[].paths is gone, since a
-# values-driven path could send / to the API.
-ingress:
-  enabled: false
-  className: ""
-  annotations: {}
-  # The apex is this site's canonical host; www.simon-ostendorf.de is a
-  # second, live hostname that redirects to it (see AGENTS.md). Both are
-  # listed here so the Ingress accepts and routes both, each to the same
-  # backends: this chart stays ingress-controller agnostic and ships
-  # no baked-in redirect annotation, matching className and annotations
-  # above, which are also left for the operator to fill in. An operator
-  # who wants the Ingress itself to answer www with a 301 to the apex,
-  # rather than serving it directly, adds their controller's own
-  # redirect annotation through ingress.annotations.
-  hosts:
-    - host: simon-ostendorf.de
-    - host: www.simon-ostendorf.de
-  tls: []
-
-# Gateway API alternative to ingress above; see that block's own comment for
-# the mutual-exclusion rule.
-#
-# The HTTPRoute and Gateway kinds are Gateway API CRDs. This chart never
-# ships them (see kubernetes-conventions) and never creates the Gateway
-# itself: both the CRDs and a running Gateway with a listener that allows
-# this release's namespace are prerequisites, provisioned once per cluster,
-# not by this chart.
-httpRoute:
-  enabled: false
-  # Hostnames this HTTPRoute matches, mirroring ingress.hosts' host field.
-  # A Gateway listener's own hostname (and allowedRoutes) still decides
-  # whether traffic for one of these actually reaches this HTTPRoute; see
-  # kubernetes-conventions.
-  hostnames: []
-  annotations: {}
-  # Routing is fixed, the same as ingress above: a PathPrefix /api rule to the
-  # API's Service on service.port and a PathPrefix / rule to the frontend's
-  # Service on frontend.service.port. No values-driven way to add a backend or
-  # a per-path rule.
-  parentRefs:
-    # Name of the Gateway this HTTPRoute attaches to. Required when
-    # httpRoute.enabled is true.
-    name: ""
-    # Namespace the Gateway lives in. Required when httpRoute.enabled is
-    # true: a Gateway is usually platform owned and lives in a different
-    # namespace than this release, and Gateway API's own parentRefs
-    # defaults an unset namespace to the HTTPRoute's own namespace, which
-    # is normally wrong here. The Gateway's own allowedRoutes still decides
-    # whether this reference is actually honoured.
-    namespace: ""
-    # Optional: the specific listener to attach to, when the Gateway
-    # exposes more than one, for example separate HTTP and HTTPS
-    # listeners.
-    sectionName: ""
 
 # The shutdown budget is about 28 seconds: 2 s readiness drain, up to 20 s for
 # the server to finish requests, up to 5 s to send queued page views and 1 s
@@ -140,67 +19,11 @@ httpRoute:
 # both workloads.
 terminationGracePeriodSeconds: 30
 
-# The API's resources. It serves no endpoint yet, so these are small.
-resources:
-  requests:
-    cpu: 20m
-    memory: 32Mi
-  limits:
-    # No CPU limit: a request burst is not a reason to throttle the API. A
-    # memory limit stays in place as a safety net against a genuine leak.
-    memory: 64Mi
-
-startupProbe:
-  # Disabled by default: startup only validates the configuration, which is
-  # not expected to be slow enough to need one.
-  enabled: false
-  initialDelaySeconds: 0
-  periodSeconds: 5
-  failureThreshold: 30
-
-livenessProbe:
-  initialDelaySeconds: 5
-  periodSeconds: 10
-  failureThreshold: 3
-
-readinessProbe:
-  initialDelaySeconds: 5
-  periodSeconds: 10
-  failureThreshold: 3
-
-nodeSelector: {}
-tolerations: []
-affinity: {}
-
-# Plain, non-secret configuration, shared by the frontend and the API; this
-# milestone has no secret-shaped setting at all, see AGENTS.md's Deviations.
-config:
-  addr: ":8080"
-  # govue's admin listener (ADMIN_ADDR): health, readiness and metrics,
-  # served separately from addr above; see service.adminPort and
-  # templates/deployment.yaml's second container port and probes.
-  adminAddr: ":8081"
-  logLevel: "info"
-  # Comma separated CIDRs of the reverse proxies (the ingress controller or
-  # the Gateway) whose X-Forwarded-For header is believed (TRUSTED_PROXIES).
-  # Page view counting needs it behind a proxy: with it empty every request
-  # comes from the proxy's private address and no visitor is counted.
-  trustedProxies: ""
-
-# Page view counting with Umami, from the server, in the frontend only (the
-# API counts no page views). Off unless both url and websiteId are set;
-# setting only one makes the frontend pod fail at startup, by design. Neither
-# is a secret: the url names an endpoint and the website id is not a
-# credential.
-umami:
-  url: ""
-  websiteId: ""
-
-# The frontend: the pages, served from its own image. It holds no secret and
-# reads no data source.
+# The frontend: the prerendered pages, served by govue's frontend package. It
+# holds no secret and serves no API.
 frontend:
-  # Stateless: more than one replica is harmless. The Deployment rolls out
-  # with the default RollingUpdate strategy.
+  # Stateless: more than one replica is harmless, every pod serves the same
+  # pages. The Deployment rolls out with the default RollingUpdate strategy.
   replicaCount: 1
 
   image:
@@ -211,6 +34,7 @@ frontend:
     pullPolicy: IfNotPresent
 
   serviceAccount:
+    # No RBAC is created: the frontend makes no Kubernetes API calls of its own.
     create: true
     annotations: {}
     name: ""
@@ -218,8 +42,7 @@ frontend:
   podAnnotations: {}
   podLabels: {}
 
-  # Matches the Dockerfile's distroless "nonroot" base image, uid/gid 65532,
-  # the same as the API's own podSecurityContext.
+  # Matches the Dockerfile's distroless "nonroot" base image, uid/gid 65532.
   podSecurityContext:
     runAsNonRoot: true
     runAsUser: 65532
@@ -239,21 +62,27 @@ frontend:
     type: ClusterIP
     # Container and Service port of the pages, the one port the Ingress or
     # HTTPRoute routes the frontend on. Must match the port encoded in
-    # config.addr (default ":8080"); the frontend reads the shared config
+    # config.addr (default ":8080"); both workloads read the shared config
     # block.
     port: 8080
-    # Admin listener: health, readiness and metrics, never routed. Must match
-    # config.adminAddr (default ":8081").
+    # govue's admin listener: health, readiness and metrics, never routed by
+    # this chart's own Ingress or HTTPRoute. Reached only from inside the
+    # cluster, by a kubelet's probe or a scraper (not part of this chart).
+    # Must match config.adminAddr (default ":8081").
     adminPort: 8081
 
   # The frontend's NetworkPolicy; see templates/networkpolicy-frontend.yaml.
   # Defaults to false: this policy cannot render without
-  # frontend.networkPolicy.ingressController, the namespace of your ingress
-  # controller or Gateway, which no default could name for every cluster, so
-  # enabling it by default would fail every default render. Set it to true
-  # together with that selector. This object does nothing at all on a cluster
-  # whose CNI does not enforce NetworkPolicy, with no error or warning either
-  # way. Egress is DNS only, plus Umami while umami.url is set.
+  # networkPolicy.ingressController, the namespace of your ingress controller
+  # or Gateway, which no default could name for every cluster, so enabling it
+  # by default would fail every default render. Set it to true together with
+  # that selector. This object does nothing at all on a cluster whose CNI does
+  # not enforce NetworkPolicy, with no error or warning either way.
+  #
+  # Egress is DNS only, plus Umami while config.umami.url is set. That Umami
+  # rule deviates from "the frontend needs no egress": page views are counted
+  # on the server, so the frontend reports every counted page to Umami.
+  # Without the URL the policy allows no egress at all.
   networkPolicy:
     enabled: false
     # Who may reach the http port. namespaceSelector is required when enabled
@@ -270,17 +99,19 @@ frontend:
     metrics:
       namespaceSelector: {}
       podSelector: {}
-    # DNS egress destination, kube-dns by default. Helm merges an override
-    # into this map key by key: to replace a default key, set it to null, and
-    # null both selectors (not {}) for a port only rule.
+    # DNS egress destination, kube-dns by default. The frontend renders this
+    # rule only while config.umami.url is set; without it the frontend has no
+    # egress at all. Helm merges maps key by key, so a different destination
+    # sets the keys it changes and nulls the others. Null both selectors for a
+    # rule on port 53 to any destination.
     dns:
       namespaceSelector:
         kubernetes.io/metadata.name: kube-system
       podSelector:
         k8s-app: kube-dns
     # Egress to Umami, required (a cidr, a namespaceSelector or a podSelector)
-    # when enabled and umami.url is set, ignored otherwise. cidr is for a
-    # Umami outside the cluster, the selectors for one inside it (both given
+    # when enabled and config.umami.url is set, ignored otherwise. cidr is for
+    # a Umami outside the cluster, the selectors for one inside it (both given
     # renders both destinations). port is the port umami.url names: 443 for
     # https, 80 for plain http, or the Service's own.
     umami:
@@ -323,3 +154,191 @@ frontend:
   nodeSelector: {}
   tolerations: []
   affinity: {}
+
+# The API: it serves the data under /api. It has no endpoint yet and answers a
+# JSON 404 on every path. It holds no secret yet.
+api:
+  # The API keeps no state of its own yet, so there is no upper bound and no
+  # Recreate strategy. Add a guard here once an endpoint needs one.
+  replicaCount: 1
+
+  image:
+    repository: ghcr.io/ostendorf-cloud/simon-ostendorf-de-api
+    # Defaults to .Chart.AppVersion when left empty.
+    tag: ""
+    pullPolicy: IfNotPresent
+
+  serviceAccount:
+    # No RBAC is created: the API makes no Kubernetes API calls of its own.
+    create: true
+    annotations: {}
+    name: ""
+
+  podAnnotations: {}
+  podLabels: {}
+
+  # Matches the Dockerfile's distroless "nonroot" base image, uid/gid 65532.
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 65532
+    runAsGroup: 65532
+    fsGroup: 65532
+    seccompProfile:
+      type: RuntimeDefault
+
+  securityContext:
+    readOnlyRootFilesystem: true
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+        - ALL
+
+  service:
+    type: ClusterIP
+    # Container and Service port of the API, the one port the Ingress or
+    # HTTPRoute routes /api to. Must match the port encoded in config.addr
+    # (default ":8080").
+    port: 8080
+    # Admin listener: health, readiness and metrics, never routed. Must match
+    # config.adminAddr (default ":8081").
+    adminPort: 8081
+
+  # The API's NetworkPolicy; see templates/networkpolicy-api.yaml. Defaults to
+  # false for the reason given at frontend.networkPolicy. Egress is DNS only:
+  # the API reaches nothing yet.
+  networkPolicy:
+    enabled: false
+    # Same shape and meaning as frontend.networkPolicy.ingressController.
+    ingressController:
+      namespaceSelector: {}
+      podSelector: {}
+    # Same as frontend.networkPolicy.metrics.
+    metrics:
+      namespaceSelector: {}
+      podSelector: {}
+    # Same as frontend.networkPolicy.dns.
+    dns:
+      namespaceSelector:
+        kubernetes.io/metadata.name: kube-system
+      podSelector:
+        k8s-app: kube-dns
+
+  resources:
+    requests:
+      cpu: 20m
+      memory: 32Mi
+    limits:
+      # No CPU limit, for the same reason as the frontend's resources comment.
+      memory: 64Mi
+
+  startupProbe:
+    # Disabled by default: startup validates the configuration, which is not
+    # expected to be slow.
+    enabled: false
+    initialDelaySeconds: 0
+    periodSeconds: 5
+    failureThreshold: 30
+
+  livenessProbe:
+    initialDelaySeconds: 5
+    periodSeconds: 10
+    failureThreshold: 3
+
+  readinessProbe:
+    initialDelaySeconds: 5
+    periodSeconds: 10
+    failureThreshold: 3
+
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+# Ingress and httpRoute below are two ways to reach this chart's own Services
+# externally, chosen by their own enabled flag. Mutually exclusive (see
+# templates/deployment-frontend.yaml's own fail guard): an install never
+# renders both for the same hostname. Both default to false, so a default
+# install renders no external route at all until one of the two is chosen.
+#
+# The routing is fixed, not values-driven: /api goes to the API's Service and
+# every other path to the frontend's, on their http ports, never an admin
+# port. Both objects are shared by the two workloads, so they carry the
+# release's labels and no component.
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  # Hosts only: the paths are fixed, see above. The apex is this site's
+  # canonical host; www.simon-ostendorf.de is a second, live hostname that
+  # redirects to it (see AGENTS.md). Both are listed here so the Ingress
+  # accepts and routes both, each to the same backends: this chart stays
+  # ingress-controller agnostic and ships no baked-in redirect annotation,
+  # matching className and annotations above, which are also left for the
+  # operator to fill in. An operator who wants the Ingress itself to answer www
+  # with a 301 to the apex, rather than serving it directly, adds their
+  # controller's own redirect annotation through ingress.annotations.
+  hosts:
+    - host: simon-ostendorf.de
+    - host: www.simon-ostendorf.de
+  tls: []
+
+# Gateway API alternative to ingress above; see that block's own comment for
+# the mutual-exclusion rule.
+#
+# The HTTPRoute and Gateway kinds are Gateway API CRDs. This chart never
+# ships them (see kubernetes-conventions) and never creates the Gateway
+# itself: both the CRDs and a running Gateway with a listener that allows
+# this release's namespace are prerequisites, provisioned once per cluster,
+# not by this chart.
+httpRoute:
+  enabled: false
+  # Hostnames this HTTPRoute matches, mirroring ingress.hosts' host field.
+  # A Gateway listener's own hostname (and allowedRoutes) still decides
+  # whether traffic for one of these actually reaches this HTTPRoute; see
+  # kubernetes-conventions.
+  hostnames: []
+  annotations: {}
+  parentRefs:
+    # Name of the Gateway this HTTPRoute attaches to. Required when
+    # httpRoute.enabled is true.
+    name: ""
+    # Namespace the Gateway lives in. Required when httpRoute.enabled is
+    # true: a Gateway is usually platform owned and lives in a different
+    # namespace than this release, and Gateway API's own parentRefs
+    # defaults an unset namespace to the HTTPRoute's own namespace, which
+    # is normally wrong here. The Gateway's own allowedRoutes still decides
+    # whether this reference is actually honoured.
+    namespace: ""
+    # Optional: the specific listener to attach to, when the Gateway
+    # exposes more than one, for example separate HTTP and HTTPS
+    # listeners.
+    sectionName: ""
+
+# Application settings, read by both images and rendered as environment
+# variables. This milestone has no secret-shaped setting at all, see
+# AGENTS.md's Deviations. The chart never sets FRONTEND_DEV_API_PROXY: that
+# variable points the frontend at a development API and must never exist in a
+# cluster.
+config:
+  # ADDR: the listen address of the http port. Must match both
+  # frontend.service.port and api.service.port.
+  addr: ":8080"
+  # ADMIN_ADDR: govue's admin listener (health, readiness and metrics), served
+  # separately from addr. Must match both services' adminPort.
+  adminAddr: ":8081"
+  # LOG_LEVEL.
+  logLevel: "info"
+  # TRUSTED_PROXIES: comma separated CIDRs of the reverse proxies (the ingress
+  # controller or the Gateway) whose X-Forwarded-For header is believed. Page
+  # view counting needs it behind a proxy: with it empty every request comes
+  # from the proxy's private address and no visitor is counted.
+  trustedProxies: ""
+  # Server side page view counting through Umami, read by the frontend only
+  # (the API counts no page views). Neither value is a secret: the URL carries
+  # no credentials and the website id is a public identifier. Counting is off
+  # unless both are set; setting only one fails the frontend's start.
+  umami:
+    # UMAMI_URL: base URL of the Umami instance, https (or plain http only for
+    # a name inside the cluster).
+    url: ""
+    # UMAMI_WEBSITE_ID: the website's id in Umami.
+    websiteId: ""

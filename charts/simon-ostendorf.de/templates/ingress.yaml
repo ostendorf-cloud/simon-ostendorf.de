@@ -32,7 +32,7 @@ spec:
               service:
                 name: {{ include "simon-ostendorf-de.api.fullname" $ }}
                 port:
-                  number: {{ $.Values.service.port }}
+                  number: {{ $.Values.api.service.port }}
           - path: /
             pathType: Prefix
             backend:

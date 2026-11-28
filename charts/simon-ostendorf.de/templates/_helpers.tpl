@@ -53,9 +53,7 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- end -}}
 
 {{/*
-API fullname: the release's own fullname with "-api" appended. This is the
-workload the chart's top level values (replicaCount, image, service,
-resources, probes) configure.
+API fullname: the release's own fullname with "-api" appended.
 */}}
 {{- define "simon-ostendorf-de.api.fullname" -}}
 {{- printf "%s-api" (include "simon-ostendorf-de.fullname" .) | trunc 63 | trimSuffix "-" -}}
@@ -87,10 +85,10 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 API ServiceAccount name.
 */}}
 {{- define "simon-ostendorf-de.api.serviceAccountName" -}}
-{{- if .Values.serviceAccount.create -}}
-{{- default (include "simon-ostendorf-de.api.fullname" .) .Values.serviceAccount.name -}}
+{{- if .Values.api.serviceAccount.create -}}
+{{- default (include "simon-ostendorf-de.api.fullname" .) .Values.api.serviceAccount.name -}}
 {{- else -}}
-{{- default "default" .Values.serviceAccount.name -}}
+{{- default "default" .Values.api.serviceAccount.name -}}
 {{- end -}}
 {{- end -}}
 
@@ -156,8 +154,8 @@ renders an ipBlock peer instead.
 
 {{/*
 The ingress controller peer of an http port rule. Called with the part's
-networkPolicy values and the part's name for the error message. There is no
-default: no chart can know which namespace and labels the ingress controller or
+networkPolicy values and the part's value prefix for the error message. There
+is no default: no chart can know which namespace and labels the ingress controller or
 Gateway of a cluster runs with, and a guess would silently drop every visitor.
 The namespaceSelector is required; the podSelector narrows it further and may
 stay empty, which admits every pod of that namespace.
@@ -167,15 +165,16 @@ stay empty, which admits every pod of that namespace.
 {{- $part := index . 1 -}}
 {{- $ic := $np.ingressController | default dict -}}
 {{- if not $ic.namespaceSelector -}}
-{{- fail (printf "%snetworkPolicy.ingressController.namespaceSelector is required when %snetworkPolicy.enabled is true: it names the namespace of the ingress controller or Gateway that may reach the http port. There is no default, since none could fit every cluster." $part $part) -}}
+{{- fail (printf "%s.networkPolicy.ingressController.namespaceSelector is required when %s.networkPolicy.enabled is true: it names the namespace of the ingress controller or Gateway that may reach the http port. There is no default, since none could fit every cluster." $part $part) -}}
 {{- end -}}
 {{- include "simon-ostendorf-de.networkPolicy.peer" (dict "namespaceSelector" $ic.namespaceSelector "podSelector" $ic.podSelector) -}}
 {{- end -}}
 
 {{/*
-The DNS egress rule: UDP and TCP 53, scoped to the destination in
-networkPolicy.dns (default kube-dns in kube-system, see values.yaml). Null both
-selectors for a port only rule. Called with the part's networkPolicy values.
+The DNS egress rule of both workloads: UDP and TCP 53, scoped to the
+destination in the part's networkPolicy.dns (default kube-dns in kube-system,
+see values.yaml). Null both selectors for a port only rule. Called with the
+part's networkPolicy values.
 */}}
 {{- define "simon-ostendorf-de.networkPolicy.dnsRule" -}}
 - ports:

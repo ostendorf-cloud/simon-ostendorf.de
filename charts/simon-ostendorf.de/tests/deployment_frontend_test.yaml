@@ -84,9 +84,10 @@ tests:
   - it: holds no secret, so it reads no env var from a Secret, mounts no volume and has no envFrom
     template: templates/deployment-frontend.yaml
     set:
-      umami:
-        url: https://umami.example.test
-        websiteId: 123e4567-e89b-42d3-a456-426614174000
+      config:
+        umami:
+          url: https://umami.example.test
+          websiteId: 123e4567-e89b-42d3-a456-426614174000
     asserts:
       - notExists:
           path: spec.template.spec.containers[0].env[0].valueFrom

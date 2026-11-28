@@ -1,7 +1,7 @@
 suite: page view counting and trusted proxies
 templates:
   - templates/deployment-frontend.yaml
-  - templates/deployment.yaml
+  - templates/deployment-api.yaml
 tests:
   - it: sets no Umami and no proxy variable on the frontend by default
     template: templates/deployment-frontend.yaml
@@ -25,9 +25,10 @@ tests:
   - it: wires UMAMI_URL and UMAMI_WEBSITE_ID as plain values on the frontend
     template: templates/deployment-frontend.yaml
     set:
-      umami:
-        url: https://umami.example.test
-        websiteId: 123e4567-e89b-42d3-a456-426614174000
+      config:
+        umami:
+          url: https://umami.example.test
+          websiteId: 123e4567-e89b-42d3-a456-426614174000
     asserts:
       - contains:
           path: spec.template.spec.containers[0].env
@@ -97,7 +98,7 @@ tests:
             value: 10.0.0.0/8
 
   - it: wires TRUSTED_PROXIES on the API when set, since its access log resolves the client too
-    template: templates/deployment.yaml
+    template: templates/deployment-api.yaml
     set:
       config:
         trustedProxies: 10.0.0.0/8

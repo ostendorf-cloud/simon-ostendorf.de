@@ -5,7 +5,7 @@ suite: the chart never sets FRONTEND_DEV_API_PROXY
 # from each of them.
 templates:
   - templates/deployment-frontend.yaml
-  - templates/deployment.yaml
+  - templates/deployment-api.yaml
 tests:
   - it: is absent with the default values
     asserts:
@@ -20,15 +20,15 @@ tests:
           content:
             name: FRONTEND_DEV_API_PROXY
           any: true
-        template: templates/deployment.yaml
+        template: templates/deployment-api.yaml
 
   - it: is absent with an Ingress, Umami, trusted proxies and the NetworkPolicy
     set:
       config:
         trustedProxies: 10.0.0.0/8
-      umami:
-        url: http://umami.umami.svc.cluster.local
-        websiteId: 0f1e2d3c-4b5a-4968-8776-655443322110
+        umami:
+          url: http://umami.umami.svc.cluster.local
+          websiteId: 0f1e2d3c-4b5a-4968-8776-655443322110
       ingress:
         enabled: true
       frontend:
@@ -51,7 +51,7 @@ tests:
           content:
             name: FRONTEND_DEV_API_PROXY
           any: true
-        template: templates/deployment.yaml
+        template: templates/deployment-api.yaml
 
   - it: is absent with an HTTPRoute, replicas above one and a non-default listen address
     set:
@@ -60,7 +60,8 @@ tests:
         parentRefs:
           name: shared-gateway
           namespace: gateway-system
-      replicaCount: 2
+      api:
+        replicaCount: 2
       frontend:
         replicaCount: 3
       config:
@@ -78,7 +79,7 @@ tests:
           content:
             name: FRONTEND_DEV_API_PROXY
           any: true
-        template: templates/deployment.yaml
+        template: templates/deployment-api.yaml
 
   - it: is absent even when a values key of that name is passed, which no template reads
     set:
@@ -99,4 +100,4 @@ tests:
           content:
             name: FRONTEND_DEV_API_PROXY
           any: true
-        template: templates/deployment.yaml
+        template: templates/deployment-api.yaml

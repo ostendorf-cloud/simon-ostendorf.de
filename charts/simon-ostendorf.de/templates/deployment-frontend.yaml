@@ -1,7 +1,7 @@
 # The frontend: the Vue build with the prerendered pages, served with govue's
 # frontend package (cmd/frontend). It holds no secret, so this Deployment never
 # references a Secret. The data under /api is the API's
-# (templates/deployment.yaml). Both images share one version tag and are
+# (templates/deployment-api.yaml). Both images share one version tag and are
 # deployed together.
 #
 # This chart never sets FRONTEND_DEV_API_PROXY: that variable points the
@@ -13,6 +13,19 @@ metadata:
   labels:
     {{- include "simon-ostendorf-de.frontend.labels" . | nindent 4 }}
 spec:
+  {{/*
+  Ingress and httpRoute are mutually exclusive: both pick an external route
+  for the same hostname, and only one may be the front door. This guard lives
+  here, not duplicated into templates/ingress.yaml and templates/httproute.yaml,
+  because this Deployment always renders regardless of which routing flag is
+  set (or neither), so a single check fires exactly once, deterministically,
+  however Helm orders template execution across files. A guard split across the
+  two routing templates aborts the render at the first of the two to fail, so
+  only one of two duplicated guards would ever be observable.
+  */}}
+  {{- if and .Values.ingress.enabled .Values.httpRoute.enabled }}
+  {{ fail "ingress.enabled and httpRoute.enabled cannot both be true: pick one external route and turn the other off." }}
+  {{- end }}
   # The frontend keeps no per process state a second pod could double: every
   # pod serves the same pages. 0 pauses the workload.
   replicas: {{ .Values.frontend.replicaCount }}
@@ -56,8 +69,8 @@ spec:
               containerPort: {{ .Values.frontend.service.adminPort }}
               protocol: TCP
           env:
-            # Read from the shared top level config block, the same values the
-            # API reads, so the two never disagree about the listen addresses.
+            # Read from the shared config block, the same values the API reads,
+            # so the two never disagree about the listen addresses.
             - name: ADDR
               value: {{ .Values.config.addr | quote }}
             - name: ADMIN_ADDR
@@ -69,13 +82,13 @@ spec:
               value: {{ . | quote }}
             {{- end }}
             # Page views are counted here, where the pages are served.
-            {{- if .Values.umami.url }}
+            {{- if .Values.config.umami.url }}
             - name: UMAMI_URL
-              value: {{ .Values.umami.url | quote }}
+              value: {{ .Values.config.umami.url | quote }}
             {{- end }}
-            {{- if .Values.umami.websiteId }}
+            {{- if .Values.config.umami.websiteId }}
             - name: UMAMI_WEBSITE_ID
-              value: {{ .Values.umami.websiteId | quote }}
+              value: {{ .Values.config.umami.websiteId | quote }}
             {{- end }}
           {{- if .Values.frontend.startupProbe.enabled }}
           startupProbe:

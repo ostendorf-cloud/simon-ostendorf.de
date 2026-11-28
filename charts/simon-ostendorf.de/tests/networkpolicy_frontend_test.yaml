@@ -110,11 +110,38 @@ tests:
               - protocol: TCP
                 port: 8081
 
-  - it: allows only DNS egress without Umami, UDP and TCP 53 to kube-dns by default
+  - it: allows no egress at all without config.umami.url, while Egress stays in policyTypes
+    asserts:
+      - notExists:
+          path: spec.egress
+      - equal:
+          path: spec.policyTypes[1]
+          value: Egress
+
+  - it: allows no egress at all when only the Umami target is set but config.umami.url is empty
+    set:
+      frontend:
+        networkPolicy:
+          umami:
+            cidr: 198.51.100.0/24
+    asserts:
+      - notExists:
+          path: spec.egress
+
+  - it: allows DNS and Umami and nothing else while config.umami.url is set
+    set:
+      config:
+        umami:
+          url: https://umami.example.test
+          websiteId: 0f1e2d3c-4b5a-4968-8776-655443322110
+      frontend:
+        networkPolicy:
+          umami:
+            cidr: 198.51.100.0/24
     asserts:
       - lengthEqual:
           path: spec.egress
-          count: 1
+          count: 2
       - equal:
           path: spec.egress[0]
           value:
@@ -133,8 +160,14 @@ tests:
 
   - it: replaces the default DNS selector key when an override nulls it
     set:
+      config:
+        umami:
+          url: https://umami.example.test
+          websiteId: 0f1e2d3c-4b5a-4968-8776-655443322110
       frontend:
         networkPolicy:
+          umami:
+            cidr: 198.51.100.0/24
           dns:
             namespaceSelector:
               kubernetes.io/metadata.name: custom-dns
@@ -154,26 +187,22 @@ tests:
       - notExists:
           path: spec.egress[0].to[0].podSelector.matchLabels["k8s-app"]
 
-  - it: allows no egress to the API, SMTP or anything else beyond DNS
-    asserts:
-      - lengthEqual:
-          path: spec.egress
-          count: 1
-
-  - it: fails the render when umami.url is set and no Umami target is given
+  - it: fails the render when config.umami.url is set and no Umami target is given
     set:
-      umami:
-        url: http://umami.umami.svc.cluster.local
-        websiteId: 0f1e2d3c-4b5a-4968-8776-655443322110
+      config:
+        umami:
+          url: http://umami.umami.svc.cluster.local
+          websiteId: 0f1e2d3c-4b5a-4968-8776-655443322110
     asserts:
       - failedTemplate:
           errorPattern: "frontend.networkPolicy.umami needs a cidr, a namespaceSelector or a podSelector"
 
-  - it: allows egress to an in-cluster Umami by selector on its port when umami.url is set
+  - it: allows egress to an in-cluster Umami by selector on its port when config.umami.url is set
     set:
-      umami:
-        url: http://umami.umami.svc.cluster.local:3000
-        websiteId: 0f1e2d3c-4b5a-4968-8776-655443322110
+      config:
+        umami:
+          url: http://umami.umami.svc.cluster.local:3000
+          websiteId: 0f1e2d3c-4b5a-4968-8776-655443322110
       frontend:
         networkPolicy:
           umami:
@@ -202,9 +231,10 @@ tests:
 
   - it: allows egress to an external Umami by CIDR, on 443 by default
     set:
-      umami:
-        url: https://umami.example.test
-        websiteId: 0f1e2d3c-4b5a-4968-8776-655443322110
+      config:
+        umami:
+          url: https://umami.example.test
+          websiteId: 0f1e2d3c-4b5a-4968-8776-655443322110
       frontend:
         networkPolicy:
           umami:
@@ -219,14 +249,3 @@ tests:
             to:
               - ipBlock:
                   cidr: 198.51.100.0/24
-
-  - it: needs no Umami target and renders no Umami rule while umami.url is empty
-    set:
-      frontend:
-        networkPolicy:
-          umami:
-            cidr: 198.51.100.0/24
-    asserts:
-      - lengthEqual:
-          path: spec.egress
-          count: 1

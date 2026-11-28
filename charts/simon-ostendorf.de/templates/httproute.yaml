@@ -1,6 +1,7 @@
 {{/*
-The ingress/httpRoute mutual-exclusion guard lives in templates/deployment.yaml,
-which always renders: see that file for why it is not duplicated here.
+The ingress/httpRoute mutual-exclusion guard lives in
+templates/deployment-frontend.yaml, which always renders: see that file for why
+it is not duplicated here.
 */}}
 {{- if .Values.httpRoute.enabled -}}
 {{- if not .Values.httpRoute.parentRefs.name -}}
@@ -41,7 +42,7 @@ spec:
             value: /api
       backendRefs:
         - name: {{ include "simon-ostendorf-de.api.fullname" . }}
-          port: {{ .Values.service.port }}
+          port: {{ .Values.api.service.port }}
     - matches:
         - path:
             type: PathPrefix

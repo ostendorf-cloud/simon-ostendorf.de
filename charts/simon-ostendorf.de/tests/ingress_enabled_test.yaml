@@ -101,9 +101,10 @@ tests:
   - it: routes only the http ports, never an admin listener, even when the ports differ from their defaults
     template: templates/ingress.yaml
     set:
-      service:
-        port: 9000
-        adminPort: 9001
+      api:
+        service:
+          port: 9000
+          adminPort: 9001
       frontend:
         service:
           port: 9100
