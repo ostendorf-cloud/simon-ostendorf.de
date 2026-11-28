@@ -1,0 +1,53 @@
+suite: the values schema rejects unknown top level keys
+# The keys below were valid on an earlier release and are ignored without an error when the
+# schema accepts unknown keys. The root of values.schema.json sets additionalProperties to
+# false, so such a release fails at install or upgrade time instead.
+templates:
+  - templates/deployment-frontend.yaml
+tests:
+  - it: renders with the default values
+    asserts:
+      - hasDocuments:
+          count: 1
+      - isKind:
+          of: Deployment
+
+  - it: accepts global, which Helm reserves for subcharts
+    set:
+      global:
+        anything: goes
+    asserts:
+      - hasDocuments:
+          count: 1
+
+  - it: rejects umami at the top level, which moved to config.umami
+    set:
+      umami:
+        url: https://umami.example.org
+    asserts:
+      - failedTemplate:
+          errorPattern: "additional properties 'umami' not allowed"
+
+  - it: rejects networkPolicy at the top level, which lives under frontend and api
+    set:
+      networkPolicy:
+        enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: "additional properties 'networkPolicy' not allowed"
+
+  - it: rejects image at the top level, which moved under frontend and api
+    set:
+      image:
+        repository: ghcr.io/ostendorf-cloud/simon-ostendorf.de
+    asserts:
+      - failedTemplate:
+          errorPattern: "additional properties 'image' not allowed"
+
+  - it: rejects a misspelled top level key next to valid ones
+    set:
+      ingres:
+        enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: "additional properties 'ingres' not allowed"

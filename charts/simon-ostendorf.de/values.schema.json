@@ -2,9 +2,30 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "simon-ostendorf-de",
   "type": "object",
-  "required": ["image", "service"],
-  "properties": {
-    "replicaCount": { "type": "integer", "minimum": 0 },
+  "required": ["frontend", "api"],
+  "additionalProperties": false,
+  "definitions": {
+    "labelMap": {
+      "type": "object",
+      "description": "A map of labels, rendered as a matchLabels block.",
+      "additionalProperties": { "type": "string" }
+    },
+    "selectorPair": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "namespaceSelector": { "$ref": "#/definitions/labelMap" },
+        "podSelector": { "$ref": "#/definitions/labelMap" }
+      }
+    },
+    "dns": {
+      "type": "object",
+      "description": "Destination scope for the DNS egress rule, in addition to its port restriction. Helm merges an override into the default map key by key; null a default key to replace it, and null both selectors for a port only rule.",
+      "properties": {
+        "namespaceSelector": { "type": "object" },
+        "podSelector": { "type": "object" }
+      }
+    },
     "image": {
       "type": "object",
       "required": ["repository"],
@@ -14,9 +35,6 @@
         "pullPolicy": { "type": "string", "enum": ["Always", "IfNotPresent", "Never"] }
       }
     },
-    "imagePullSecrets": { "type": "array" },
-    "nameOverride": { "type": "string" },
-    "fullnameOverride": { "type": "string" },
     "serviceAccount": {
       "type": "object",
       "properties": {
@@ -25,10 +43,6 @@
         "name": { "type": "string" }
       }
     },
-    "podAnnotations": { "type": "object" },
-    "podLabels": { "type": "object" },
-    "podSecurityContext": { "type": "object" },
-    "securityContext": { "type": "object" },
     "service": {
       "type": "object",
       "required": ["type", "port", "adminPort"],
@@ -37,6 +51,101 @@
         "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
         "adminPort": { "type": "integer", "minimum": 1, "maximum": 65535 }
       }
+    }
+  },
+  "properties": {
+    "global": {
+      "type": "object",
+      "description": "Reserved by Helm for values shared with subcharts. The chart has no subchart and reads nothing from it."
+    },
+    "imagePullSecrets": { "type": "array" },
+    "nameOverride": { "type": "string" },
+    "fullnameOverride": { "type": "string" },
+    "terminationGracePeriodSeconds": { "type": "integer", "minimum": 0 },
+    "frontend": {
+      "type": "object",
+      "required": ["image", "service"],
+      "properties": {
+        "replicaCount": { "type": "integer", "minimum": 0 },
+        "image": { "$ref": "#/definitions/image" },
+        "serviceAccount": { "$ref": "#/definitions/serviceAccount" },
+        "podAnnotations": { "type": "object" },
+        "podLabels": { "type": "object" },
+        "podSecurityContext": { "type": "object" },
+        "securityContext": { "type": "object" },
+        "service": { "$ref": "#/definitions/service" },
+        "networkPolicy": {
+          "type": "object",
+          "description": "The frontend's NetworkPolicy.",
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "ingressController": {
+              "$ref": "#/definitions/selectorPair",
+              "description": "Who may reach the http port. namespaceSelector is required when enabled; enforced by a template fail guard, not minProperties, matching this chart's existing pattern for a value with no usable default."
+            },
+            "metrics": {
+              "$ref": "#/definitions/selectorPair",
+              "description": "Optional: who may reach the admin port. Both empty renders no rule."
+            },
+            "dns": { "$ref": "#/definitions/dns" },
+            "umami": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "Egress to Umami. A cidr, a namespaceSelector or a podSelector is required when enabled and config.umami.url is set; enforced by a template fail guard.",
+              "properties": {
+                "cidr": { "type": "string" },
+                "namespaceSelector": { "$ref": "#/definitions/labelMap" },
+                "podSelector": { "$ref": "#/definitions/labelMap" },
+                "port": { "type": "integer", "minimum": 1, "maximum": 65535 }
+              }
+            }
+          }
+        },
+        "resources": { "type": "object" },
+        "startupProbe": { "type": "object" },
+        "livenessProbe": { "type": "object" },
+        "readinessProbe": { "type": "object" },
+        "nodeSelector": { "type": "object" },
+        "tolerations": { "type": "array" },
+        "affinity": { "type": "object" }
+      }
+    },
+    "api": {
+      "type": "object",
+      "required": ["image", "service"],
+      "properties": {
+        "replicaCount": { "type": "integer", "minimum": 0 },
+        "image": { "$ref": "#/definitions/image" },
+        "serviceAccount": { "$ref": "#/definitions/serviceAccount" },
+        "podAnnotations": { "type": "object" },
+        "podLabels": { "type": "object" },
+        "podSecurityContext": { "type": "object" },
+        "securityContext": { "type": "object" },
+        "service": { "$ref": "#/definitions/service" },
+        "networkPolicy": {
+          "type": "object",
+          "description": "The API's NetworkPolicy. Egress is DNS only.",
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "ingressController": {
+              "$ref": "#/definitions/selectorPair",
+              "description": "Who may reach the http port. namespaceSelector is required when enabled; enforced by a template fail guard."
+            },
+            "metrics": {
+              "$ref": "#/definitions/selectorPair",
+              "description": "Optional: who may reach the admin port. Both empty renders no rule."
+            },
+            "dns": { "$ref": "#/definitions/dns" }
+          }
+        },
+        "resources": { "type": "object" },
+        "startupProbe": { "type": "object" },
+        "livenessProbe": { "type": "object" },
+        "readinessProbe": { "type": "object" },
+        "nodeSelector": { "type": "object" },
+        "tolerations": { "type": "array" },
+        "affinity": { "type": "object" }
+      }
     },
     "ingress": {
       "type": "object",
@@ -44,7 +153,18 @@
         "enabled": { "type": "boolean" },
         "className": { "type": "string" },
         "annotations": { "type": "object" },
-        "hosts": { "type": "array" },
+        "hosts": {
+          "type": "array",
+          "description": "Hosts the Ingress serves. The paths are fixed, /api to the API and / to the frontend, so a host carries no paths.",
+          "items": {
+            "type": "object",
+            "required": ["host"],
+            "additionalProperties": false,
+            "properties": {
+              "host": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
         "tls": { "type": "array" }
       }
     },
@@ -73,14 +193,6 @@
         }
       }
     },
-    "terminationGracePeriodSeconds": { "type": "integer", "minimum": 0 },
-    "resources": { "type": "object" },
-    "startupProbe": { "type": "object" },
-    "livenessProbe": { "type": "object" },
-    "readinessProbe": { "type": "object" },
-    "nodeSelector": { "type": "object" },
-    "tolerations": { "type": "array" },
-    "affinity": { "type": "object" },
     "config": {
       "type": "object",
       "properties": {
@@ -91,14 +203,15 @@
           "type": "string",
           "description": "Comma separated CIDRs of trusted reverse proxies. A /0 range (0.0.0.0/0 or ::/0) is refused: it would trust X-Forwarded-For from any peer.",
           "not": { "pattern": "/0+($|[,\\s])" }
+        },
+        "umami": {
+          "type": "object",
+          "description": "Server side page view counting, read by the frontend only. Off unless both url and websiteId are set.",
+          "properties": {
+            "url": { "type": "string" },
+            "websiteId": { "type": "string" }
+          }
         }
-      }
-    },
-    "umami": {
-      "type": "object",
-      "properties": {
-        "url": { "type": "string" },
-        "websiteId": { "type": "string" }
       }
     }
   }

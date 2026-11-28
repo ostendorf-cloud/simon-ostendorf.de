@@ -7,7 +7,7 @@ set:
     enabled: true
     className: nginx
 tests:
-  - it: renders one Ingress with a rule for the canonical apex and one for its www alias, both routed to the same backend
+  - it: renders one Ingress with a rule for the apex and one for its www alias
     template: templates/ingress.yaml
     asserts:
       - hasDocuments:
@@ -15,28 +15,77 @@ tests:
       - isKind:
           of: Ingress
       - equal:
+          path: metadata.name
+          value: RELEASE-NAME-simon-ostendorf-de
+      - equal:
           path: spec.ingressClassName
           value: nginx
+      - lengthEqual:
+          path: spec.rules
+          count: 2
       - equal:
           path: spec.rules[0].host
           value: simon-ostendorf.de
       - equal:
-          path: spec.rules[0].http.paths[0].backend.service.name
-          value: RELEASE-NAME-simon-ostendorf-de
-      - equal:
-          path: spec.rules[0].http.paths[0].backend.service.port.number
-          value: 8080
-      - equal:
           path: spec.rules[1].host
           value: www.simon-ostendorf.de
+
+  - it: routes /api to the API and / to the frontend on every host
+    template: templates/ingress.yaml
+    asserts:
+      - equal:
+          path: spec.rules[0].http.paths
+          value:
+            - path: /api
+              pathType: Prefix
+              backend:
+                service:
+                  name: RELEASE-NAME-simon-ostendorf-de-api
+                  port:
+                    number: 8080
+            - path: /
+              pathType: Prefix
+              backend:
+                service:
+                  name: RELEASE-NAME-simon-ostendorf-de-frontend
+                  port:
+                    number: 8080
+      - equal:
+          path: spec.rules[1].http.paths[0].path
+          value: /api
       - equal:
           path: spec.rules[1].http.paths[0].backend.service.name
-          value: RELEASE-NAME-simon-ostendorf-de
+          value: RELEASE-NAME-simon-ostendorf-de-api
       - equal:
-          path: spec.rules[1].http.paths[0].backend.service.port.number
-          value: 8080
+          path: spec.rules[1].http.paths[1].path
+          value: /
+      - equal:
+          path: spec.rules[1].http.paths[1].backend.service.name
+          value: RELEASE-NAME-simon-ostendorf-de-frontend
 
-  - it: renders one Ingress for a single, explicitly configured host
+  - it: renders one Ingress for a single, explicitly configured host, with the same fixed paths
+    template: templates/ingress.yaml
+    set:
+      ingress:
+        hosts:
+          - host: example.com
+    asserts:
+      - hasDocuments:
+          count: 1
+      - lengthEqual:
+          path: spec.rules
+          count: 1
+      - equal:
+          path: spec.rules[0].host
+          value: example.com
+      - equal:
+          path: spec.rules[0].http.paths[0].path
+          value: /api
+      - equal:
+          path: spec.rules[0].http.paths[1].path
+          value: /
+
+  - it: rejects a host that carries its own paths, since the routing is fixed
     template: templates/ingress.yaml
     set:
       ingress:
@@ -46,41 +95,46 @@ tests:
               - path: /
                 pathType: Prefix
     asserts:
-      - hasDocuments:
-          count: 1
-      - equal:
-          path: spec.rules
-          value:
-            - host: example.com
-              http:
-                paths:
-                  - path: /
-                    pathType: Prefix
-                    backend:
-                      service:
-                        name: RELEASE-NAME-simon-ostendorf-de
-                        port:
-                          number: 8080
+      - failedTemplate:
+          errorPattern: additional properties 'paths' not allowed
 
-  - it: routes only the public port, never govue's admin listener, even when the two differ from their defaults
+  - it: routes only the http ports, never an admin listener, even when the ports differ from their defaults
     template: templates/ingress.yaml
     set:
-      service:
-        port: 9000
-        adminPort: 9001
+      api:
+        service:
+          port: 9000
+          adminPort: 9001
+      frontend:
+        service:
+          port: 9100
+          adminPort: 9101
     asserts:
       - equal:
           path: spec.rules[0].http.paths[0].backend.service.port.number
           value: 9000
-      - notEqual:
-          path: spec.rules[0].http.paths[0].backend.service.port.number
-          value: 9001
+      - equal:
+          path: spec.rules[0].http.paths[1].backend.service.port.number
+          value: 9100
       - equal:
           path: spec.rules[1].http.paths[0].backend.service.port.number
           value: 9000
-      - notEqual:
-          path: spec.rules[1].http.paths[0].backend.service.port.number
-          value: 9001
+      - equal:
+          path: spec.rules[1].http.paths[1].backend.service.port.number
+          value: 9100
+
+  - it: carries the configured tls block
+    template: templates/ingress.yaml
+    set:
+      ingress:
+        tls:
+          - secretName: simon-ostendorf-de-tls
+            hosts:
+              - simon-ostendorf.de
+    asserts:
+      - equal:
+          path: spec.tls[0].secretName
+          value: simon-ostendorf-de-tls
 
   - it: renders no HTTPRoute when ingress is the chosen route
     template: templates/httproute.yaml

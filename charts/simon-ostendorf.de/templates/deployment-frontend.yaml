@@ -1,0 +1,129 @@
+# The frontend: the Vue build with the prerendered pages, served with govue's
+# frontend package (cmd/frontend). It holds no secret, so this Deployment never
+# references a Secret. The data under /api is the API's
+# (templates/deployment-api.yaml). Both images share one version tag and are
+# deployed together.
+#
+# This chart never sets FRONTEND_DEV_API_PROXY: that variable points the
+# frontend at a development API and must never exist in a cluster.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "simon-ostendorf-de.frontend.fullname" . }}
+  labels:
+    {{- include "simon-ostendorf-de.frontend.labels" . | nindent 4 }}
+spec:
+  {{/*
+  Ingress and httpRoute are mutually exclusive: both pick an external route
+  for the same hostname, and only one may be the front door. This guard lives
+  here, not duplicated into templates/ingress.yaml and templates/httproute.yaml,
+  because this Deployment always renders regardless of which routing flag is
+  set (or neither), so a single check fires exactly once, deterministically,
+  however Helm orders template execution across files. A guard split across the
+  two routing templates aborts the render at the first of the two to fail, so
+  only one of two duplicated guards would ever be observable.
+  */}}
+  {{- if and .Values.ingress.enabled .Values.httpRoute.enabled }}
+  {{ fail "ingress.enabled and httpRoute.enabled cannot both be true: pick one external route and turn the other off." }}
+  {{- end }}
+  # The frontend keeps no per process state a second pod could double: every
+  # pod serves the same pages. 0 pauses the workload.
+  replicas: {{ .Values.frontend.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "simon-ostendorf-de.frontend.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "simon-ostendorf-de.frontend.labels" . | nindent 8 }}
+        {{- with .Values.frontend.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      {{- with .Values.frontend.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "simon-ostendorf-de.frontend.serviceAccountName" . }}
+      # The frontend makes no Kubernetes API calls of its own; see
+      # templates/serviceaccount-frontend.yaml.
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
+      securityContext:
+        {{- toYaml .Values.frontend.podSecurityContext | nindent 8 }}
+      containers:
+        - name: frontend
+          securityContext:
+            {{- toYaml .Values.frontend.securityContext | nindent 12 }}
+          image: "{{ .Values.frontend.image.repository }}:{{ .Values.frontend.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.frontend.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.frontend.service.port }}
+              protocol: TCP
+            - name: admin
+              containerPort: {{ .Values.frontend.service.adminPort }}
+              protocol: TCP
+          env:
+            # Read from the shared config block, the same values the API reads,
+            # so the two never disagree about the listen addresses.
+            - name: ADDR
+              value: {{ .Values.config.addr | quote }}
+            - name: ADMIN_ADDR
+              value: {{ .Values.config.adminAddr | quote }}
+            - name: LOG_LEVEL
+              value: {{ .Values.config.logLevel | quote }}
+            {{- with .Values.config.trustedProxies }}
+            - name: TRUSTED_PROXIES
+              value: {{ . | quote }}
+            {{- end }}
+            # Page views are counted here, where the pages are served.
+            {{- if .Values.config.umami.url }}
+            - name: UMAMI_URL
+              value: {{ .Values.config.umami.url | quote }}
+            {{- end }}
+            {{- if .Values.config.umami.websiteId }}
+            - name: UMAMI_WEBSITE_ID
+              value: {{ .Values.config.umami.websiteId | quote }}
+            {{- end }}
+          {{- if .Values.frontend.startupProbe.enabled }}
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: admin
+            initialDelaySeconds: {{ .Values.frontend.startupProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.frontend.startupProbe.periodSeconds }}
+            failureThreshold: {{ .Values.frontend.startupProbe.failureThreshold }}
+          {{- end }}
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: admin
+            initialDelaySeconds: {{ .Values.frontend.livenessProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.frontend.livenessProbe.periodSeconds }}
+            failureThreshold: {{ .Values.frontend.livenessProbe.failureThreshold }}
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: admin
+            initialDelaySeconds: {{ .Values.frontend.readinessProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.frontend.readinessProbe.periodSeconds }}
+            failureThreshold: {{ .Values.frontend.readinessProbe.failureThreshold }}
+          resources:
+            {{- toYaml .Values.frontend.resources | nindent 12 }}
+      {{- with .Values.frontend.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.frontend.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.frontend.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
