@@ -1,14 +1,25 @@
 # Default values for simon-ostendorf-de.
 # This is a YAML-formatted file.
 # Declare variables to be passed into your templates.
+#
+# The site is two workloads, deployed together from one release with one
+# version tag (the image tag of each defaults to the chart's appVersion):
+#   frontend  the Vue build with the prerendered pages, the `frontend:` block
+#             below
+#   api       the data under /api, the top level values of this file
+#             (replicaCount, image, service, resources, probes) and the
+#             shared `config` block
+# `config` and `umami` are shared: both read the same listen addresses, log
+# level and trusted proxies from `config`. Only the frontend reads `umami`.
 
-# No single-replica guard here, unlike a chart whose application keeps
-# server-side session state in an in-process store: this site has none yet.
-# See AGENTS.md.
+# The API's replica count. Same default as frontend.replicaCount. The API
+# keeps no state of its own yet, so there is no upper bound and no Recreate
+# strategy. Add a guard here once an endpoint needs one.
 replicaCount: 1
 
 image:
-  repository: ghcr.io/ostendorf-cloud/simon-ostendorf.de
+  # The API image.
+  repository: ghcr.io/ostendorf-cloud/simon-ostendorf-de-api
   # Defaults to .Chart.AppVersion when left empty.
   tag: ""
   pullPolicy: IfNotPresent
@@ -45,23 +56,30 @@ securityContext:
 
 service:
   type: ClusterIP
-  # Also used as the container port and for the probes: must match the port
-  # encoded in config.addr (default ":8080" for both). This is the only
-  # port the chart's own Ingress or HTTPRoute ever routes to.
+  # The API's Service. Also used as the container port and for the probes:
+  # must match the port encoded in config.addr (default ":8080" for both).
+  # This is the only API port the chart's own Ingress or HTTPRoute ever
+  # routes to (the /api path).
   port: 8080
   # govue's admin listener: health, readiness and metrics, never routed by
   # this chart's own Ingress or HTTPRoute (templates/ingress.yaml and
-  # templates/httproute.yaml only ever reference service.port above).
+  # templates/httproute.yaml only ever reference service.port above and
+  # frontend.service.port).
   # Reached only from inside the cluster, by a kubelet's probe or a
   # Prometheus ServiceMonitor/PodMonitor (not part of this chart). Must
   # match the port encoded in config.adminAddr (default ":8081" for both).
   adminPort: 8081
 
-# Ingress and httpRoute below are two ways to reach this chart's own Service
+# Ingress and httpRoute below are two ways to reach this chart's own Services
 # externally, chosen by their own enabled flag. Mutually exclusive (see
 # templates/deployment.yaml's own fail guard): an install never renders
 # both for the same hostname. Both default to false, so a default install
 # renders no external route at all until one of the two is chosen.
+#
+# The routing is fixed, for every host: /api goes to the API's Service,
+# everything else (/) to the frontend's Service, both on their http port. An
+# admin port is never routed. Breaking: hosts[].paths is gone, since a
+# values-driven path could send / to the API.
 ingress:
   enabled: false
   className: ""
@@ -69,7 +87,7 @@ ingress:
   # The apex is this site's canonical host; www.simon-ostendorf.de is a
   # second, live hostname that redirects to it (see AGENTS.md). Both are
   # listed here so the Ingress accepts and routes both, each to the same
-  # backend below: this chart stays ingress-controller agnostic and ships
+  # backends: this chart stays ingress-controller agnostic and ships
   # no baked-in redirect annotation, matching className and annotations
   # above, which are also left for the operator to fill in. An operator
   # who wants the Ingress itself to answer www with a 301 to the apex,
@@ -77,13 +95,7 @@ ingress:
   # redirect annotation through ingress.annotations.
   hosts:
     - host: simon-ostendorf.de
-      paths:
-        - path: /
-          pathType: Prefix
     - host: www.simon-ostendorf.de
-      paths:
-        - path: /
-          pathType: Prefix
   tls: []
 
 # Gateway API alternative to ingress above; see that block's own comment for
@@ -102,11 +114,10 @@ httpRoute:
   # kubernetes-conventions.
   hostnames: []
   annotations: {}
-  # Routing is fixed to this chart's own Service on service.port: no
-  # values-driven way to add a second backend or a per-path rule, the same
-  # single-backend shape ingress.hosts already assumes. An HTTPRoute rule
-  # with no "matches" defaults to a "/" prefix match per the Gateway API
-  # spec, the same default an Ingress with one "/" path rule gives.
+  # Routing is fixed, the same as ingress above: a PathPrefix /api rule to the
+  # API's Service on service.port and a PathPrefix / rule to the frontend's
+  # Service on frontend.service.port. No values-driven way to add a backend or
+  # a per-path rule.
   parentRefs:
     # Name of the Gateway this HTTPRoute attaches to. Required when
     # httpRoute.enabled is true.
@@ -125,23 +136,23 @@ httpRoute:
 
 # The shutdown budget is about 28 seconds: 2 s readiness drain, up to 20 s for
 # the server to finish requests, up to 5 s to send queued page views and 1 s
-# of grace in govue's analytics Close. Keep this at 30 or more.
+# of grace in govue's analytics Close. Keep this at 30 or more. Applies to
+# both workloads.
 terminationGracePeriodSeconds: 30
 
+# The API's resources. It serves no endpoint yet, so these are small.
 resources:
   requests:
-    cpu: 50m
-    memory: 64Mi
+    cpu: 20m
+    memory: 32Mi
   limits:
-    # No CPU limit: serving the SPA bundle is bursty on a page load, not
-    # broken for being briefly busy. A memory limit stays in place as a
-    # safety net against a genuine leak.
-    memory: 128Mi
+    # No CPU limit: a request burst is not a reason to throttle the API. A
+    # memory limit stays in place as a safety net against a genuine leak.
+    memory: 64Mi
 
 startupProbe:
-  # Disabled by default: startup only loads the embedded frontend and
-  # validates the configuration, neither of which is expected to be slow
-  # enough to need one.
+  # Disabled by default: startup only validates the configuration, which is
+  # not expected to be slow enough to need one.
   enabled: false
   initialDelaySeconds: 0
   periodSeconds: 5
@@ -161,8 +172,8 @@ nodeSelector: {}
 tolerations: []
 affinity: {}
 
-# Plain, non-secret configuration; this milestone has no secret-shaped
-# setting at all, see AGENTS.md's Deviations.
+# Plain, non-secret configuration, shared by the frontend and the API; this
+# milestone has no secret-shaped setting at all, see AGENTS.md's Deviations.
 config:
   addr: ":8080"
   # govue's admin listener (ADMIN_ADDR): health, readiness and metrics,
@@ -176,9 +187,139 @@ config:
   # comes from the proxy's private address and no visitor is counted.
   trustedProxies: ""
 
-# Page view counting with Umami, from the server. Off unless both url and
-# websiteId are set; setting only one makes the pod fail at startup, by design. Neither is a secret:
-# the url names an endpoint and the website id is not a credential.
+# Page view counting with Umami, from the server, in the frontend only (the
+# API counts no page views). Off unless both url and websiteId are set;
+# setting only one makes the frontend pod fail at startup, by design. Neither
+# is a secret: the url names an endpoint and the website id is not a
+# credential.
 umami:
   url: ""
   websiteId: ""
+
+# The frontend: the pages, served from its own image. It holds no secret and
+# reads no data source.
+frontend:
+  # Stateless: more than one replica is harmless. The Deployment rolls out
+  # with the default RollingUpdate strategy.
+  replicaCount: 1
+
+  image:
+    repository: ghcr.io/ostendorf-cloud/simon-ostendorf-de-frontend
+    # Defaults to .Chart.AppVersion when left empty: the same tag as the API,
+    # both are released and deployed together.
+    tag: ""
+    pullPolicy: IfNotPresent
+
+  serviceAccount:
+    create: true
+    annotations: {}
+    name: ""
+
+  podAnnotations: {}
+  podLabels: {}
+
+  # Matches the Dockerfile's distroless "nonroot" base image, uid/gid 65532,
+  # the same as the API's own podSecurityContext.
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 65532
+    runAsGroup: 65532
+    fsGroup: 65532
+    seccompProfile:
+      type: RuntimeDefault
+
+  securityContext:
+    readOnlyRootFilesystem: true
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+        - ALL
+
+  service:
+    type: ClusterIP
+    # Container and Service port of the pages, the one port the Ingress or
+    # HTTPRoute routes the frontend on. Must match the port encoded in
+    # config.addr (default ":8080"); the frontend reads the shared config
+    # block.
+    port: 8080
+    # Admin listener: health, readiness and metrics, never routed. Must match
+    # config.adminAddr (default ":8081").
+    adminPort: 8081
+
+  # The frontend's NetworkPolicy; see templates/networkpolicy-frontend.yaml.
+  # Defaults to false: this policy cannot render without
+  # frontend.networkPolicy.ingressController, the namespace of your ingress
+  # controller or Gateway, which no default could name for every cluster, so
+  # enabling it by default would fail every default render. Set it to true
+  # together with that selector. This object does nothing at all on a cluster
+  # whose CNI does not enforce NetworkPolicy, with no error or warning either
+  # way. Egress is DNS only, plus Umami while umami.url is set.
+  networkPolicy:
+    enabled: false
+    # Who may reach the http port. namespaceSelector is required when enabled
+    # (a map of labels, rendered as matchLabels); the podSelector narrows it to
+    # the controller's pods and may stay empty, which admits every pod of that
+    # namespace. For example namespaceSelector
+    # {kubernetes.io/metadata.name: ingress-nginx}.
+    ingressController:
+      namespaceSelector: {}
+      podSelector: {}
+    # Optional: who may reach the admin port (health, readiness, metrics), for
+    # example a Prometheus. Both empty renders no rule: only the node's own
+    # kubelet probes reach the admin port then.
+    metrics:
+      namespaceSelector: {}
+      podSelector: {}
+    # DNS egress destination, kube-dns by default. Helm merges an override
+    # into this map key by key: to replace a default key, set it to null, and
+    # null both selectors (not {}) for a port only rule.
+    dns:
+      namespaceSelector:
+        kubernetes.io/metadata.name: kube-system
+      podSelector:
+        k8s-app: kube-dns
+    # Egress to Umami, required (a cidr, a namespaceSelector or a podSelector)
+    # when enabled and umami.url is set, ignored otherwise. cidr is for a
+    # Umami outside the cluster, the selectors for one inside it (both given
+    # renders both destinations). port is the port umami.url names: 443 for
+    # https, 80 for plain http, or the Service's own.
+    umami:
+      cidr: ""
+      namespaceSelector: {}
+      podSelector: {}
+      port: 443
+
+  # The frontend serves the SPA bundle and the prerendered pages from memory,
+  # so it needs more than the API.
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      # No CPU limit: serving the SPA bundle is bursty on a page load, not
+      # broken for being briefly busy. A memory limit stays in place as a
+      # safety net against a genuine leak.
+      memory: 128Mi
+
+  startupProbe:
+    # Disabled by default: startup only loads the embedded frontend and
+    # validates the configuration, neither of which is expected to be slow
+    # enough to need one.
+    enabled: false
+    initialDelaySeconds: 0
+    periodSeconds: 5
+    failureThreshold: 30
+
+  livenessProbe:
+    initialDelaySeconds: 5
+    periodSeconds: 10
+    failureThreshold: 3
+
+  readinessProbe:
+    initialDelaySeconds: 5
+    periodSeconds: 10
+    failureThreshold: 3
+
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}

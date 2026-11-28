@@ -1,9 +1,13 @@
+# The API: the data under /api, served from its own image (cmd/api). It is the
+# workload the chart's top level values configure. The pages are the frontend's
+# (templates/deployment-frontend.yaml). Both images share one version tag and
+# are deployed together.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ include "simon-ostendorf-de.fullname" . }}
+  name: {{ include "simon-ostendorf-de.api.fullname" . }}
   labels:
-    {{- include "simon-ostendorf-de.labels" . | nindent 4 }}
+    {{- include "simon-ostendorf-de.api.labels" . | nindent 4 }}
 spec:
   {{/*
   Ingress and httpRoute are mutually exclusive: both pick an external route
@@ -23,11 +27,11 @@ spec:
   replicas: {{ .Values.replicaCount }}
   selector:
     matchLabels:
-      {{- include "simon-ostendorf-de.selectorLabels" . | nindent 6 }}
+      {{- include "simon-ostendorf-de.api.selectorLabels" . | nindent 6 }}
   template:
     metadata:
       labels:
-        {{- include "simon-ostendorf-de.labels" . | nindent 8 }}
+        {{- include "simon-ostendorf-de.api.labels" . | nindent 8 }}
         {{- with .Values.podLabels }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
@@ -40,7 +44,7 @@ spec:
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      serviceAccountName: {{ include "simon-ostendorf-de.serviceAccountName" . }}
+      serviceAccountName: {{ include "simon-ostendorf-de.api.serviceAccountName" . }}
       # This application makes no Kubernetes API calls of its own; see
       # templates/serviceaccount.yaml and values.yaml. Set on the pod too,
       # not only the ServiceAccount, since the pod spec's own value would
@@ -50,7 +54,7 @@ spec:
       securityContext:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}
       containers:
-        - name: {{ .Chart.Name }}
+        - name: api
           securityContext:
             {{- toYaml .Values.securityContext | nindent 12 }}
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
@@ -63,6 +67,9 @@ spec:
               containerPort: {{ .Values.service.adminPort }}
               protocol: TCP
           env:
+            # Read from the shared top level config block, the same values the
+            # frontend reads. The API counts no page views, so it reads no
+            # Umami variable.
             - name: ADDR
               value: {{ .Values.config.addr | quote }}
             - name: ADMIN_ADDR
@@ -72,14 +79,6 @@ spec:
             {{- with .Values.config.trustedProxies }}
             - name: TRUSTED_PROXIES
               value: {{ . | quote }}
-            {{- end }}
-            {{- if .Values.umami.url }}
-            - name: UMAMI_URL
-              value: {{ .Values.umami.url | quote }}
-            {{- end }}
-            {{- if .Values.umami.websiteId }}
-            - name: UMAMI_WEBSITE_ID
-              value: {{ .Values.umami.websiteId | quote }}
             {{- end }}
           {{- if .Values.startupProbe.enabled }}
           startupProbe:
