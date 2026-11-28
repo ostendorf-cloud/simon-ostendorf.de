@@ -56,6 +56,9 @@ commented list and the root `README.md`'s Configuration table for what each envi
 variable does. This chart never offers a values-driven way to create a `Secret`: there is
 nothing secret-shaped to put in one yet.
 
+The values schema is strict at the top level: an unknown key fails the install or upgrade
+instead of being ignored, so a misspelled or outdated key cannot pass silently.
+
 `config.addr`, `config.adminAddr`, `config.logLevel` and `config.trustedProxies` reach both
 parts. `config.umami` reaches the frontend only.
 
@@ -225,6 +228,8 @@ It is a breaking change for an existing release:
   Once enabled, the frontend's policy allows egress only while `config.umami.url` is set.
   Without it the policy denies all egress, DNS included. See "NetworkPolicy".
 - `umami.url` and `umami.websiteId` moved to `config.umami.url` and `config.umami.websiteId`.
+- The values schema rejects an unknown top level key, so a values file that still sets one of
+  the old top level keys above fails the install or upgrade instead of being ignored.
 - `ingress.hosts[].paths` is gone and the values schema rejects it: the paths are fixed, see
   "External routing". Reduce each host to `{host: ...}`.
 - `Ingress` and `HTTPRoute` names are unchanged, `<release>-simon-ostendorf-de`, but both now

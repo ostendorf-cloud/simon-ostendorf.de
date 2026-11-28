@@ -3,6 +3,7 @@
   "title": "simon-ostendorf-de",
   "type": "object",
   "required": ["frontend", "api"],
+  "additionalProperties": false,
   "definitions": {
     "labelMap": {
       "type": "object",
@@ -53,6 +54,10 @@
     }
   },
   "properties": {
+    "global": {
+      "type": "object",
+      "description": "Reserved by Helm for values shared with subcharts. The chart has no subchart and reads nothing from it."
+    },
     "imagePullSecrets": { "type": "array" },
     "nameOverride": { "type": "string" },
     "fullnameOverride": { "type": "string" },
