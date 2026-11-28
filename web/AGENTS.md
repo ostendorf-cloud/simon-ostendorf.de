@@ -1,0 +1,38 @@
+# web
+
+The Vue 3 single page application. It consumes govue's Vue package as a pnpm git dependency.
+`task web:build` writes the bundle into `cmd/frontend/dist`, `task prerender` adds the pages.
+
+## Layout
+
+- `src/i18n` holds the German and English catalogues. German is the source of truth. English
+  falls back to German for a key not yet translated. `locales.test.ts` fails the build on a key
+  present in one catalogue and missing from the other.
+- `src/router/index.ts` builds one vue-router route per `routes.json` entry, the locale
+  redirect and the 404 route.
+- `src/lib/seo.ts` resolves each route's title, meta description and hreflang alternates from
+  the same table. `src/lib/routeTable.ts` reads and validates it.
+- `src/views` holds the pages: home, cv, contact, imprint, privacy and the 404 page.
+- `src/components` holds `AppHeader.vue`, `AppFooter.vue`, the locale switch and the theme
+  toggle. The footer is govue's `GovueFooter` with `legal`.
+- `src/legal` holds the site's own imprint and privacy texts, one component per page and
+  language. `operator.ts` is the one place the operator facts live.
+- `scripts/prerender.ts` server renders every route of every locale into `cmd/frontend/dist`,
+  plus the 404 page per language and `sitemap.xml`. `pnpm run prerender` ends with
+  `govue-check-legal`.
+
+## Rules
+
+- Paths are `/<locale>/` for the home page and `/<locale>/<slug>` for every other page, with no
+  trailing slash. Build them with `pagePath` from `routeTable.ts`. govue's `frontend` package
+  refuses a sitemap `loc` with a trailing slash below the language root.
+- The canonical origin comes from `VITE_SITE_URL`, default `https://simon-ostendorf.de`. The
+  image serves one production origin.
+- `src/theme/simon-ostendorf-de.css` is generated from `src/theme/seeds.json`. Change a seed,
+  run `pnpm run theme:generate` here and commit both files. `contrast.test.ts` fails a text
+  pair below WCAG 2.2 AA in either mode.
+- A change to the theme background also moves `themeColorLight` and `themeColorDark` in
+  `cmd/frontend/site.go`. `TestThemeColorsMatchTheTheme` fails on drift.
+- The privacy texts state what the site stores and sends. A change to that edits both language
+  files in the same pull request. The README's "Page view counting" is their factual basis.
+- `task web:lint`, `web:format`, `web:types` and `web:test` run the package's own checks.
