@@ -83,27 +83,25 @@ import { OPERATOR } from './operator'
       </div>
 
       <div class="flex flex-col gap-3">
-        <h3 class="text-lg font-semibold text-text">
-          2.3 Content from other servers and services
-        </h3>
+        <h3 class="text-lg font-semibold text-text">2.3 Content from other servers and services</h3>
         <p>
           The website embeds no scripts, fonts, images, maps or videos from third party servers.
         </p>
         <p>
-          The CV is not part of the website itself. The API of this website reads it from a
-          separate service that I operate myself (cvd). The server of the website calls that
-          service, not your browser: your browser only talks to this website. The request to cvd
-          contains only the language (<code>de</code> or <code>en</code>) and whether the document
-          or the PDF file is read. Nothing about you is passed on, neither your IP address nor your
-          user agent nor any other detail of your request. cvd sees only the address of the
-          website's server.
+          The CV is not part of the website itself. The API of this website reads it from a separate
+          service that I operate myself (cvd). The server of the website calls that service, not
+          your browser: your browser only talks to this website. The request to cvd contains only
+          the language (<code>de</code> or <code>en</code>) and whether the document or the PDF file
+          is read. Nothing about you is passed on, neither your IP address nor your user agent nor
+          any other detail of your request. cvd sees only the address of the website's server. The
+          website calls cvd only if I have configured such a service for it.
         </p>
         <p>
           The API keeps the last document it read in the memory of the application, one copy per
           language. It treats the copy as current for one minute and serves it while cvd does not
           answer. The copy does not depend on your visit and holds no data about you. It is lost
           when the application restarts. The PDF file is not cached, it is read again on every
-          request. If no such service is set up for the website, this transfer does not take place.
+          request.
         </p>
       </div>
 
