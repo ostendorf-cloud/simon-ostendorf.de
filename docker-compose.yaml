@@ -49,6 +49,6 @@ services:
       ADDR: ":8080"
       ADMIN_ADDR: ":8081"
       LOG_LEVEL: "debug"
-      # The CV source, for example in .env. Empty, /api/cv and /api/cv.pdf
-      # answer 503 not_configured and the rest of the API runs.
+      # The CV source, optional, for example in .env. Empty, /api/cv and
+      # /api/cv.pdf answer 503 not_configured and the rest of the API runs.
       CVD_URL: "${CVD_URL:-}"

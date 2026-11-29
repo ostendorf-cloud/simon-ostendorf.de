@@ -51,7 +51,7 @@ The API reads this as well.
 
 | Variable | Purpose | Default | Required |
 | --- | --- | --- | --- |
-| `CVD_URL` | Base URL of cvd, the cv repository's service, for example `https://cv.example.org`. `/api/cv` and `/api/cv.pdf` read it. No credentials, query or fragment. Not a secret | unset, both routes answer 503 `not_configured` | for the cv routes |
+| `CVD_URL` | Base URL of cvd, the cv repository's service, for example `https://cv.example.org`. cvd may be reachable only inside a private network. `/api/cv` and `/api/cv.pdf` read it. No credentials, query or fragment. Not a secret. Optional: the API starts and runs without it | unset, both routes answer 503 `not_configured` | no |
 
 The frontend reads these as well.
 

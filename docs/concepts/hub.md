@@ -46,8 +46,10 @@
   - The API reads the cv API service through the cv repository's public Go client, with its
     own timeout and a short in-memory cache per language. `GET /api/cv?lang=de|en` returns
     the document. When cvd fails, the API serves the last good copy, and answers 503 only
-    when nothing was ever loaded. The base URL comes from `CVD_URL`. Without it the two cv
-    routes answer 503 `not_configured` and the rest of the API runs.
+    when nothing was ever loaded. The base URL comes from `CVD_URL`, optional: cvd may be
+    reachable only inside the owner's private network. Without it the two cv routes answer 503
+    `not_configured` and the rest of the API runs. The cv page treats that 503 as no data and
+    shows a neutral placeholder.
 - **PDF delivery: rendered by cvd on demand, passed through by the API.** `GET /api/cv.pdf?lang=de|en`
   fetches `/api/v1/cv.pdf` from the configured cvd base URL and streams it. The URL never
   comes from the request. The API checks the status, the `application/pdf` content type and a

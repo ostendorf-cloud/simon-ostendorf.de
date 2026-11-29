@@ -64,6 +64,9 @@ dependency on purpose, and `cmd/api`'s own test fails when it gains a `go:embed`
 ## Hard constraints
 
 - The frontend holds no secret and reads no data source. Only the API talks to cvd.
+- cvd is optional. The site starts and runs without `CVD_URL`, in the binary and in the chart.
+  Its address is a deployment value, never a default: cvd may be reachable only inside a
+  private network.
 - Paths: the home page is `/<lang>/`, every other page has no trailing slash, for example
   `/de/cv` and `/de/imprint`. govue refuses a sitemap `loc` with a slash below the root.
 - govue's Go module and Vue package must name the same tag. `task check:govue-version`
@@ -91,6 +94,8 @@ issue:
 
 - Done: the API serves the CV at `/api/cv` and `/api/cv.pdf`, read from cvd (`CVD_URL`).
 - The CV as a page, rendered in the browser from those routes. The frontend side is still open.
+  cvd is optional, so the page treats a 503 as "no data" and shows a neutral placeholder, not
+  an error page.
 - Contact, with a proof of work challenge and SMTP delivery. The privacy texts must grow with
   it, they now say there is no form.
 

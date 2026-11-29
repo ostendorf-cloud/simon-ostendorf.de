@@ -18,9 +18,10 @@ talks to cvd. The Ingress routes `/api` here and every other path to `cmd/fronte
   `go:embed` directive. `task build:api` declares no frontend dependency on purpose.
 - Every path without an endpoint answers govue's JSON 404.
 - A new endpoint goes under `/api`, registered on the mux in `app.go`.
-- `CVD_URL` is optional for the binary. Unset, the two CV routes answer 503 `not_configured`
-  and the rest runs, like govue's contact handlers. The chart requires it. There is no default,
-  the public cvd address is undecided.
+- `CVD_URL` is optional, for the binary and for the chart. Unset, the API starts, logs one
+  warning, the two CV routes answer 503 `not_configured` and the rest runs, like govue's
+  contact handlers. There is no default: cvd may sit on a private address. A client of the CV
+  routes treats the 503 as "no CV data", not as a failure of the site.
 - The CV routes read cvd only at the configured base URL. No request value reaches the
   upstream URL: not a path, a host, a query or a header. `lang` is checked against `de` and
   `en` and rebuilt. Keep that when adding a parameter.
