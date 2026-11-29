@@ -54,7 +54,48 @@
       "title": "CV",
       "description": "Simon Ostendorf's curriculum vitae."
     },
-    "heading": "CV"
+    "heading": "CV",
+    "loading": "Loading the CV.",
+    "noscript": "The CV loads in your browser and needs JavaScript. Without JavaScript this page stays empty.",
+    "unavailable": {
+      "title": "Not available right now",
+      "text": "The CV cannot be shown at the moment. Please try again later."
+    },
+    "pdf": {
+      "link": "Download the PDF ({language})",
+      "language": {
+        "de": "German",
+        "en": "English"
+      }
+    },
+    "period": "{start} to {end}",
+    "present": "present",
+    "sections": {
+      "experience": "Experience",
+      "education": "Education",
+      "certificates": "Certificates",
+      "skills": "Skills",
+      "projects": "Projects",
+      "languages": "Languages"
+    },
+    "skillsOther": "Other",
+    "grade": "Grade: {grade}",
+    "issued": "issued {date}",
+    "validUntil": "valid until {date}",
+    "expired": "expired",
+    "projectLanguages": "Languages: {languages}",
+    "skillLevel": {
+      "familiar": "Familiar",
+      "working": "Working knowledge",
+      "proficient": "Proficient",
+      "expert": "Expert"
+    },
+    "languageLevel": {
+      "familiar": "Basic",
+      "working": "Good working knowledge",
+      "proficient": "Fluent",
+      "expert": "Native"
+    }
   },
   "contact": {
     "meta": {
