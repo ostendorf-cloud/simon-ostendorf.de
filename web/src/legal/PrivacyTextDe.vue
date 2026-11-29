@@ -91,18 +91,22 @@ import { OPERATOR } from './operator'
           Der Lebenslauf gehört nicht zur Website selbst. Die API dieser Website liest ihn von einem
           eigenen Dienst, den ich selbst betreibe (cvd). Den Dienst ruft der Server der Website auf,
           nicht Ihr Browser: Ihr Browser spricht nur mit dieser Website. Die Anfrage an cvd enthält
-          nur die Sprache (<code>de</code> oder <code>en</code>) und die Angabe, ob das Dokument
-          oder die PDF-Datei gelesen wird. Von Ihnen wird nichts weitergegeben, weder Ihre
-          IP-Adresse noch Ihr User-Agent noch eine andere Angabe Ihrer Anfrage. cvd sieht nur die
-          Adresse des Servers der Website. Die Website ruft cvd nur auf, wenn ich einen solchen
-          Dienst für sie konfiguriert habe.
+          neben technischen Kopfzeilen des Servers, die nicht von Ihrer Anfrage stammen, nur die
+          Sprache (<code>de</code> oder <code>en</code>) und die Angabe, ob das Dokument oder die
+          PDF-Datei gelesen wird. Von Ihnen wird nichts weitergegeben, weder Ihre IP-Adresse noch
+          Ihr User-Agent noch eine andere Angabe Ihrer Anfrage. cvd sieht nur die Adresse des
+          Servers der Website. Die Website ruft cvd nur auf, wenn ich einen solchen Dienst für sie
+          konfiguriert habe.
         </p>
         <p>
-          Die API hält das zuletzt gelesene Dokument im Arbeitsspeicher der Anwendung vor, je
-          Sprache eine Kopie. Sie behandelt die Kopie eine Minute lang als aktuell und liefert sie
-          weiter aus, solange cvd nicht antwortet. Die Kopie hängt nicht von Ihrem Besuch ab und
-          enthält keine Daten über Sie. Beim Neustart der Anwendung geht sie verloren. Die PDF-Datei
-          wird nicht zwischengespeichert, sie wird bei jeder Anfrage neu gelesen.
+          Der Server ruft cvd auf, wenn der Lebenslauf abgerufen wird und die Kopie älter als eine
+          Minute ist, und wenn die PDF-Datei abgerufen wird. cvd erfährt dadurch den Zeitpunkt eines
+          Abrufs, aber nicht, wer ihn ausgelöst hat. Die API hält das zuletzt gelesene Dokument im
+          Arbeitsspeicher der Anwendung vor, je Sprache eine Kopie. Sie behandelt die Kopie eine
+          Minute lang als aktuell und liefert sie weiter aus, solange cvd nicht oder nicht
+          verwertbar antwortet. Die Kopie enthält keine Daten über Sie. Beim Neustart der Anwendung
+          geht sie verloren. Die API speichert die PDF-Datei nicht zwischen. Ihr Browser oder ein
+          gemeinsam genutzter Zwischenspeicher darf sie bis zu 60 Sekunden behalten.
         </p>
       </div>
 
