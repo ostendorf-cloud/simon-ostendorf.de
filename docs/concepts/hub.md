@@ -43,6 +43,13 @@
   - Cost: the cv page depends on the API and on the cv API service being up. The page shell
     still loads without them, and only the cv content is missing.
   - Cost: a crawler that runs no script sees the cv page shell and none of its content.
+    Accepted by the owner. The prerendered page carries the heading, the loading state and a
+    note that the page needs JavaScript. No cv content is prerendered or embedded.
+  - The page lists experience, education, certificates, skills, projects and spoken
+    languages. A section without an entry is left out. A certificate whose `valid_until`
+    month is before the current month is marked expired. The PDF link names the language of
+    the PDF and shows only while the API has a document. Skill evidence and project releases
+    are not shown.
   - The API reads the cv API service through the cv repository's public Go client, with its
     own timeout and a short in-memory cache per language. `GET /api/cv?lang=de|en` returns
     the document. When cvd fails, the API serves the last good copy, and answers 503 only
@@ -114,6 +121,4 @@
 
 - Does the cv API service already exclude non-public entries from what the API client reads.
   Owner: confirm with the cv repository's maintainer before the API client is written.
-- How a crawler that runs no script learns the cv content, given the client side rendering.
-  Owner: decide with the cv page issue.
 - Exact contact channel and address shown on the contact page. Owner: the site's operator.

@@ -54,7 +54,48 @@
       "title": "Lebenslauf",
       "description": "Der Lebenslauf von Simon Ostendorf."
     },
-    "heading": "Lebenslauf"
+    "heading": "Lebenslauf",
+    "loading": "Der Lebenslauf wird geladen.",
+    "noscript": "Der Lebenslauf wird im Browser geladen und braucht dafür JavaScript. Ohne JavaScript bleibt diese Seite leer.",
+    "unavailable": {
+      "title": "Gerade nicht verfügbar",
+      "text": "Der Lebenslauf kann im Moment nicht angezeigt werden. Bitte versuchen Sie es später noch einmal."
+    },
+    "pdf": {
+      "link": "Als PDF herunterladen ({language})",
+      "language": {
+        "de": "Deutsch",
+        "en": "Englisch"
+      }
+    },
+    "period": "{start} bis {end}",
+    "present": "heute",
+    "sections": {
+      "experience": "Berufserfahrung",
+      "education": "Ausbildung",
+      "certificates": "Zertifikate",
+      "skills": "Kenntnisse",
+      "projects": "Projekte",
+      "languages": "Sprachen"
+    },
+    "skillsOther": "Weitere",
+    "grade": "Note: {grade}",
+    "issued": "ausgestellt {date}",
+    "validUntil": "gültig bis {date}",
+    "expired": "abgelaufen",
+    "projectLanguages": "Sprachen: {languages}",
+    "skillLevel": {
+      "familiar": "Grundkenntnisse",
+      "working": "Gute Kenntnisse",
+      "proficient": "Sehr gute Kenntnisse",
+      "expert": "Expertenwissen"
+    },
+    "languageLevel": {
+      "familiar": "Grundkenntnisse",
+      "working": "Gute Kenntnisse",
+      "proficient": "Fließend",
+      "expert": "Muttersprache"
+    }
   },
   "contact": {
     "meta": {

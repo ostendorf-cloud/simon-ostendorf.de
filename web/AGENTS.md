@@ -13,6 +13,10 @@ The Vue 3 single page application. It consumes govue's Vue package as a pnpm git
 - `src/lib/seo.ts` resolves each route's title, meta description and hreflang alternates from
   the same table. `src/lib/routeTable.ts` reads and validates it.
 - `src/views` holds the pages: home, cv, contact, imprint, privacy and the 404 page.
+- `src/lib/cv.ts` reads the cv document in the browser, after mount, from `/api/cv?lang=`
+  through govue's client. One request, the language only, same origin. `isCvDocument` accepts
+  schema version 1 with all sections present, anything else is "unavailable". `cv.fixture.ts`
+  holds the test document and the fetch stubs.
 - `src/components` holds `AppHeader.vue`, `AppFooter.vue`, the locale switch and the theme
   toggle. The footer is govue's `GovueFooter` with `legal`.
 - `src/legal` holds the site's own imprint and privacy texts, one component per page and
@@ -35,4 +39,12 @@ The Vue 3 single page application. It consumes govue's Vue package as a pnpm git
   `cmd/frontend/site.go`. `TestThemeColorsMatchTheTheme` fails on drift.
 - The privacy texts state what the site stores and sends. A change to that edits both language
   files in the same pull request. The README's "Page view counting" is their factual basis.
+- The cv page fetches only in the browser. The prerender never fetches, so the prerendered cv
+  page is the heading, the loading state and a `noscript` note, with no cv content.
+- Every failure of the cv read shows the same neutral placeholder: a 503 `not_configured`, a
+  503 `unavailable`, a network failure, an unknown schema version, a missing section and a
+  document with no entry. Never an error page. The PDF link points at `/api/cv.pdf?lang=`
+  and shows only while a document is shown. A section with no entry is left out.
+- A certificate is expired when its `valid_until` month (`YYYY-MM`) is before the current
+  UTC month. `isExpired` in `lib/cv.ts` is the one rule.
 - `task web:lint`, `web:format`, `web:types` and `web:test` run the package's own checks.
