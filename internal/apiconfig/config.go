@@ -1,7 +1,6 @@
 // Package apiconfig loads and validates the API image's environment once,
 // in cmd/api's main, aggregating every problem into one error. The API holds
-// no secret yet: it has no endpoint, so no variable here is a key, a token or
-// a password.
+// no secret: no variable here is a key, a token or a password.
 package apiconfig
 
 import (
@@ -31,6 +30,10 @@ type Config struct {
 	// AllowPlainHTTP drops the Strict-Transport-Security header, for a plain
 	// HTTP development run.
 	AllowPlainHTTP bool
+	// CVDURL is the base URL of cvd, the cv repository's service, for
+	// example https://cv.example.org. Empty leaves /api/cv and /api/cv.pdf
+	// answering 503 not_configured: the process still starts. Not a secret.
+	CVDURL string
 }
 
 // Load reads every setting through envconf, so a misconfigured deployment
@@ -56,6 +59,14 @@ func Load(getenv func(string) string) (Config, error) {
 		problems = append(problems, err)
 	}
 	cfg.TrustedProxies = proxies
+
+	// Optional: unset is a valid deployment, a set value must be a clean URL.
+	// envconf.URL has no optional form, so it only runs for a set value.
+	if l.String("CVD_URL", "") != "" {
+		if u := l.URL("CVD_URL", ""); u != nil {
+			cfg.CVDURL = u.String()
+		}
+	}
 
 	if cfg.AdminAddr == "" {
 		problems = append(problems, errors.New("ADMIN_ADDR must not be empty, the probes and the metrics live there"))

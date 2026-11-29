@@ -1,8 +1,9 @@
-// Command api is the API of simon-ostendorf.de. It has no endpoint yet: its
-// public listener answers every path with govue's JSON 404, and a second,
-// administrative listener serves /healthz, /readyz and /metrics, reached
-// only from inside the cluster. The pages are served by cmd/frontend, a
-// separate image, and the Ingress routes /api here.
+// Command api is the API of simon-ostendorf.de. Its public listener serves
+// the CV at /api/cv and /api/cv.pdf, read from cvd, and answers every other
+// path with govue's JSON 404. A second, administrative listener serves
+// /healthz, /readyz and /metrics, reached only from inside the cluster. The
+// pages are served by cmd/frontend, a separate image, and the Ingress routes
+// /api here.
 package main
 
 import (
@@ -31,7 +32,13 @@ func run() error {
 		return err
 	}
 	logger := logging.New(os.Stdout, cfg.LogLevel)
-	a := newApp(cfg, logger)
+	a, err := newApp(cfg, logger)
+	if err != nil {
+		return err
+	}
+	if cfg.CVDURL == "" {
+		logger.Warn("CVD_URL is not set, /api/cv and /api/cv.pdf answer 503 not_configured")
+	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

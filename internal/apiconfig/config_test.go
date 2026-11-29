@@ -36,6 +36,9 @@ func TestLoadAppliesDefaultsWhenEverythingIsUnset(t *testing.T) {
 	if len(cfg.TrustedProxies) != 0 {
 		t.Errorf("TrustedProxies = %v, want none", cfg.TrustedProxies)
 	}
+	if cfg.CVDURL != "" {
+		t.Errorf("CVDURL = %q, want none: the process starts without it", cfg.CVDURL)
+	}
 }
 
 func TestLoadOverridesEachVariable(t *testing.T) {
@@ -83,6 +86,15 @@ func TestLoadOverridesEachVariable(t *testing.T) {
 			},
 		},
 		{
+			name: "CVD_URL",
+			env:  map[string]string{"CVD_URL": "https://cv.example.org/"},
+			check: func(t *testing.T, cfg Config) {
+				if cfg.CVDURL != "https://cv.example.org" {
+					t.Errorf("CVDURL = %q, want %q", cfg.CVDURL, "https://cv.example.org")
+				}
+			},
+		},
+		{
 			name: "TRUSTED_PROXIES",
 			env:  map[string]string{"TRUSTED_PROXIES": "10.0.0.0/8, 192.0.2.1"},
 			check: func(t *testing.T, cfg Config) {
@@ -117,6 +129,9 @@ func TestLoadRejectsInvalidValues(t *testing.T) {
 		{name: "log level", env: map[string]string{"LOG_LEVEL": "verbose"}, want: "verbose"},
 		{name: "proxy list", env: map[string]string{"TRUSTED_PROXIES": "not-a-cidr"}, want: "trusted proxy"},
 		{name: "plain http flag", env: map[string]string{"ALLOW_PLAIN_HTTP": "maybe"}, want: "ALLOW_PLAIN_HTTP"},
+		{name: "cvd url without a scheme", env: map[string]string{"CVD_URL": "cv.example.org"}, want: "CVD_URL"},
+		{name: "cvd url with credentials", env: map[string]string{"CVD_URL": "https://user:pw@cv.example.org"}, want: "CVD_URL"},
+		{name: "cvd url with a query", env: map[string]string{"CVD_URL": "https://cv.example.org/?lang=de"}, want: "CVD_URL"},
 	}
 
 	for _, tc := range cases {
