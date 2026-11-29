@@ -8,6 +8,9 @@ import (
 	"mime"
 	"net/http"
 	"strconv"
+	"sync"
+	"sync/atomic"
+	"time"
 )
 
 var (
@@ -15,6 +18,74 @@ var (
 	errPDFContentType = errors.New("cvapi: cvd did not answer with application/pdf")
 	errPDFTooLarge    = errors.New("cvapi: the PDF is larger than the size cap")
 )
+
+// pdfRead is one read of a PDF from cvd. Every request that arrives while it
+// runs waits for it and shares its result.
+type pdfRead struct {
+	done    chan struct{} // closed once body and err are set
+	body    []byte
+	err     error
+	waiters atomic.Int32 // requests that joined this read, for the tests
+}
+
+// pdfGate merges the reads of one language. The PDF itself is not kept: a
+// finished read leaves nothing behind but the time of its failure.
+type pdfGate struct {
+	mu      sync.Mutex
+	current *pdfRead  // the read in flight, nil when none
+	failed  time.Time // the last failed read, zero after a good one
+	lastErr error     // the error of that read
+}
+
+// errPDFAborted is the result of a read that ended without an answer.
+var errPDFAborted = errors.New("cvapi: the PDF read ended without a result")
+
+// pdf returns the PDF of one language. Requests that arrive during a read
+// share it, so a burst makes one read and not one each. After a failed read
+// the next requests fail at once until the backoff has passed, so a down cvd
+// costs one timeout per language per interval.
+//
+// At most one body of the size cap is read per language at a time, so two
+// reads hold at most twice the cap. A finished body stays in memory until the
+// last response that shares it has been written.
+func (s *Service) pdf(ctx context.Context, lang string) ([]byte, error) {
+	g := s.pdfs[lang]
+	g.mu.Lock()
+	if !g.failed.IsZero() && s.now().Sub(g.failed) < s.backoff {
+		err := g.lastErr
+		g.mu.Unlock()
+		return nil, err
+	}
+	if cur := g.current; cur != nil {
+		cur.waiters.Add(1)
+		g.mu.Unlock()
+		select {
+		case <-cur.done:
+			return cur.body, cur.err
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+	}
+	read := &pdfRead{done: make(chan struct{}), err: errPDFAborted}
+	g.current = read
+	g.mu.Unlock()
+
+	defer func() {
+		g.mu.Lock()
+		g.current = nil
+		if read.err != nil {
+			g.failed, g.lastErr = s.now(), read.err
+		} else {
+			g.failed, g.lastErr = time.Time{}, nil
+		}
+		g.mu.Unlock()
+		close(read.done)
+	}()
+	// The read must not die with the first caller's request: others wait on
+	// its result. fetchPDF applies the timeout.
+	read.body, read.err = s.fetchPDF(context.WithoutCancel(ctx), s.pdfURLs[lang])
+	return read.body, read.err
+}
 
 // HandlePDF answers GET /api/cv.pdf. The PDF is read whole, within the size
 // cap, before the first byte is sent: a failure halfway through must not
@@ -25,7 +96,7 @@ func (s *Service) HandlePDF(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 
-	body, err := s.fetchPDF(r.Context(), s.pdfURLs[lang])
+	body, err := s.pdf(r.Context(), lang)
 	if err != nil {
 		return unavailable(err)
 	}

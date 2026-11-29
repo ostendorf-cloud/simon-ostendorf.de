@@ -4,8 +4,10 @@
 // checked against a fixed list first and the paths are constants.
 //
 // The JSON document is read through the cv client and cached in memory. When
-// cvd fails, the last good copy is served. The PDF is fetched on every
-// request with a timeout, a size cap and a content type check.
+// cvd fails, the last good copy is served. The PDF is not kept: reads of it are
+// merged, so requests that arrive together share one, and a failed read is not
+// repeated within the backoff. Each read has a timeout, a size cap and a
+// content type check.
 package cvapi
 
 import (
@@ -58,6 +60,7 @@ type Service struct {
 
 	sources map[string]*cache
 	pdfURLs map[string]string
+	pdfs    map[string]*pdfGate
 	http    *http.Client
 
 	ttl     time.Duration
@@ -79,6 +82,7 @@ func New(baseURL string) (*Service, error) {
 		now:     time.Now,
 		sources: map[string]*cache{},
 		pdfURLs: map[string]string{},
+		pdfs:    map[string]*pdfGate{},
 		http: &http.Client{
 			Timeout: defaultTimeout,
 			// A redirect would let cvd, or whoever answers for it, send the
@@ -105,6 +109,7 @@ func New(baseURL string) (*Service, error) {
 			return nil, fmt.Errorf("cvapi: cvd client: %w", err)
 		}
 		s.sources[lang] = &cache{src: c}
+		s.pdfs[lang] = &pdfGate{}
 
 		u := base.JoinPath(pdfPath)
 		u.RawQuery = url.Values{"lang": {lang}}.Encode()

@@ -27,8 +27,9 @@ talks to cvd. The Ingress routes `/api` here and every other path to `cmd/fronte
   `en` and rebuilt. Keep that when adding a parameter.
 - The JSON comes through the cv repository's public `client` package. A short per language
   cache serves the last good copy when cvd fails, and answers 503 `unavailable` only when
-  nothing was ever loaded. The PDF has a size cap, a timeout, a status check and an
-  `application/pdf` content type check, and a redirect from cvd is refused.
+  nothing was ever loaded. The PDF is not kept: reads are merged per language and a failed
+  read is not repeated within the backoff. It has a size cap, a timeout, a status check and
+  an `application/pdf` content type check, and a redirect from cvd is refused.
 - Health, readiness and metrics live on the admin listener only. Never route them through the
   Ingress.
 - The API holds no secret. `CVD_URL` is a plain URL. A secret-shaped variable is read through

@@ -53,7 +53,8 @@
 - **PDF delivery: rendered by cvd on demand, passed through by the API.** `GET /api/cv.pdf?lang=de|en`
   fetches `/api/v1/cv.pdf` from the configured cvd base URL and streams it. The URL never
   comes from the request. The API checks the status, the `application/pdf` content type and a
-  size cap, and answers 503 when cvd has no PDF.
+  size cap, and answers 503 when cvd has no PDF. Requests that arrive together share one
+  read, and a failed read is not repeated for a short backoff.
 - **Visibility: filtered at the source, not in this site.** The public CV page and the
   downloadable PDF only ever carry entries the cv data model marks public. An entry marked
   non-public, such as a postal address or an NDA-bound client project, is never sent to this
