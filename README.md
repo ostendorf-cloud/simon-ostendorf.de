@@ -47,6 +47,12 @@ Both binaries read these.
 | `TRUSTED_PROXIES` | Comma separated CIDRs of the reverse proxies whose `X-Forwarded-For` is believed. Needed behind an ingress for the access log, and for counting in the frontend, to see visitors | empty, trust nothing | no |
 | `ALLOW_PLAIN_HTTP` | Drops the `Strict-Transport-Security` header, for a plain HTTP development run. Never set it on a reachable host | `false` | no |
 
+The API reads this as well.
+
+| Variable | Purpose | Default | Required |
+| --- | --- | --- | --- |
+| `CVD_URL` | Base URL of cvd, the cv repository's service, for example `https://cv.example.org`. `/api/cv` and `/api/cv.pdf` read it. No credentials, query or fragment. Not a secret | unset, both routes answer 503 `not_configured` | for the cv routes |
+
 The frontend reads these as well.
 
 | Variable | Purpose | Default | Required |

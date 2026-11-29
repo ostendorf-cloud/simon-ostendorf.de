@@ -194,12 +194,18 @@ case "$kind" in
     assert_security_headers "/nope"
     ;;
   api)
-    # The API has no endpoint yet: every public path answers govue's JSON
-    # 404, and it serves no page. Add its routes here once cmd/api has them.
+    # Every public path without an endpoint answers govue's JSON 404, and
+    # the API serves no page.
     for path in /api/anything /api/v1/cv /de/ /sitemap.xml; do
       assert_status "$path" "404"
       assert_header "$path" "Content-Type" "application/json"
     done
+    # The container runs without CVD_URL, so the two CV routes answer 503
+    # not_configured. Reading cvd itself is covered by the Go tests.
+    assert_status "/api/cv?lang=en" "503"
+    assert_header "/api/cv?lang=en" "Content-Type" "application/json"
+    assert_status "/api/cv.pdf?lang=en" "503"
+    assert_header "/api/cv.pdf?lang=en" "Content-Type" "application/json"
     assert_security_headers "/api/anything"
     ;;
 esac
