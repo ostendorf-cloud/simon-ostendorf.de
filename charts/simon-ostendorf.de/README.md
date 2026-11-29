@@ -174,8 +174,11 @@ The frontend has no egress unless `config.umami.url` is set. Page views are coun
 server, so the frontend then needs DNS and Umami. While the URL is set,
 `frontend.networkPolicy.umami` needs a `cidr` (a Umami outside the cluster), a
 `namespaceSelector` or a `podSelector` (one inside it), or the render fails. Without the rule
-the page views would be dropped. `frontend.networkPolicy.umami.port` is the port
-`config.umami.url` names, `443` by default.
+the page views would be dropped. `frontend.networkPolicy.umami.port` is a pod port, not a
+Service port, `443` by default. For a `cidr` it is the port `config.umami.url` names. For the
+selectors it is the Umami pod's container port, the Service's `targetPort`. A
+`namespaceSelector` and a `podSelector` together form one peer that a pod must match both
+ways. Two peers come only from a `cidr` plus a selector.
 
 The API has no egress unless `config.cvd.url` is set. The policy then denies all egress, DNS
 included, and the API reaches nothing. While the URL is set the API needs DNS and cvd, and the
@@ -183,10 +186,13 @@ chart cannot derive cvd's address from `config.cvd.url`. While the policy is ena
 `api.networkPolicy.cvd` then needs a `cidr` (the address the URL resolves to, or the load
 balancer or gateway in front of it, which may be a private address), a `namespaceSelector` or
 a `podSelector` (a cvd inside the cluster), or the render fails. Without the rule every CV
-request answers 503. `api.networkPolicy.cvd.port` is the port `config.cvd.url` names, `443`
-by default. A cidr
-that names a CDN or a shared load balancer is wider than cvd itself, so name the narrowest
-range that holds it.
+request answers 503. `api.networkPolicy.cvd.port` is a pod port, not a Service port, `443`
+by default. For a `cidr` it is the port `config.cvd.url` names. For the selectors it is the
+cvd pod's container port, the Service's `targetPort`, which differs from the port in the URL
+when the Service maps one to the other. A `namespaceSelector` and a `podSelector` together
+form one peer that a pod must match both ways. Two peers come only from a `cidr` plus a
+selector. A cidr that names a CDN or a shared load balancer is wider than cvd itself, so name
+the narrowest range that holds it.
 
 No rule admits kubelet probe traffic: traffic from the node a pod runs on is always allowed.
 

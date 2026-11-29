@@ -165,6 +165,9 @@ tests:
             podSelector:
               app.kubernetes.io/name: cvd
     asserts:
+      - lengthEqual:
+          path: spec.egress[1].to
+          count: 1
       - equal:
           path: spec.egress[1].to
           value:
