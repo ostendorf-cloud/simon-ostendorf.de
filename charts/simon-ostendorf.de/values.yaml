@@ -207,7 +207,7 @@ api:
 
   # The API's NetworkPolicy; see templates/networkpolicy-api.yaml. Defaults to
   # false for the reason given at frontend.networkPolicy. Egress is DNS and
-  # cvd, the one service the API reads.
+  # cvd, the one service the API reads, and only while config.cvd.url is set.
   networkPolicy:
     enabled: false
     # Same shape and meaning as frontend.networkPolicy.ingressController.
@@ -224,13 +224,15 @@ api:
         kubernetes.io/metadata.name: kube-system
       podSelector:
         k8s-app: kube-dns
-    # Egress to cvd, required (a cidr, a namespaceSelector or a podSelector)
-    # when enabled. This chart cannot derive an address from config.cvd.url.
-    # It assumes cvd answers on its public URL over HTTPS: a cidr names the
-    # address that URL resolves to, or the load balancer or gateway in front
-    # of it. For a cvd inside the cluster use the selectors (both given
-    # renders both destinations) and set port to the Service's port. port is
-    # the port config.cvd.url names: 443 for https, 80 for plain http.
+    # Egress to cvd. Read only while config.cvd.url is set, and required then
+    # (a cidr, a namespaceSelector or a podSelector) when the policy is
+    # enabled. Without the URL no egress rule renders and the API's policy
+    # denies all egress. This chart cannot derive an address from
+    # config.cvd.url: a cidr names the address the URL resolves to, or the
+    # load balancer or gateway in front of it, which may be a private address.
+    # For a cvd inside the cluster use the selectors (both given renders both
+    # destinations) and set port to the Service's port. port is the port
+    # config.cvd.url names: 443 for https, 80 for plain http.
     cvd:
       cidr: ""
       namespaceSelector: {}
@@ -349,8 +351,11 @@ config:
   # The CV source, read by the API only (the frontend never reaches cvd).
   cvd:
     # CVD_URL: base URL of cvd, the cv repository's service, for example
-    # https://cv.example.org. Required: the render fails without it. The API
-    # reads /api/v1/cv and /api/v1/cv.pdf below it. It is not a secret, and it
+    # https://cv.example.org. Optional, and empty by default: without it no
+    # CVD_URL is set and no cvd egress rule renders, the API starts and
+    # answers 503 not_configured on /api/cv and /api/cv.pdf. cvd may sit on a
+    # private address, so no public default exists. The API reads
+    # /api/v1/cv and /api/v1/cv.pdf below it. It is not a secret, and it
     # carries no credentials, query or fragment. The API follows no redirect
     # from it.
     url: ""

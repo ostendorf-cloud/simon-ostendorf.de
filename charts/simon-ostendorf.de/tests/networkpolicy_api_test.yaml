@@ -2,6 +2,10 @@ suite: API NetworkPolicy
 templates:
   - templates/networkpolicy-api.yaml
 set:
+  # The cvd egress rule exists only while config.cvd.url is set.
+  config:
+    cvd:
+      url: https://cv.example.test
   api:
     networkPolicy:
       enabled: true
@@ -204,6 +208,42 @@ tests:
           value:
             - ipBlock:
                 cidr: 198.51.100.0/24
+
+  - it: allows no egress at all without config.cvd.url, while Egress stays in policyTypes
+    set:
+      config:
+        cvd:
+          url: ""
+    asserts:
+      - hasDocuments:
+          count: 1
+      - notExists:
+          path: spec.egress
+      - equal:
+          path: spec.policyTypes[1]
+          value: Egress
+
+  - it: allows no egress at all when config.cvd is removed altogether
+    set:
+      config:
+        cvd: null
+    asserts:
+      - notExists:
+          path: spec.egress
+
+  - it: renders without any cvd destination while config.cvd.url is unset
+    set:
+      config:
+        cvd:
+          url: ""
+      api:
+        networkPolicy:
+          cvd: null
+    asserts:
+      - hasDocuments:
+          count: 1
+      - notExists:
+          path: spec.egress
 
   - it: fails the render when enabled without a cvd destination
     set:

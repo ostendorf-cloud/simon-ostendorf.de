@@ -139,7 +139,7 @@
             "cvd": {
               "type": "object",
               "additionalProperties": false,
-              "description": "Egress to cvd. A cidr, a namespaceSelector or a podSelector is required when enabled; enforced by a template fail guard. port is the port config.cvd.url names.",
+              "description": "Egress to cvd. Read only while config.cvd.url is set. A cidr, a namespaceSelector or a podSelector is then required when enabled; enforced by a template fail guard. port is the port config.cvd.url names.",
               "properties": {
                 "cidr": { "type": "string" },
                 "namespaceSelector": { "$ref": "#/definitions/labelMap" },
@@ -223,7 +223,7 @@
             "url": {
               "type": "string",
               "pattern": "^$|^https?://[^/?#@\\s]+(/[^?#\\s]*)?$",
-              "description": "Base URL of cvd, for example https://cv.example.org. Required: the render fails without it, enforced by a template required call, not minLength, matching this chart's existing pattern for a value with no usable default. No credentials, query or fragment."
+              "description": "Base URL of cvd, for example https://cv.example.org. Optional: empty renders no CVD_URL and no cvd egress rule. No credentials, query or fragment."
             }
           }
         },

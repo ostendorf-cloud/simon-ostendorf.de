@@ -2,11 +2,6 @@ suite: page view counting and trusted proxies
 templates:
   - templates/deployment-frontend.yaml
   - templates/deployment-api.yaml
-# config.cvd.url has no default, the API's render fails without it.
-set:
-  config:
-    cvd:
-      url: https://cv.example.test
 tests:
   - it: sets no Umami and no proxy variable on the frontend by default
     template: templates/deployment-frontend.yaml

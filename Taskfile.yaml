@@ -76,6 +76,9 @@ tasks:
       NETWORKPOLICY_SET3: config.umami.url=https://umami.example.org,frontend.networkPolicy.umami.cidr=203.0.113.10/32
       NETWORKPOLICY_SET4: config.umami.websiteId=3b6f1a52-7c1e-4d8e-9a43-0f5d2c8e1b77
     cmds:
+      # config.cvd.url is optional: the default values and the policy without
+      # it lint on their own, the others cover it set.
+      - helm lint charts/simon-ostendorf.de
       - helm lint charts/simon-ostendorf.de --set {{.CVD_SET}}
       - >-
         helm lint charts/simon-ostendorf.de
@@ -83,6 +86,9 @@ tasks:
       - >-
         helm lint charts/simon-ostendorf.de
         --set {{.CVD_SET}},{{.HTTPROUTE_SET1}},{{.HTTPROUTE_SET2}}
+      - >-
+        helm lint charts/simon-ostendorf.de
+        --set {{.NETWORKPOLICY_SET1}},{{.NETWORKPOLICY_SET2}},{{.NETWORKPOLICY_SET3}},{{.NETWORKPOLICY_SET4}}
       - >-
         helm lint charts/simon-ostendorf.de
         --set {{.NETWORKPOLICY_SET1}},{{.NETWORKPOLICY_SET2}},{{.NETWORKPOLICY_SET3}},{{.NETWORKPOLICY_SET4}},{{.NETWORKPOLICY_SET5}}
@@ -108,6 +114,12 @@ tasks:
       GATEWAY_API_SCHEMA_1: 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{"{{"}}.Group{{"}}"}}'
       GATEWAY_API_SCHEMA_2: '/{{"{{"}}.ResourceKind{{"}}"}}_{{"{{"}}.ResourceAPIVersion{{"}}"}}.json'
     cmds:
+      # config.cvd.url is optional: the default values and the policy without
+      # it validate on their own, the others cover it set.
+      - >-
+        helm template charts/simon-ostendorf.de
+        | kubeconform -strict -summary -schema-location default
+        -schema-location '{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}'
       - >-
         helm template charts/simon-ostendorf.de
         --set {{.CVD_SET}}
@@ -121,6 +133,11 @@ tasks:
       - >-
         helm template charts/simon-ostendorf.de
         --set {{.CVD_SET}},{{.HTTPROUTE_SET1}},{{.HTTPROUTE_SET2}}
+        | kubeconform -strict -summary -schema-location default
+        -schema-location '{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}'
+      - >-
+        helm template charts/simon-ostendorf.de
+        --set {{.NETWORKPOLICY_SET1}},{{.NETWORKPOLICY_SET2}},{{.NETWORKPOLICY_SET3}},{{.NETWORKPOLICY_SET4}}
         | kubeconform -strict -summary -schema-location default
         -schema-location '{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}'
       - >-

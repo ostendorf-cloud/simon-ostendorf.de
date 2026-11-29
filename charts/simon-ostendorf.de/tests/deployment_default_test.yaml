@@ -6,12 +6,6 @@ templates:
   - templates/serviceaccount-api.yaml
   - templates/ingress.yaml
   - templates/httproute.yaml
-# config.cvd.url has no default, the API's render fails without it. Every case
-# below needs one to render at all.
-set:
-  config:
-    cvd:
-      url: https://cv.example.test
 tests:
   - it: renders a Deployment named after the API with its own selector labels
     template: templates/deployment-api.yaml
@@ -94,8 +88,50 @@ tests:
             name: LOG_LEVEL
             value: "info"
 
+  - it: sets no CVD_URL by default, cvd is optional
+    template: templates/deployment-api.yaml
+    asserts:
+      - hasDocuments:
+          count: 1
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CVD_URL
+          any: true
+
+  - it: sets no CVD_URL when config.cvd.url is empty
+    template: templates/deployment-api.yaml
+    set:
+      config:
+        cvd:
+          url: ""
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CVD_URL
+          any: true
+
+  - it: renders when config.cvd is removed altogether, with no CVD_URL
+    template: templates/deployment-api.yaml
+    set:
+      config:
+        cvd: null
+    asserts:
+      - hasDocuments:
+          count: 1
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CVD_URL
+          any: true
+
   - it: wires CVD_URL from config.cvd.url on the API
     template: templates/deployment-api.yaml
+    set:
+      config:
+        cvd:
+          url: https://cv.example.test
     asserts:
       - contains:
           path: spec.template.spec.containers[0].env
@@ -103,27 +139,12 @@ tests:
             name: CVD_URL
             value: "https://cv.example.test"
 
-  - it: fails the render without config.cvd.url, which has no default
-    template: templates/deployment-api.yaml
+  - it: does not hand the frontend a CVD_URL, only the API reads cvd
+    template: templates/deployment-frontend.yaml
     set:
       config:
         cvd:
-          url: ""
-    asserts:
-      - failedTemplate:
-          errorPattern: "config.cvd.url is required"
-
-  - it: fails the render when config.cvd.url is not set at all
-    template: templates/deployment-api.yaml
-    set:
-      config:
-        cvd: null
-    asserts:
-      - failedTemplate:
-          errorPattern: "config.cvd.url is required"
-
-  - it: does not hand the frontend a CVD_URL, only the API reads cvd
-    template: templates/deployment-frontend.yaml
+          url: https://cv.example.test
     asserts:
       - notContains:
           path: spec.template.spec.containers[0].env
