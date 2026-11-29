@@ -6,6 +6,11 @@ suite: the chart never sets FRONTEND_DEV_API_PROXY
 templates:
   - templates/deployment-frontend.yaml
   - templates/deployment-api.yaml
+# config.cvd.url has no default, the API's render fails without it.
+set:
+  config:
+    cvd:
+      url: https://cv.example.test
 tests:
   - it: is absent with the default values
     asserts:

@@ -60,6 +60,11 @@ spec:
               value: {{ .Values.config.adminAddr | quote }}
             - name: LOG_LEVEL
               value: {{ .Values.config.logLevel | quote }}
+            # The CV source. Required: without it the API would start and
+            # answer 503 not_configured on its CV routes, which a deployment
+            # never wants. The binary itself tolerates the gap, the chart does not.
+            - name: CVD_URL
+              value: {{ required "config.cvd.url is required: it is the base URL of cvd, for example https://cv.example.org, which the API reads the CV from." (.Values.config.cvd).url | quote }}
             {{- with .Values.config.trustedProxies }}
             - name: TRUSTED_PROXIES
               value: {{ . | quote }}

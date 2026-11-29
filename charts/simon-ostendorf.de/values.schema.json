@@ -124,7 +124,7 @@
         "service": { "$ref": "#/definitions/service" },
         "networkPolicy": {
           "type": "object",
-          "description": "The API's NetworkPolicy. Egress is DNS only.",
+          "description": "The API's NetworkPolicy. Egress is DNS and cvd.",
           "properties": {
             "enabled": { "type": "boolean" },
             "ingressController": {
@@ -135,7 +135,18 @@
               "$ref": "#/definitions/selectorPair",
               "description": "Optional: who may reach the admin port. Both empty renders no rule."
             },
-            "dns": { "$ref": "#/definitions/dns" }
+            "dns": { "$ref": "#/definitions/dns" },
+            "cvd": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "Egress to cvd. A cidr, a namespaceSelector or a podSelector is required when enabled; enforced by a template fail guard. port is the port config.cvd.url names.",
+              "properties": {
+                "cidr": { "type": "string" },
+                "namespaceSelector": { "$ref": "#/definitions/labelMap" },
+                "podSelector": { "$ref": "#/definitions/labelMap" },
+                "port": { "type": "integer", "minimum": 1, "maximum": 65535 }
+              }
+            }
           }
         },
         "resources": { "type": "object" },
@@ -203,6 +214,18 @@
           "type": "string",
           "description": "Comma separated CIDRs of trusted reverse proxies. A /0 range (0.0.0.0/0 or ::/0) is refused: it would trust X-Forwarded-For from any peer.",
           "not": { "pattern": "/0+($|[,\\s])" }
+        },
+        "cvd": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "The CV source, read by the API only.",
+          "properties": {
+            "url": {
+              "type": "string",
+              "pattern": "^$|^https?://[^/?#@\\s]+(/[^?#\\s]*)?$",
+              "description": "Base URL of cvd, for example https://cv.example.org. Required: the render fails without it, enforced by a template required call, not minLength, matching this chart's existing pattern for a value with no usable default. No credentials, query or fragment."
+            }
+          }
         },
         "umami": {
           "type": "object",

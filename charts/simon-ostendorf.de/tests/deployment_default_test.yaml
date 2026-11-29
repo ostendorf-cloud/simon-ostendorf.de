@@ -1,10 +1,17 @@
 suite: API with default values
 templates:
   - templates/deployment-api.yaml
+  - templates/deployment-frontend.yaml
   - templates/service-api.yaml
   - templates/serviceaccount-api.yaml
   - templates/ingress.yaml
   - templates/httproute.yaml
+# config.cvd.url has no default, the API's render fails without it. Every case
+# below needs one to render at all.
+set:
+  config:
+    cvd:
+      url: https://cv.example.test
 tests:
   - it: renders a Deployment named after the API with its own selector labels
     template: templates/deployment-api.yaml
@@ -86,6 +93,43 @@ tests:
           content:
             name: LOG_LEVEL
             value: "info"
+
+  - it: wires CVD_URL from config.cvd.url on the API
+    template: templates/deployment-api.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CVD_URL
+            value: "https://cv.example.test"
+
+  - it: fails the render without config.cvd.url, which has no default
+    template: templates/deployment-api.yaml
+    set:
+      config:
+        cvd:
+          url: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: "config.cvd.url is required"
+
+  - it: fails the render when config.cvd.url is not set at all
+    template: templates/deployment-api.yaml
+    set:
+      config:
+        cvd: null
+    asserts:
+      - failedTemplate:
+          errorPattern: "config.cvd.url is required"
+
+  - it: does not hand the frontend a CVD_URL, only the API reads cvd
+    template: templates/deployment-frontend.yaml
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CVD_URL
+          any: true
 
   - it: reads no Umami variable, the API counts no page views
     template: templates/deployment-api.yaml

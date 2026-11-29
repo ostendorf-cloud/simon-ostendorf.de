@@ -17,12 +17,19 @@ rendered object name use `simon-ostendorf-de`: a literal dot is invalid in a `Se
   `deployment-frontend.yaml`, the one template that always renders.
 - The chart never sets `FRONTEND_DEV_API_PROXY`. `tests/no_dev_proxy_test.yaml` holds that.
 - Neither image holds a secret, so no template references a `Secret`.
+- `config.cvd.url` (`CVD_URL`, API only) is required and has no default, because the public cvd
+  address is undecided. `deployment-api.yaml` fails the render without it. The binary itself
+  starts without the URL, the chart does not. Every test suite that renders the API Deployment
+  sets it.
 
 ## NetworkPolicy
 
 - `enabled` defaults to false per workload: the ingress controller's `namespaceSelector` has
   no default that fits every cluster, and enabling without it fails the render.
-- The API's egress is DNS to kube-dns only.
+- The API's egress is DNS and cvd. `api.networkPolicy.cvd` (a `cidr`, a `namespaceSelector` or a
+  `podSelector`, plus `port`) has no default: the chart cannot derive cvd's address from
+  `config.cvd.url`, so enabling the policy without it fails the render. The chart assumes cvd
+  answers on a public HTTPS address, port 443.
 - The frontend has no egress rule without `config.umami.url`, so its policy denies all egress.
   While the URL is set it gets DNS and Umami, and then needs a `cidr`, a `namespaceSelector`
   or a `podSelector`.
@@ -30,7 +37,7 @@ rendered object name use `simon-ostendorf-de`: a literal dot is invalid in a `Se
 
 ## Checks
 
-- `task lint:helm` lints the default values and each documented combination.
+- `task lint:helm` lints each documented combination, every one with `config.cvd.url` set.
 - `task test:helm` runs helm-unittest. `helm lint` cannot see a render-time `fail`, so every
   guard has a `failedTemplate` case.
 - `task validate:kubeconform` validates the rendered output. It reads the CRDs catalog over

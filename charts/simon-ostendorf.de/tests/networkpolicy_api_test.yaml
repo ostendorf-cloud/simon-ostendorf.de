@@ -10,6 +10,9 @@ set:
           kubernetes.io/metadata.name: ingress-nginx
         podSelector:
           app.kubernetes.io/name: ingress-nginx
+      # The cvd destination has no default, enabling without one fails the render.
+      cvd:
+        cidr: 203.0.113.20/32
 tests:
   - it: renders nothing by default, since api.networkPolicy.enabled defaults to false
     set:
@@ -88,7 +91,7 @@ tests:
               - protocol: TCP
                 port: 8081
 
-  - it: allows DNS egress only, to kube-dns by default, even with Umami configured
+  - it: allows DNS and cvd egress and nothing else, even with Umami configured
     set:
       config:
         umami:
@@ -97,7 +100,7 @@ tests:
     asserts:
       - lengthEqual:
           path: spec.egress
-          count: 1
+          count: 2
       - equal:
           path: spec.egress[0]
           value:
@@ -113,3 +116,110 @@ tests:
                 podSelector:
                   matchLabels:
                     k8s-app: kube-dns
+      - equal:
+          path: spec.egress[1]
+          value:
+            ports:
+              - protocol: TCP
+                port: 443
+            to:
+              - ipBlock:
+                  cidr: 203.0.113.20/32
+
+  - it: sends cvd egress to a cidr on port 443 by default and to no other peer
+    asserts:
+      - lengthEqual:
+          path: spec.egress[1].to
+          count: 1
+      - equal:
+          path: spec.egress[1].ports
+          value:
+            - protocol: TCP
+              port: 443
+
+  - it: follows api.networkPolicy.cvd.port and drops the default port
+    set:
+      api:
+        networkPolicy:
+          cvd:
+            port: 8443
+    asserts:
+      - equal:
+          path: spec.egress[1].ports
+          value:
+            - protocol: TCP
+              port: 8443
+
+  - it: sends cvd egress to a pod in the cluster when only selectors are set, with no ipBlock
+    set:
+      api:
+        networkPolicy:
+          cvd:
+            cidr: ""
+            namespaceSelector:
+              kubernetes.io/metadata.name: cvd
+            podSelector:
+              app.kubernetes.io/name: cvd
+    asserts:
+      - equal:
+          path: spec.egress[1].to
+          value:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: cvd
+              podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: cvd
+      - notExists:
+          path: spec.egress[1].to[0].ipBlock
+
+  - it: names both destinations when a cidr and a selector are set
+    set:
+      api:
+        networkPolicy:
+          cvd:
+            podSelector:
+              app.kubernetes.io/name: cvd
+    asserts:
+      - lengthEqual:
+          path: spec.egress[1].to
+          count: 2
+      - equal:
+          path: spec.egress[1].to[0].ipBlock.cidr
+          value: 203.0.113.20/32
+      - equal:
+          path: spec.egress[1].to[1].podSelector.matchLabels
+          value:
+            app.kubernetes.io/name: cvd
+
+  - it: replaces the cvd cidr instead of merging into it
+    set:
+      api:
+        networkPolicy:
+          cvd:
+            cidr: 198.51.100.0/24
+    asserts:
+      - equal:
+          path: spec.egress[1].to
+          value:
+            - ipBlock:
+                cidr: 198.51.100.0/24
+
+  - it: fails the render when enabled without a cvd destination
+    set:
+      api:
+        networkPolicy:
+          cvd:
+            cidr: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: "api.networkPolicy.cvd needs a cidr, a namespaceSelector or a podSelector"
+
+  - it: fails the render when the cvd block is removed altogether
+    set:
+      api:
+        networkPolicy:
+          cvd: null
+    asserts:
+      - failedTemplate:
+          errorPattern: "api.networkPolicy.cvd needs a cidr, a namespaceSelector or a podSelector"

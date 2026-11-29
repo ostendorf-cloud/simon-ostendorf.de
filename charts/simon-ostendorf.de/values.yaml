@@ -155,11 +155,13 @@ frontend:
   tolerations: []
   affinity: {}
 
-# The API: it serves the data under /api. It has no endpoint yet and answers a
-# JSON 404 on every path. It holds no secret yet.
+# The API: it serves the data under /api. Its endpoints are /api/cv and
+# /api/cv.pdf, the CV read from cvd (config.cvd.url), and every other path
+# answers a JSON 404. It holds no secret.
 api:
-  # The API keeps no state of its own yet, so there is no upper bound and no
-  # Recreate strategy. Add a guard here once an endpoint needs one.
+  # The API keeps a small in-memory copy of the CV per pod and no other state,
+  # so there is no upper bound and no Recreate strategy. More than one replica
+  # means each pod reads cvd on its own.
   replicaCount: 1
 
   image:
@@ -204,8 +206,8 @@ api:
     adminPort: 8081
 
   # The API's NetworkPolicy; see templates/networkpolicy-api.yaml. Defaults to
-  # false for the reason given at frontend.networkPolicy. Egress is DNS only:
-  # the API reaches nothing yet.
+  # false for the reason given at frontend.networkPolicy. Egress is DNS and
+  # cvd, the one service the API reads.
   networkPolicy:
     enabled: false
     # Same shape and meaning as frontend.networkPolicy.ingressController.
@@ -222,6 +224,18 @@ api:
         kubernetes.io/metadata.name: kube-system
       podSelector:
         k8s-app: kube-dns
+    # Egress to cvd, required (a cidr, a namespaceSelector or a podSelector)
+    # when enabled. This chart cannot derive an address from config.cvd.url.
+    # It assumes cvd answers on its public URL over HTTPS: a cidr names the
+    # address that URL resolves to, or the load balancer or gateway in front
+    # of it. For a cvd inside the cluster use the selectors (both given
+    # renders both destinations) and set port to the Service's port. port is
+    # the port config.cvd.url names: 443 for https, 80 for plain http.
+    cvd:
+      cidr: ""
+      namespaceSelector: {}
+      podSelector: {}
+      port: 443
 
   resources:
     requests:
@@ -332,6 +346,14 @@ config:
   # view counting needs it behind a proxy: with it empty every request comes
   # from the proxy's private address and no visitor is counted.
   trustedProxies: ""
+  # The CV source, read by the API only (the frontend never reaches cvd).
+  cvd:
+    # CVD_URL: base URL of cvd, the cv repository's service, for example
+    # https://cv.example.org. Required: the render fails without it. The API
+    # reads /api/v1/cv and /api/v1/cv.pdf below it. It is not a secret, and it
+    # carries no credentials, query or fragment. The API follows no redirect
+    # from it.
+    url: ""
   # Server side page view counting through Umami, read by the frontend only
   # (the API counts no page views). Neither value is a secret: the URL carries
   # no credentials and the website id is a public identifier. Counting is off

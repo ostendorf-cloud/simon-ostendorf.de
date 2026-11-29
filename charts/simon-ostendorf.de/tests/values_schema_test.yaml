@@ -44,6 +44,61 @@ tests:
       - failedTemplate:
           errorPattern: "additional properties 'image' not allowed"
 
+  - it: accepts an https cvd URL with a path prefix
+    set:
+      config:
+        cvd:
+          url: https://cv.example.org/prefix
+    asserts:
+      - hasDocuments:
+          count: 1
+
+  - it: rejects a cvd URL without a scheme
+    set:
+      config:
+        cvd:
+          url: cv.example.org
+    asserts:
+      - failedTemplate:
+          errorPattern: "config.cvd.url"
+
+  - it: rejects a cvd URL with credentials
+    set:
+      config:
+        cvd:
+          url: https://user:pass@cv.example.org
+    asserts:
+      - failedTemplate:
+          errorPattern: "config.cvd.url"
+
+  - it: rejects a cvd URL with a query
+    set:
+      config:
+        cvd:
+          url: https://cv.example.org/?lang=de
+    asserts:
+      - failedTemplate:
+          errorPattern: "config.cvd.url"
+
+  - it: rejects an unknown key under config.cvd
+    set:
+      config:
+        cvd:
+          token: x
+    asserts:
+      - failedTemplate:
+          errorPattern: "additional properties 'token' not allowed"
+
+  - it: rejects an unknown key under api.networkPolicy.cvd
+    set:
+      api:
+        networkPolicy:
+          cvd:
+            host: cv.example.org
+    asserts:
+      - failedTemplate:
+          errorPattern: "additional properties 'host' not allowed"
+
   - it: rejects a misspelled top level key next to valid ones
     set:
       ingres:
