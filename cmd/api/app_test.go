@@ -18,7 +18,11 @@ func newTestApp(t *testing.T, cfg apiconfig.Config) (*app, *bytes.Buffer) {
 	t.Helper()
 	var logs bytes.Buffer
 	logger := slog.New(slog.NewTextHandler(&logs, nil))
-	return newApp(cfg, logger), &logs
+	a, err := newApp(cfg, logger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return a, &logs
 }
 
 func get(t *testing.T, h http.Handler, method, target string) *httptest.ResponseRecorder {
@@ -60,6 +64,97 @@ func TestEveryPublicPathAnswersAJSON404(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+func TestCVRoutesAnswer503NotConfiguredWithoutACVDURL(t *testing.T) {
+	t.Parallel()
+
+	a, _ := newTestApp(t, apiconfig.Config{})
+
+	for _, path := range []string{"/api/cv", "/api/cv?lang=de", "/api/cv.pdf", "/api/cv.pdf?lang=en"} {
+		t.Run(path, func(t *testing.T) {
+			t.Parallel()
+
+			rec := get(t, a.handler, http.MethodGet, path)
+			if rec.Code != http.StatusServiceUnavailable {
+				t.Fatalf("status = %d, want 503", rec.Code)
+			}
+			var body struct {
+				Error struct {
+					Code string `json:"code"`
+				} `json:"error"`
+			}
+			if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+				t.Fatalf("body %q is not JSON: %v", rec.Body.String(), err)
+			}
+			if body.Error.Code != "not_configured" {
+				t.Errorf("error code = %q, want not_configured", body.Error.Code)
+			}
+		})
+	}
+}
+
+func TestCVRoutesServeWhatCVDServes(t *testing.T) {
+	t.Parallel()
+
+	cvd := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/v1/cv":
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"schema_version":1,"language":"` + r.URL.Query().Get("lang") + `","contact":{"email":"me@example.test"}}`))
+		case "/api/v1/cv.pdf":
+			w.Header().Set("Content-Type", "application/pdf")
+			_, _ = w.Write([]byte("%PDF-1.7 test"))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	t.Cleanup(cvd.Close)
+
+	a, _ := newTestApp(t, apiconfig.Config{CVDURL: cvd.URL})
+
+	tests := []struct {
+		name     string
+		method   string
+		path     string
+		wantCode int
+		wantType string
+		wantBody string
+	}{
+		{"json", http.MethodGet, "/api/cv?lang=de", http.StatusOK, "application/json", `"language":"de"`},
+		{"pdf", http.MethodGet, "/api/cv.pdf?lang=en", http.StatusOK, "application/pdf", "%PDF-1.7 test"},
+		{"bad language", http.MethodGet, "/api/cv?lang=fr", http.StatusBadRequest, "application/json", `"invalid_argument"`},
+		{"wrong method", http.MethodPost, "/api/cv", http.StatusMethodNotAllowed, "application/json", `"method_not_allowed"`},
+		{"trailing slash is no route", http.MethodGet, "/api/cv/", http.StatusNotFound, "application/json", `"not_found"`},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			rec := get(t, a.handler, tc.method, tc.path)
+			if rec.Code != tc.wantCode {
+				t.Fatalf("status = %d, want %d: %s", rec.Code, tc.wantCode, rec.Body)
+			}
+			if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, tc.wantType) {
+				t.Errorf("Content-Type = %q, want %q", ct, tc.wantType)
+			}
+			if !strings.Contains(rec.Body.String(), tc.wantBody) {
+				t.Errorf("body = %q, want it to contain %q", rec.Body, tc.wantBody)
+			}
+			if rec.Header().Get("Content-Security-Policy") == "" {
+				t.Error("the security headers are missing")
+			}
+		})
+	}
+}
+
+func TestAPIFailsToBuildOnAnUnusableCVDURL(t *testing.T) {
+	t.Parallel()
+
+	logger := slog.New(slog.NewTextHandler(&bytes.Buffer{}, nil))
+	if _, err := newApp(apiconfig.Config{CVDURL: "not a url"}, logger); err == nil {
+		t.Error("newApp error = nil, want an error")
 	}
 }
 

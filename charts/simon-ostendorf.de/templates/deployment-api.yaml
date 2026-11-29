@@ -60,6 +60,13 @@ spec:
               value: {{ .Values.config.adminAddr | quote }}
             - name: LOG_LEVEL
               value: {{ .Values.config.logLevel | quote }}
+            # The CV source, optional. Without config.cvd.url no variable is
+            # set, the API starts and answers 503 not_configured on its CV
+            # routes.
+            {{- with (.Values.config.cvd).url }}
+            - name: CVD_URL
+              value: {{ . | quote }}
+            {{- end }}
             {{- with .Values.config.trustedProxies }}
             - name: TRUSTED_PROXIES
               value: {{ . | quote }}

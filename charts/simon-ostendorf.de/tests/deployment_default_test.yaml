@@ -1,6 +1,7 @@
 suite: API with default values
 templates:
   - templates/deployment-api.yaml
+  - templates/deployment-frontend.yaml
   - templates/service-api.yaml
   - templates/serviceaccount-api.yaml
   - templates/ingress.yaml
@@ -86,6 +87,70 @@ tests:
           content:
             name: LOG_LEVEL
             value: "info"
+
+  - it: sets no CVD_URL by default, cvd is optional
+    template: templates/deployment-api.yaml
+    asserts:
+      - hasDocuments:
+          count: 1
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CVD_URL
+          any: true
+
+  - it: sets no CVD_URL when config.cvd.url is empty
+    template: templates/deployment-api.yaml
+    set:
+      config:
+        cvd:
+          url: ""
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CVD_URL
+          any: true
+
+  - it: renders when config.cvd is removed altogether, with no CVD_URL
+    template: templates/deployment-api.yaml
+    set:
+      config:
+        cvd: null
+    asserts:
+      - hasDocuments:
+          count: 1
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CVD_URL
+          any: true
+
+  - it: wires CVD_URL from config.cvd.url on the API
+    template: templates/deployment-api.yaml
+    set:
+      config:
+        cvd:
+          url: https://cv.example.test
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CVD_URL
+            value: "https://cv.example.test"
+
+  - it: does not hand the frontend a CVD_URL, only the API reads cvd
+    template: templates/deployment-frontend.yaml
+    set:
+      config:
+        cvd:
+          url: https://cv.example.test
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CVD_URL
+          any: true
 
   - it: reads no Umami variable, the API counts no page views
     template: templates/deployment-api.yaml

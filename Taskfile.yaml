@@ -66,24 +66,32 @@ tasks:
     desc: Helm chart lint
     vars:
       INGRESS_SET1: config.trustedProxies=10.0.0.0/8,ingress.enabled=true,ingress.className=nginx
+      CVD_SET: config.cvd.url=https://cv.example.org
       INGRESS_SET2: ingress.hosts[0].host=simon-ostendorf.de
       HTTPROUTE_SET1: httpRoute.enabled=true,httpRoute.hostnames[0]=simon-ostendorf.de
       HTTPROUTE_SET2: httpRoute.parentRefs.name=shared-gateway,httpRoute.parentRefs.namespace=gateway-system
       NETWORKPOLICY_SET1: frontend.networkPolicy.enabled=true,frontend.networkPolicy.ingressController.namespaceSelector.name=ingress-nginx
       NETWORKPOLICY_SET2: api.networkPolicy.enabled=true,api.networkPolicy.ingressController.namespaceSelector.name=ingress-nginx
+      NETWORKPOLICY_SET5: config.cvd.url=https://cv.example.org,api.networkPolicy.cvd.cidr=203.0.113.20/32
       NETWORKPOLICY_SET3: config.umami.url=https://umami.example.org,frontend.networkPolicy.umami.cidr=203.0.113.10/32
       NETWORKPOLICY_SET4: config.umami.websiteId=3b6f1a52-7c1e-4d8e-9a43-0f5d2c8e1b77
     cmds:
+      # config.cvd.url is optional: the default values and the policy without
+      # it lint on their own, the others cover it set.
       - helm lint charts/simon-ostendorf.de
+      - helm lint charts/simon-ostendorf.de --set {{.CVD_SET}}
       - >-
         helm lint charts/simon-ostendorf.de
-        --set {{.INGRESS_SET1}},{{.INGRESS_SET2}}
+        --set {{.CVD_SET}},{{.INGRESS_SET1}},{{.INGRESS_SET2}}
       - >-
         helm lint charts/simon-ostendorf.de
-        --set {{.HTTPROUTE_SET1}},{{.HTTPROUTE_SET2}}
+        --set {{.CVD_SET}},{{.HTTPROUTE_SET1}},{{.HTTPROUTE_SET2}}
       - >-
         helm lint charts/simon-ostendorf.de
         --set {{.NETWORKPOLICY_SET1}},{{.NETWORKPOLICY_SET2}},{{.NETWORKPOLICY_SET3}},{{.NETWORKPOLICY_SET4}}
+      - >-
+        helm lint charts/simon-ostendorf.de
+        --set {{.NETWORKPOLICY_SET1}},{{.NETWORKPOLICY_SET2}},{{.NETWORKPOLICY_SET3}},{{.NETWORKPOLICY_SET4}},{{.NETWORKPOLICY_SET5}}
 
   # kubeconform's default schema location carries no Gateway API schemas. A second
   # -schema-location, after the default one, adds the community CRDs-catalog
@@ -94,33 +102,47 @@ tasks:
     desc: Schema validation of the rendered Helm chart
     vars:
       INGRESS_SET1: config.trustedProxies=10.0.0.0/8,ingress.enabled=true,ingress.className=nginx
+      CVD_SET: config.cvd.url=https://cv.example.org
       INGRESS_SET2: ingress.hosts[0].host=simon-ostendorf.de
       HTTPROUTE_SET1: httpRoute.enabled=true,httpRoute.hostnames[0]=simon-ostendorf.de
       HTTPROUTE_SET2: httpRoute.parentRefs.name=shared-gateway,httpRoute.parentRefs.namespace=gateway-system
       NETWORKPOLICY_SET1: frontend.networkPolicy.enabled=true,frontend.networkPolicy.ingressController.namespaceSelector.name=ingress-nginx
       NETWORKPOLICY_SET2: api.networkPolicy.enabled=true,api.networkPolicy.ingressController.namespaceSelector.name=ingress-nginx
+      NETWORKPOLICY_SET5: config.cvd.url=https://cv.example.org,api.networkPolicy.cvd.cidr=203.0.113.20/32
       NETWORKPOLICY_SET3: config.umami.url=https://umami.example.org,frontend.networkPolicy.umami.cidr=203.0.113.10/32
       NETWORKPOLICY_SET4: config.umami.websiteId=3b6f1a52-7c1e-4d8e-9a43-0f5d2c8e1b77
       GATEWAY_API_SCHEMA_1: 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{"{{"}}.Group{{"}}"}}'
       GATEWAY_API_SCHEMA_2: '/{{"{{"}}.ResourceKind{{"}}"}}_{{"{{"}}.ResourceAPIVersion{{"}}"}}.json'
     cmds:
+      # config.cvd.url is optional: the default values and the policy without
+      # it validate on their own, the others cover it set.
       - >-
         helm template charts/simon-ostendorf.de
         | kubeconform -strict -summary -schema-location default
         -schema-location '{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}'
       - >-
         helm template charts/simon-ostendorf.de
-        --set {{.INGRESS_SET1}},{{.INGRESS_SET2}}
+        --set {{.CVD_SET}}
         | kubeconform -strict -summary -schema-location default
         -schema-location '{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}'
       - >-
         helm template charts/simon-ostendorf.de
-        --set {{.HTTPROUTE_SET1}},{{.HTTPROUTE_SET2}}
+        --set {{.CVD_SET}},{{.INGRESS_SET1}},{{.INGRESS_SET2}}
+        | kubeconform -strict -summary -schema-location default
+        -schema-location '{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}'
+      - >-
+        helm template charts/simon-ostendorf.de
+        --set {{.CVD_SET}},{{.HTTPROUTE_SET1}},{{.HTTPROUTE_SET2}}
         | kubeconform -strict -summary -schema-location default
         -schema-location '{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}'
       - >-
         helm template charts/simon-ostendorf.de
         --set {{.NETWORKPOLICY_SET1}},{{.NETWORKPOLICY_SET2}},{{.NETWORKPOLICY_SET3}},{{.NETWORKPOLICY_SET4}}
+        | kubeconform -strict -summary -schema-location default
+        -schema-location '{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}'
+      - >-
+        helm template charts/simon-ostendorf.de
+        --set {{.NETWORKPOLICY_SET1}},{{.NETWORKPOLICY_SET2}},{{.NETWORKPOLICY_SET3}},{{.NETWORKPOLICY_SET4}},{{.NETWORKPOLICY_SET5}}
         | kubeconform -strict -summary -schema-location default
         -schema-location '{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}'
 

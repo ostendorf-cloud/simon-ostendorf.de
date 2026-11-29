@@ -43,11 +43,18 @@
   - Cost: the cv page depends on the API and on the cv API service being up. The page shell
     still loads without them, and only the cv content is missing.
   - Cost: a crawler that runs no script sees the cv page shell and none of its content.
-  - The API needs a client for the cv API service with its own timeout and cache handling,
-    the shape ostendorf.tech's `internal/feedclient` has. The cv page issue builds it.
-- **PDF delivery: open.** The cv repository may publish the PDF as a release artefact or
-  render it on demand. The choice follows the cv data decision above and waits for that
-  answer, see the open questions.
+  - The API reads the cv API service through the cv repository's public Go client, with its
+    own timeout and a short in-memory cache per language. `GET /api/cv?lang=de|en` returns
+    the document. When cvd fails, the API serves the last good copy, and answers 503 only
+    when nothing was ever loaded. The base URL comes from `CVD_URL`, optional: cvd may be
+    reachable only inside the owner's private network. Without it the two cv routes answer 503
+    `not_configured` and the rest of the API runs. The cv page treats that 503 as no data and
+    shows a neutral placeholder.
+- **PDF delivery: rendered by cvd on demand, passed through by the API.** `GET /api/cv.pdf?lang=de|en`
+  fetches `/api/v1/cv.pdf` from the configured cvd base URL and streams it. The URL never
+  comes from the request. The API checks the status, the `application/pdf` content type and a
+  size cap, and answers 503 when cvd has no PDF. Requests that arrive together share one
+  read, and a failed read is not repeated for a short backoff.
 - **Visibility: filtered at the source, not in this site.** The public CV page and the
   downloadable PDF only ever carry entries the cv data model marks public. An entry marked
   non-public, such as a postal address or an NDA-bound client project, is never sent to this
@@ -107,8 +114,6 @@
 
 - Does the cv API service already exclude non-public entries from what the API client reads.
   Owner: confirm with the cv repository's maintainer before the API client is written.
-- Does the cv repository's release actually publish a PDF artefact, or only render one on
-  demand through its own API. Owner: confirm with the cv repository's maintainer.
 - How a crawler that runs no script learns the cv content, given the client side rendering.
   Owner: decide with the cv page issue.
 - Exact contact channel and address shown on the contact page. Owner: the site's operator.

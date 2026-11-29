@@ -25,8 +25,9 @@ The site ships as two images under one tag: a frontend and an API.
 - One `Dockerfile` has a final stage per image. Only the frontend stage runs the Node stage.
 - The cv page renders on the client from the API.
 - The chart ships one NetworkPolicy per workload, off by default, with egress. The frontend may
-  reach DNS and, only while `config.umami.url` is set, Umami. The API may reach DNS only. The
-  API's egress to cvd is added with its first endpoint.
+  reach DNS and, only while `config.umami.url` is set, Umami. The API may reach DNS and, only
+  while `config.cvd.url` is set, cvd. The chart cannot derive cvd's address from
+  `config.cvd.url`, so `api.networkPolicy.cvd` names the destination and has no default.
 - The chart nests its values by workload under `frontend` and `api`, with the shared settings
   under `config`. This is a breaking change, and the chart README lists every move.
 
@@ -45,7 +46,8 @@ Worse:
 - The cv content is not in the prerendered HTML, so a crawler that runs no script sees none of it.
 - An image serves one production origin, since the pages, the sitemap and `robots.txt` carry
   `VITE_SITE_URL`.
-- The API has no endpoint yet. Its first one comes with the cv page.
+- The API serves the CV at `/api/cv` and `/api/cv.pdf`. The cv page in the frontend, which
+  renders it, is a separate issue.
 
 ## Alternatives
 

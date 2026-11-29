@@ -26,10 +26,21 @@ endpoint yet. It is deployed so the routing and the image exist before the first
 
 There is no secret-shaped configuration yet, and so no `Secret` prerequisite.
 
+The API reads the CV from cvd, the `cv` repository's service. cvd is optional. Its base URL,
+`config.cvd.url`, has no default and may name a host that is reachable only inside a private
+network. Without it the chart renders no `CVD_URL` and no cvd egress rule, the API starts and
+`/api/cv` and `/api/cv.pdf` answer 503 `not_configured`.
+
 ## Installing
 
 ```sh
 helm install simon-ostendorf-de charts/simon-ostendorf.de
+```
+
+To serve the CV, point the API at cvd:
+
+```sh
+helm install simon-ostendorf-de charts/simon-ostendorf.de --set config.cvd.url=https://cv.example.org
 ```
 
 This chart is also published as an OCI artifact, at
@@ -60,7 +71,8 @@ The values schema is strict at the top level: an unknown key fails the install o
 instead of being ignored, so a misspelled or outdated key cannot pass silently.
 
 `config.addr`, `config.adminAddr`, `config.logLevel` and `config.trustedProxies` reach both
-parts. `config.umami` reaches the frontend only.
+parts. `config.umami` reaches the frontend only. `config.cvd` reaches the API only: it becomes
+`CVD_URL` while `config.cvd.url` is set, and the frontend never reads cvd.
 
 The chart never sets `FRONTEND_DEV_API_PROXY`. It points the frontend at a development API and
 belongs on a developer's machine only.
@@ -153,7 +165,8 @@ other ingress and egress for its pods. A policy selects only its own part's pods
 | --- | --- |
 | Ingress | `<part>.service.port` from `<part>.networkPolicy.ingressController`. `namespaceSelector` is required and the render fails without it. |
 | Ingress, optional | `<part>.service.adminPort` from `<part>.networkPolicy.metrics`, only when one of its selectors is set |
-| Egress, API | DNS only, UDP and TCP 53 to `api.networkPolicy.dns`, kube-dns by default |
+| Egress, API, only while `config.cvd.url` is set | DNS, UDP and TCP 53 to `api.networkPolicy.dns`, kube-dns by default, and `api.networkPolicy.cvd.port` to `api.networkPolicy.cvd` |
+| Egress, API, otherwise | none |
 | Egress, frontend, only while `config.umami.url` is set | DNS as above, and `frontend.networkPolicy.umami.port` to `frontend.networkPolicy.umami` |
 | Egress, frontend, otherwise | none |
 
@@ -161,8 +174,25 @@ The frontend has no egress unless `config.umami.url` is set. Page views are coun
 server, so the frontend then needs DNS and Umami. While the URL is set,
 `frontend.networkPolicy.umami` needs a `cidr` (a Umami outside the cluster), a
 `namespaceSelector` or a `podSelector` (one inside it), or the render fails. Without the rule
-the page views would be dropped. `frontend.networkPolicy.umami.port` is the port
-`config.umami.url` names, `443` by default.
+the page views would be dropped. `frontend.networkPolicy.umami.port` is a pod port, not a
+Service port, `443` by default. For a `cidr` it is the port `config.umami.url` names. For the
+selectors it is the Umami pod's container port, the Service's `targetPort`. A
+`namespaceSelector` and a `podSelector` together form one peer that a pod must match both
+ways. Two peers come only from a `cidr` plus a selector.
+
+The API has no egress unless `config.cvd.url` is set. The policy then denies all egress, DNS
+included, and the API reaches nothing. While the URL is set the API needs DNS and cvd, and the
+chart cannot derive cvd's address from `config.cvd.url`. While the policy is enabled,
+`api.networkPolicy.cvd` then needs a `cidr` (the address the URL resolves to, or the load
+balancer or gateway in front of it, which may be a private address), a `namespaceSelector` or
+a `podSelector` (a cvd inside the cluster), or the render fails. Without the rule every CV
+request answers 503. `api.networkPolicy.cvd.port` is a pod port, not a Service port, `443`
+by default. For a `cidr` it is the port `config.cvd.url` names. For the selectors it is the
+cvd pod's container port, the Service's `targetPort`, which differs from the port in the URL
+when the Service maps one to the other. A `namespaceSelector` and a `podSelector` together
+form one peer that a pod must match both ways. Two peers come only from a `cidr` plus a
+selector. A cidr that names a CDN or a shared load balancer is wider than cvd itself, so name
+the narrowest range that holds it.
 
 No rule admits kubelet probe traffic: traffic from the node a pod runs on is always allowed.
 
@@ -189,6 +219,7 @@ shape. The ones most deployments touch:
 | `<part>.networkPolicy.metrics` | Who may reach the admin port. Both selectors empty renders no rule | `{}` |
 | `<part>.networkPolicy.dns` | DNS egress destination | `kube-system`, `k8s-app: kube-dns` |
 | `frontend.networkPolicy.umami` | Egress to Umami: `cidr`, `namespaceSelector`, `podSelector`, `port`. Required when enabled and `config.umami.url` is set | `port: 443` |
+| `api.networkPolicy.cvd` | Egress to cvd: `cidr`, `namespaceSelector`, `podSelector`, `port`. Required when enabled and `config.cvd.url` is set, ignored otherwise | `port: 443` |
 | `ingress.enabled` | Create an `Ingress`. Mutually exclusive with `httpRoute.enabled`; see "External routing" above. | `false` |
 | `ingress.hosts` | Host names for the `Ingress`, each `{host: ...}`. The paths are fixed. | the apex and its `www` alias |
 | `ingress.annotations` | Annotations for the `Ingress` | `{}` |
@@ -203,6 +234,7 @@ shape. The ones most deployments touch:
 | `config.adminAddr` | Address of both parts' admin listeners (`ADMIN_ADDR`); must match each `adminPort` | `:8081` |
 | `config.logLevel` | `debug`, `info`, `warn` or `error` | `info` |
 | `config.trustedProxies` | Comma separated CIDRs of the reverse proxies whose `X-Forwarded-For` is believed (`TRUSTED_PROXIES`). Set it behind an ingress or Gateway, or page view counting sees no visitor | `""` |
+| `config.cvd.url` | Base URL of cvd (`CVD_URL`), read by the API only, for example `https://cv.example.org`. Optional: empty renders no `CVD_URL` and no cvd egress rule, and the CV routes answer 503. Not a secret. No credentials, query or fragment | `""` |
 | `config.umami.url` | Base URL of the Umami instance (`UMAMI_URL`), read by the frontend only. Not a secret. Counting is on only when this and `config.umami.websiteId` are both set | `""` |
 | `config.umami.websiteId` | The website's UUID in Umami (`UMAMI_WEBSITE_ID`), read by the frontend only. Not a secret | `""` |
 | `terminationGracePeriodSeconds` | Time each pod has to shut down, see "Trusted proxies and shutdown" | `30` |
@@ -227,6 +259,9 @@ It is a breaking change for an existing release:
   `NetworkPolicy` and no `networkPolicy` value. Both default to off, so an upgrade adds none.
   Once enabled, the frontend's policy allows egress only while `config.umami.url` is set.
   Without it the policy denies all egress, DNS included. See "NetworkPolicy".
+- `config.cvd.url` is new, optional and has no default. An upgrade that does not set it renders
+  no `CVD_URL`, and the CV routes answer 503. With `api.networkPolicy.enabled` and the URL set,
+  `api.networkPolicy.cvd` is required too.
 - `umami.url` and `umami.websiteId` moved to `config.umami.url` and `config.umami.websiteId`.
 - The values schema rejects an unknown top level key, so a values file that still sets one of
   the old top level keys above fails the install or upgrade instead of being ignored.
