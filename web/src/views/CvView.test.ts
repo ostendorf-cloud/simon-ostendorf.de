@@ -22,7 +22,7 @@ afterEach(() => {
 
 /** plugins installs the app's i18n and govue's language layer the way main.ts
  *  does, collected into the list Testing Library takes. */
-function plugins(locale: Locale): Plugin[] {
+function pluginsFor(i18n: ReturnType<typeof createAppI18n>): Plugin[] {
   const list: Plugin[] = []
   const fake = {
     use(plugin: Plugin) {
@@ -30,8 +30,12 @@ function plugins(locale: Locale): Plugin[] {
       return fake
     },
   }
-  installI18n(fake as unknown as App, createAppI18n(locale))
+  installI18n(fake as unknown as App, i18n)
   return list
+}
+
+function plugins(locale: Locale): Plugin[] {
+  return pluginsFor(createAppI18n(locale))
 }
 
 function renderCv(locale: Locale = 'en') {
@@ -325,6 +329,56 @@ describe('the loading state', () => {
     answer(jsonResponse(cvDocument()))
     expect(await screen.findByRole('heading', { level: 2, name: 'Experience' })).toBeVisible()
     expect(screen.queryByRole('status')).toBeNull()
+  })
+})
+
+describe('a switch of the language', () => {
+  /** documentTitled is a document whose one position carries title. */
+  function documentTitled(language: string, title: string) {
+    const document = cvDocument(language)
+    return { ...document, experience: [{ ...document.experience[0], title }] }
+  }
+
+  /** deferredFetch stubs fetch so that every call stays open until the test
+   *  answers it, by the index of the call. */
+  function deferredFetch() {
+    const answers: ((response: Response) => void)[] = []
+    const fake = stubFetch(() => new Promise<Response>((resolve) => answers.push(resolve)))
+    return { fake, answers }
+  }
+
+  it('reads the document of the new language', async () => {
+    const { fake, answers } = deferredFetch()
+    const i18n = createAppI18n('en')
+    render(CvView, { global: { plugins: pluginsFor(i18n) } })
+    await vi.waitFor(() => expect(fake).toHaveBeenCalledTimes(1))
+
+    i18n.global.locale.value = 'de'
+    await vi.waitFor(() => expect(fake).toHaveBeenCalledTimes(2))
+    expect(requestedUrl(fake, 0).searchParams.get('lang')).toBe('en')
+    expect(requestedUrl(fake, 1).searchParams.get('lang')).toBe('de')
+
+    answers[1](jsonResponse(documentTitled('de', 'Plattform-Ingenieur')))
+    expect(await screen.findByText('Plattform-Ingenieur')).toBeVisible()
+    expect(screen.getByRole('heading', { level: 2, name: 'Berufserfahrung' })).toBeVisible()
+  })
+
+  it('drops the answer of the first request when it arrives after the second', async () => {
+    const { fake, answers } = deferredFetch()
+    const i18n = createAppI18n('en')
+    render(CvView, { global: { plugins: pluginsFor(i18n) } })
+    await vi.waitFor(() => expect(fake).toHaveBeenCalledTimes(1))
+    i18n.global.locale.value = 'de'
+    await vi.waitFor(() => expect(fake).toHaveBeenCalledTimes(2))
+
+    answers[1](jsonResponse(documentTitled('de', 'Plattform-Ingenieur')))
+    expect(await screen.findByText('Plattform-Ingenieur')).toBeVisible()
+
+    answers[0](jsonResponse(documentTitled('en', 'Platform Engineer')))
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(screen.getByText('Plattform-Ingenieur')).toBeVisible()
+    expect(screen.queryByText('Platform Engineer')).toBeNull()
+    expect(screen.getByRole('heading', { level: 2, name: 'Berufserfahrung' })).toBeVisible()
   })
 })
 
