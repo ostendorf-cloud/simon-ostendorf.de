@@ -89,13 +89,13 @@ task check
 
 The tooling, CI, the Helm chart, the two image build, the bilingual page shell, the route
 table with its prerendering, the landing page, the imprint and the privacy page are in place.
-The pages cv and contact carry a heading and nothing else. Their content is each its own
-issue:
+The cv page is done. The contact page carries a heading and nothing else. Its content is its
+own issue:
 
 - Done: the API serves the CV at `/api/cv` and `/api/cv.pdf`, read from cvd (`CVD_URL`).
-- The CV as a page, rendered in the browser from those routes. The frontend side is still open.
-  cvd is optional, so the page treats a 503 as "no data" and shows a neutral placeholder, not
-  an error page.
+- Done: the CV as a page, rendered in the browser from those routes. cvd is optional, so the
+  page treats a 503 or a network failure as "no data" and shows a neutral placeholder, not an
+  error page.
 - Contact, with a proof of work challenge and SMTP delivery. The privacy texts must grow with
   it, they now say there is no form.
 
