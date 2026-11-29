@@ -45,9 +45,11 @@ var errPDFAborted = errors.New("cvapi: the PDF read ended without a result")
 // the next requests fail at once until the backoff has passed, so a down cvd
 // costs one timeout per language per interval.
 //
-// At most one body of the size cap is read per language at a time, so two
-// reads hold at most twice the cap. A finished body stays in memory until the
-// last response that shares it has been written.
+// At most one body of the size cap is read per language at a time, so reads
+// in flight hold at most twice the cap. A finished body stays in memory until
+// the last response that shares it has been written, which a slow client can
+// stretch up to the server's write timeout. The total can exceed twice the cap
+// then.
 func (s *Service) pdf(ctx context.Context, lang string) ([]byte, error) {
 	g := s.pdfs[lang]
 	g.mu.Lock()

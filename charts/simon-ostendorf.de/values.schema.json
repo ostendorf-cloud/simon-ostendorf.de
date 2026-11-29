@@ -139,7 +139,7 @@
             "cvd": {
               "type": "object",
               "additionalProperties": false,
-              "description": "Egress to cvd. Read only while config.cvd.url is set. A cidr, a namespaceSelector or a podSelector is then required when enabled; enforced by a template fail guard. port is the port config.cvd.url names.",
+              "description": "Egress to cvd. Read only while config.cvd.url is set. A cidr, a namespaceSelector or a podSelector is then required when enabled; enforced by a template fail guard. port is the port of the pod (for a selector) or of the address (for a cidr), not a Service port.",
               "properties": {
                 "cidr": { "type": "string" },
                 "namespaceSelector": { "$ref": "#/definitions/labelMap" },
