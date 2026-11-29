@@ -91,6 +91,20 @@ describe.each(locales)('the %s privacy page', (locale) => {
     expect(text).not.toMatch(/hetzner|strato|ionos|ovh|aws|amazon/i)
   })
 
+  it('states that the API reads the CV from the own cvd service and passes nothing on', () => {
+    const section = [...page().querySelectorAll('h3')]
+      .find((h) => (h.textContent ?? '').trim().startsWith('2.3'))
+      ?.closest('div')
+    expect(section).toBeTruthy()
+    const text = (section?.textContent ?? '').replace(/\s+/g, ' ')
+    expect(text).toContain('cvd')
+    expect(text).toContain(locale === 'de' ? 'den ich selbst betreibe' : 'that I operate myself')
+    expect(text).toContain(
+      locale === 'de' ? 'Von Ihnen wird nichts weitergegeben' : 'Nothing about you is passed on',
+    )
+    expect(text).toContain(locale === 'de' ? 'im Arbeitsspeicher' : 'in the memory')
+  })
+
   it('states the access log fields and the separate ingress log', () => {
     const section = [...page().querySelectorAll('h3')]
       .find((h) => (h.textContent ?? '').trim().startsWith('2.1'))
