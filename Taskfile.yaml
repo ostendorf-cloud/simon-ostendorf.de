@@ -172,6 +172,13 @@ tasks:
     cmds:
       - helm unittest charts/simon-ostendorf.de
 
+  # Not part of check: it needs a container engine, builds both images and starts a cluster. CI
+  # runs it as the chart-install job.
+  test:chart-install:
+    desc: Install the chart in a kind cluster and check both pods run under their NetworkPolicy
+    cmds:
+      - scripts/test-chart-install.sh
+
   build:
     desc: Compile both binaries, the frontend and the API
     cmds:
