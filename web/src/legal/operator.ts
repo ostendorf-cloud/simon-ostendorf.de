@@ -11,3 +11,9 @@ export const OPERATOR = {
   email: 'simon@simon-ostendorf.de',
   vatId: 'DE362164357',
 } as const
+
+/** What the site keeps on the visitor's device. The privacy page names it and
+ *  a test pins that no cookie appears. The key is govue's `useTheme` default. */
+export const STORAGE = {
+  themeKey: 'govue-theme',
+} as const

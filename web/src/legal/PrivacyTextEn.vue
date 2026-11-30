@@ -1,226 +1,579 @@
 <script setup lang="ts">
-import { OPERATOR } from './operator'
+import { OPERATOR, STORAGE } from './operator'
 </script>
 
 <template>
   <div class="flex flex-col gap-6 text-text">
     <p class="text-text-muted">
-      This is a translation. The German version of this page is the legally binding one.
+      This English text is a convenience translation. The German version is the legally binding one.
+      <a class="text-accent-text hover:underline" href="/de/privacy" lang="de" hreflang="de"
+        >View the German version</a
+      >
     </p>
 
-    <section class="flex flex-col gap-3">
-      <h2 class="text-xl font-semibold text-text">In short</h2>
-      <ul class="flex list-disc flex-col gap-2 pl-6">
-        <li>This website sets no cookies.</li>
-        <li>It loads no scripts, fonts or other content from third party servers.</li>
-        <li>There is no form and no login.</li>
-        <li>
-          Page views are counted on the server, without a script in your browser. How that works is
-          described under 2.4.
-        </li>
-        <li>The website is operated on my own hardware in Germany.</li>
-      </ul>
-    </section>
+    <p class="text-text-muted">
+      A brief summary up front: this website sets no cookies (see the "Cookies" section), and
+      therefore shows no cookie banner. If you change the colour scheme, your browser stores that
+      choice in its local storage on your device. Your browser loads no third-party services and
+      loads everything exclusively from our own server. We use no advertising services. Our server
+      counts page views with our own Umami, which we operate on our own hardware in Germany, without
+      any script running in your browser (see "Visitor statistics with Umami"). Our server reads the
+      CV from a service of our own (see "CV from our own service").
+    </p>
 
-    <section class="flex flex-col gap-3">
-      <h2 class="text-xl font-semibold text-text">1. Controller</h2>
-      <p>
-        {{ OPERATOR.name }}<br />
-        {{ OPERATOR.street }}<br />
-        {{ OPERATOR.postalCode }} {{ OPERATOR.city }}, {{ OPERATOR.country }}<br />
-        Email:
-        <a class="text-accent-text hover:underline" :href="`mailto:${OPERATOR.email}`">{{
-          OPERATOR.email
-        }}</a>
-      </p>
+    <section class="flex flex-col gap-4">
+      <h2 class="text-xl font-semibold text-text">1. Data protection at a glance</h2>
+
+      <div class="flex flex-col gap-3">
+        <h3 class="text-lg font-semibold text-text">General notes</h3>
+        <p>
+          The following notes give a simple overview of what happens to your personal data when you
+          visit this website. Personal data is any data that can be used to identify you personally.
+          For detailed information on data protection, please see our privacy policy set out below
+          this text.
+        </p>
+      </div>
+
+      <div class="flex flex-col gap-3">
+        <h3 class="text-lg font-semibold text-text">Data collection on this website</h3>
+
+        <h4 class="font-semibold text-text">
+          Who is responsible for data collection on this website?
+        </h4>
+        <p>
+          Data processing on this website is carried out by the website operator. You can find the
+          operator's contact details in the section "Information about the controller" in this
+          privacy policy.
+        </p>
+
+        <h4 class="font-semibold text-text">How do we collect your data?</h4>
+        <p>
+          Your data is collected, firstly, through information you provide to us. This may, for
+          example, be data you send us by email.
+        </p>
+        <p>
+          Other data is collected automatically by our IT systems when you visit the website. This
+          is mainly technical data (for example, your internet browser, operating system or the time
+          of the page request). This data is collected automatically as soon as you access this
+          website.
+        </p>
+
+        <h4 class="font-semibold text-text">What do we use your data for?</h4>
+        <p>
+          Part of the data is collected to ensure the website is provided without errors. We also
+          use page views to compile pseudonymised visitor statistics (see "Visitor statistics with
+          Umami").
+        </p>
+
+        <h4 class="font-semibold text-text">What rights do you have regarding your data?</h4>
+        <p>
+          You have the right at any time to obtain information, free of charge, about the origin,
+          recipients and purpose of your stored personal data. You also have the right to demand
+          that this data be corrected or deleted. If you have given consent to data processing, you
+          can withdraw that consent at any time for the future. You also have the right, under
+          certain circumstances, to demand that the processing of your personal data be restricted.
+          Furthermore, you have the right to lodge a complaint with the competent supervisory
+          authority.
+        </p>
+        <p>
+          You are welcome to contact us at any time regarding this and any further questions about
+          data protection.
+        </p>
+      </div>
+
+      <div class="flex flex-col gap-3">
+        <h3 class="text-lg font-semibold text-text">Analytics tools and third-party tools</h3>
+        <p>
+          When you visit this website, the pages accessed are evaluated statistically. This is done
+          using the open-source software Umami, which we operate ourselves on our own hardware in
+          Germany; no cookies are set for this purpose, no script runs in your browser, and no data
+          is transmitted to third parties. We do not use advertising services or tools from
+          third-party providers. Details can be found in the section "Visitor statistics with
+          Umami".
+        </p>
+      </div>
     </section>
 
     <section class="flex flex-col gap-4">
-      <h2 class="text-xl font-semibold text-text">
-        2. What this website itself stores and processes
-      </h2>
+      <h2 class="text-xl font-semibold text-text">2. Hosting</h2>
 
       <div class="flex flex-col gap-3">
-        <h3 class="text-lg font-semibold text-text">2.1 Serving the pages</h3>
+        <h3 class="text-lg font-semibold text-text">Hosting on our own hardware</h3>
         <p>
-          The application serves ready made pages and writes an access log while doing so, one line
-          per request. The line contains:
+          We host the content of our website ourselves. The website is operated on our own hardware
+          in Germany. There is no hosting provider and no processor for hosting; the data generated
+          when the website is visited (see "Server log files") is processed on this hardware.
+        </p>
+        <p>
+          This is carried out on the basis of Art. 6(1)(f) GDPR. We have a legitimate interest in
+          presenting our website as reliably and economically, in terms of data, as possible.
+        </p>
+      </div>
+    </section>
+
+    <section class="flex flex-col gap-4">
+      <h2 class="text-xl font-semibold text-text">3. General notes and mandatory information</h2>
+
+      <div class="flex flex-col gap-3">
+        <h3 class="text-lg font-semibold text-text">Data protection</h3>
+        <p>
+          The operators of these pages take the protection of your personal data very seriously. We
+          treat your personal data as confidential and in accordance with the statutory data
+          protection regulations and this privacy policy.
+        </p>
+        <p>
+          When you use this website, various personal data is collected. Personal data is any data
+          that can be used to identify you personally. This privacy policy explains what data we
+          collect and what we use it for. It also explains how and for what purpose this happens.
+        </p>
+        <p>
+          We point out that data transmission over the internet (for example, when communicating by
+          email) can have security gaps. Complete protection of data against access by third parties
+          is not possible.
+        </p>
+      </div>
+
+      <div class="flex flex-col gap-3">
+        <h3 id="responsible" class="text-lg font-semibold text-text">
+          Information about the controller
+        </h3>
+        <p>The controller responsible for data processing on this website is:</p>
+        <p>
+          {{ OPERATOR.name }}<br />
+          {{ OPERATOR.street }}<br />
+          {{ OPERATOR.postalCode }} {{ OPERATOR.city }}, {{ OPERATOR.country }}
+        </p>
+        <p>
+          Phone:
+          <a class="text-accent-text hover:underline" :href="OPERATOR.phoneHref">{{
+            OPERATOR.phone
+          }}</a><br />
+          Email:
+          <a class="text-accent-text hover:underline" :href="`mailto:${OPERATOR.email}`">{{
+            OPERATOR.email
+          }}</a>
+        </p>
+        <p>
+          The controller is the natural or legal person who alone, or jointly with others,
+          determines the purposes and means of the processing of personal data (such as names, email
+          addresses, and the like).
+        </p>
+      </div>
+
+      <div class="flex flex-col gap-3">
+        <h3 class="text-lg font-semibold text-text">Storage period</h3>
+        <p>
+          Unless a more specific storage period is stated within this privacy policy, your personal
+          data will remain with us until the purpose for the data processing no longer applies. If
+          you assert a legitimate request for deletion or withdraw your consent to data processing,
+          your data will be deleted, unless we have other legally permissible grounds for storing
+          your personal data (for example, retention periods under tax or commercial law); in the
+          latter case, deletion will take place once those grounds cease to apply.
+        </p>
+      </div>
+
+      <div class="flex flex-col gap-3">
+        <h3 class="text-lg font-semibold text-text">
+          General notes on the legal grounds for data processing on this website
+        </h3>
+        <p>
+          Where you have given consent to data processing, we process your personal data on the
+          basis of Art. 6(1)(a) GDPR, or Art. 9(2)(a) GDPR where special categories of data under
+          Art. 9(1) GDPR are processed. Where you have given explicit consent to the transfer of
+          personal data to third countries, data processing is additionally carried out on the basis
+          of Art. 49(1)(a) GDPR. Where you have consented to the storage of cookies or to access to
+          information on your device (for example, via device fingerprinting), data processing is
+          additionally carried out on the basis of Section 25(1) TDDDG (the German
+          Telecommunications-Digital-Services-Data-Protection Act). Consent can be withdrawn at any
+          time. Where your data is required for the performance of a contract or to carry out
+          pre-contractual measures, we process your data on the basis of Art. 6(1)(b) GDPR. We
+          further process your data where this is necessary to comply with a legal obligation, on
+          the basis of Art. 6(1)(c) GDPR. Data processing may also be carried out on the basis of
+          our legitimate interest under Art. 6(1)(f) GDPR. The legal grounds relevant in each
+          individual case are set out in the following paragraphs of this privacy policy.
+        </p>
+      </div>
+
+      <div class="flex flex-col gap-3">
+        <h3 class="text-lg font-semibold text-text">Recipients of personal data</h3>
+        <p>
+          In the course of our business activities, we work together with various external parties.
+          This sometimes requires the transfer of personal data to these external parties. We only
+          pass on personal data to external parties where this is necessary for the performance of a
+          contract, where we are legally obliged to do so (for example, passing data to tax
+          authorities), where we have a legitimate interest under Art. 6(1)(f) GDPR in doing so, or
+          where some other legal basis permits the disclosure. Where we use processors, we only pass
+          on our customers' personal data on the basis of a valid data processing agreement. In the
+          case of joint processing, an agreement on joint controllership is concluded.
+        </p>
+      </div>
+
+      <div class="flex flex-col gap-3">
+        <h3 class="text-lg font-semibold text-text">Withdrawing your consent to data processing</h3>
+        <p>
+          Many data processing operations are only possible with your express consent. You can
+          withdraw consent you have already given at any time. The lawfulness of data processing
+          carried out before the withdrawal remains unaffected by the withdrawal.
+        </p>
+      </div>
+
+      <div class="flex flex-col gap-3">
+        <h3 class="text-lg font-semibold text-text">
+          Right to object to the collection of data in special cases, and to direct marketing (Art.
+          21 GDPR)
+        </h3>
+        <p class="uppercase">
+          Where data processing is based on Art. 6(1)(e) or (f) GDPR, you have the right to object
+          at any time, on grounds relating to your particular situation, to the processing of your
+          personal data; this also applies to profiling based on these provisions. The legal basis
+          on which any processing is based can be found in this privacy policy. If you object, we
+          will no longer process your personal data concerned, unless we can demonstrate compelling
+          legitimate grounds for the processing which override your interests, rights and freedoms,
+          or the processing serves the establishment, exercise or defence of legal claims (objection
+          under Art. 21(1) GDPR).
+        </p>
+        <p class="uppercase">
+          Where your personal data is processed for the purposes of direct marketing, you have the
+          right to object at any time to the processing of personal data concerning you for the
+          purposes of such marketing; this also applies to profiling to the extent it is related to
+          such direct marketing. If you object, your personal data will subsequently no longer be
+          used for the purposes of direct marketing (objection under Art. 21(2) GDPR).
+        </p>
+      </div>
+
+      <div class="flex flex-col gap-3">
+        <h3 class="text-lg font-semibold text-text">
+          Right to lodge a complaint with the competent supervisory authority
+        </h3>
+        <p>
+          In the event of breaches of the GDPR, data subjects have the right to lodge a complaint
+          with a supervisory authority, in particular in the member state of their habitual
+          residence, place of work, or the place of the alleged breach. This right to complain
+          exists without prejudice to any other administrative or judicial remedy.
+        </p>
+      </div>
+
+      <div class="flex flex-col gap-3">
+        <h3 class="text-lg font-semibold text-text">Right to data portability</h3>
+        <p>
+          You have the right to have data that we process automatically on the basis of your consent
+          or in performance of a contract handed over to you or to a third party in a commonly used,
+          machine-readable format. Where you request the direct transfer of the data to another
+          controller, this will only be done to the extent it is technically feasible.
+        </p>
+      </div>
+
+      <div class="flex flex-col gap-3">
+        <h3 class="text-lg font-semibold text-text">Access, rectification and erasure</h3>
+        <p>
+          Within the scope of the applicable statutory provisions, you have the right at any time to
+          free information about your stored personal data, its origin and recipients, and the
+          purpose of the data processing, and, where applicable, a right to have this data corrected
+          or deleted. You are welcome to contact us at any time regarding this and any further
+          questions about personal data.
+        </p>
+      </div>
+
+      <div class="flex flex-col gap-3">
+        <h3 class="text-lg font-semibold text-text">Right to restriction of processing</h3>
+        <p>
+          You have the right to request the restriction of the processing of your personal data. You
+          are welcome to contact us at any time for this purpose. The right to restriction of
+          processing exists in the following cases:
+        </p>
+        <ul class="flex list-disc flex-col gap-2 pl-6">
+          <li>
+            If you dispute the accuracy of your personal data stored with us, we generally need time
+            to verify this. For the duration of the review, you have the right to demand the
+            restriction of the processing of your personal data.
+          </li>
+          <li>
+            If the processing of your personal data was or is unlawful, you may demand the
+            restriction of the data processing instead of its erasure.
+          </li>
+          <li>
+            If we no longer need your personal data, but you need it to exercise, defend or assert
+            legal claims, you have the right to demand the restriction of the processing of your
+            personal data instead of its erasure.
+          </li>
+          <li>
+            If you have lodged an objection under Art. 21(1) GDPR, a balancing of your interests and
+            ours must take place. As long as it has not yet been determined whose interests prevail,
+            you have the right to demand the restriction of the processing of your personal data.
+          </li>
+        </ul>
+        <p>
+          If you have restricted the processing of your personal data, this data may, other than
+          being stored, only be processed with your consent, or for the establishment, exercise or
+          defence of legal claims, or for the protection of the rights of another natural or legal
+          person, or for reasons of important public interest of the European Union or a member
+          state.
+        </p>
+      </div>
+
+      <div class="flex flex-col gap-3">
+        <h3 class="text-lg font-semibold text-text">SSL or TLS encryption</h3>
+        <p>
+          For security reasons and to protect the transmission, such as the requests your browser
+          sends to us, this site uses SSL or TLS encryption. You can recognise an encrypted
+          connection by the fact that the browser's address bar changes from "http://" to "https://"
+          and by the lock symbol in your browser bar.
+        </p>
+        <p>
+          When SSL or TLS encryption is activated, the data you transmit to us cannot be read by
+          third parties.
+        </p>
+      </div>
+
+      <div class="flex flex-col gap-3">
+        <h3 class="text-lg font-semibold text-text">Objection to promotional emails</h3>
+        <p>
+          We hereby object to the use of contact details published in the context of the obligation
+          to provide an imprint for the purpose of sending unsolicited advertising and information
+          material. The operators of these pages expressly reserve the right to take legal action in
+          the event of the unsolicited sending of promotional information, for example through spam
+          emails.
+        </p>
+      </div>
+    </section>
+
+    <section class="flex flex-col gap-4">
+      <h2 class="text-xl font-semibold text-text">4. Data collection on this website</h2>
+
+      <div class="flex flex-col gap-3">
+        <h3 class="text-lg font-semibold text-text">Cookies</h3>
+        <p>
+          This website sets no cookies. We therefore show no cookie banner. The language is not
+          stored either: it follows from the address of the page. Only if you open the start address
+          or the addresses of the imprint and the privacy policy without a language (/imprint and
+          /privacy) does our server evaluate your browser's language setting (the Accept-Language
+          header) to forward you to the matching language. The result is not stored.
+        </p>
+      </div>
+
+      <div class="flex flex-col gap-3">
+        <h3 class="text-lg font-semibold text-text">Local storage (colour scheme)</h3>
+        <p>
+          If you choose the colour scheme with the switch in the header (light, dark or like the
+          system), your browser stores this choice in its local storage (localStorage) on your
+          device, under the key "{{ STORAGE.themeKey }}". On your next visit, your browser reads the
+          choice from there. The choice is not sent to our server. You can delete it in your browser
+          settings. Beyond this, we do not store any further information on your device, do not
+          access information stored there, and do not use device fingerprinting in the browser
+          either.
+        </p>
+      </div>
+
+      <div class="flex flex-col gap-3">
+        <h3 class="text-lg font-semibold text-text">Server log files</h3>
+        <p>
+          For every request to this website, our application (our web server, which delivers the
+          pages, and the API for the CV) automatically writes one log line, the application access
+          log. It records:
         </p>
         <ul class="flex list-disc flex-col gap-2 pl-6">
           <li>the time of the request</li>
-          <li>the request method</li>
-          <li>the page as a route pattern, never the path or the parameters</li>
-          <li>the HTTP status code and the amount of data transferred</li>
-          <li>the duration of the request</li>
           <li>
-            your IP address, logged in full; behind the ingress in front of the application it is
-            the address the ingress reports as yours
+            the IP address in full. Behind the ingress in front of the application it is the address
+            the ingress reports as yours.
           </li>
-          <li>a random request identifier</li>
+          <li>
+            a random request id our server assigns, so that log lines belonging to one request can
+            be matched to each other
+          </li>
+          <li>the request method (for example, GET)</li>
+          <li>
+            what was requested, as an internal pattern: for a page view, which page in which
+            language (for example "the imprint in German"); for every other request, the kind of
+            request it was (for example a design or image file, the sitemap, the retrieval of the
+            CV). Never the full address requested with all its parameters
+          </li>
+          <li>the HTTP status code and the amount of data transferred</li>
+          <li>how long the request took to answer</li>
         </ul>
         <p>
-          The user agent, the referrer and the requested path with its parameters are not logged. On
-          an internal error the application additionally writes one line with the request method and
-          the request identifier, without your IP address and without the path.
+          Your device's browser type (user agent) and any referrer URL are not recorded in the
+          application access log. In the event of an internal error, the application additionally
+          writes one line with the request method, the request id and the technical error message,
+          without your IP address and without the address requested.
         </p>
         <p>
-          Separately, the cluster's ingress in front of the application logs every request in a log
-          of its own. It contains your IP address, the date and time, the request line with path and
-          parameters, the HTTP status code, the amount of data transferred, the referrer if your
-          browser sends it, and the user agent.
+          In addition, the ingress in front of the application (the reverse proxy through which your
+          request reaches our application) automatically collects and stores information that your
+          browser transmits to us in a separate access log. This is:
+        </p>
+        <ul class="flex list-disc flex-col gap-2 pl-6">
+          <li>the IP address</li>
+          <li>the date and time of the server request</li>
+          <li>
+            the request line (page or file requested, with any parameters, request method and
+            protocol version)
+          </li>
+          <li>the HTTP status code and the amount of data transferred</li>
+          <li>browser type and version, and operating system used (user agent)</li>
+          <li>the referrer URL, where your browser transmits it</li>
+        </ul>
+        <p>This data is not merged with other data sources.</p>
+        <p>
+          This data is collected on the basis of Art. 6(1)(f) GDPR. The website operator has a
+          legitimate interest in the technically error-free presentation, security and optimisation
+          of its website, and in defending against misuse; the server log files must be collected
+          for this purpose. We process the log data to keep the website running, to analyse errors
+          and to defend against misuse. We have weighed this interest against your rights and
+          interests; the data is limited to what this requires.
+        </p>
+        <p>
+          Both log files, the application access log and the ingress access log, are retained for a
+          limited period only and are automatically deleted after 30 days at the latest. The only
+          exception to these 30 days: log files whose further retention is required for evidentiary
+          purposes are excluded from deletion until the incident in question has been finally
+          clarified.
         </p>
       </div>
 
       <div class="flex flex-col gap-3">
-        <h3 class="text-lg font-semibold text-text">2.2 Cookies and browser storage</h3>
+        <h3 id="umami" class="text-lg font-semibold text-text">Visitor statistics with Umami</h3>
         <p>
-          The website sets no cookies. If you change the appearance with the button in the header
-          (light, dark or system setting), your browser keeps that choice locally under the key
-          <code>govue-theme</code> in local storage. The entry holds the name of the design and the
-          chosen mode. It does not leave your device and is only written when you change the
-          appearance. The language follows from the address of the page and is not stored.
-        </p>
-      </div>
-
-      <div class="flex flex-col gap-3">
-        <h3 class="text-lg font-semibold text-text">2.3 Content from other servers and services</h3>
-        <p>
-          The website embeds no scripts, fonts, images, maps or videos from third party servers.
+          To understand which content on our website is read and how visitors find us, we compile
+          visitor statistics using the open-source software Umami. We operate Umami ourselves on our
+          own hardware in Germany (see "Hosting on our own hardware"). Our website counts page views
+          on the server with Umami; the data is not transmitted to third parties.
         </p>
         <p>
-          The CV is not part of the website itself. The API of this website reads it from a separate
-          service that I operate myself (cvd). The server of the website calls that service, not
-          your browser: your browser only talks to this website. Besides technical headers of the
-          server that do not come from your request, the request to cvd contains only the language
-          (<code>de</code> or <code>en</code>) and whether the document or the PDF file is read.
-          Nothing about you is passed on, neither your IP address nor your user agent nor any other
-          detail of your request. cvd sees only the address of the website's server. The website
-          calls cvd only if I have configured such a service for it.
+          Umami does not run in your browser: no script is loaded, no cookie is set, and nothing is
+          stored on or read from your device. Instead, our web server reports page requests to
+          Umami, using the information your browser transmits to us in any case when making the
+          request:
         </p>
-        <p>
-          The server calls cvd when the CV is requested and the copy is older than one minute, and
-          when the PDF file is requested. As a result cvd learns when a request came in, but not who
-          sent it. The API keeps the last document it read in the memory of the application, one
-          copy per language. It treats the copy as current for one minute and serves it while cvd
-          does not answer or answers with something the API cannot use. The copy holds no data about
-          you. It is lost when the application restarts. The API does not store the PDF file. Your
-          browser or a shared cache may keep it for up to 60 seconds.
-        </p>
-      </div>
-
-      <div class="flex flex-col gap-3">
-        <h3 class="text-lg font-semibold text-text">2.4 Counting page views</h3>
-        <p>
-          This website counts page views on the server with Umami. No script runs in your browser,
-          no cookie is set and nothing is read from or stored on your device. A view is counted
-          after an HTML page was served successfully.
-        </p>
-        <p>The following is sent to Umami:</p>
         <ul class="flex list-disc flex-col gap-2 pl-6">
           <li>
-            the page as a route pattern, for example <code>/en/cv</code>, never the address with
-            parameters or a query string
+            the page requested, as the website's route pattern rather than the requested path and
+            without any attached parameters (without the page title)
           </li>
-          <li>the origin of a referring website (scheme, host, port), never its path</li>
-          <li>the first language tag of your browser</li>
-          <li>the user agent of your browser</li>
           <li>
-            your IP address, shortened before sending to its first three bytes (IPv4, /24) or its
-            first six bytes (IPv6, /48)
+            the origin of the referrer URL (protocol, domain and, where present, port, without path
+            and parameters), where you come from another website and your browser transmits it
+          </li>
+          <li>your browser's preferred language</li>
+          <li>browser type and version, and operating system used (user agent)</li>
+          <li>
+            IP address, shortened to the /24 network (IPv4) or the /48 network (IPv6); Umami does
+            not receive the full IP address
           </li>
           <li>the host name of this website and the identifier of the website at Umami</li>
         </ul>
         <p>
-          Umami derives country, region and city from the shortened IP address. From the shortened
-          IP address, the user agent, a secret key and the current month, Umami forms a pseudonymous
-          identifier to group together the page views of one visit. The identifier changes every
-          month. Umami does not receive the full IP address and does not store the full user agent,
-          only the information derived from them (country, region, city, browser, operating system)
-          together with the pseudonymous identifier. No merging with other data, and no
-          identification of individual visitors, takes place. The application's access log (2.1) and
-          the ingress log are separate from this.
+          Umami derives the country, region and city from the shortened IP address. From the
+          shortened IP address, the user agent, a secret key and the current month, Umami forms a
+          pseudonymous identifier to group together the page views of one visit; the identifier
+          changes every month. Umami does not store the IP address or the full user agent, only the
+          information derived from them (country, region, city, browser, operating system) together
+          with the pseudonymous identifier. No merging with other data, and no identification of
+          individual visitors, takes place.
         </p>
         <p>
-          A visitor who sends the Do Not Track header (<code>DNT: 1</code>) or Global Privacy
-          Control (<code>Sec-GPC: 1</code>) is not counted. Also not counted are prefetches, bots,
-          requests from private addresses, redirects, error pages, files such as scripts and images,
-          <code>robots.txt</code> and <code>sitemap.xml</code>.
+          A view is counted after an HTML page was served successfully, also when your browser only
+          has a cached page revalidated and our server answers "not modified". Redirects, error
+          pages, files such as scripts and images, the files for search engines (robots.txt and
+          sitemap.xml) and the retrievals of the CV from the API are not counted. Also not recorded
+          are requests where your browser sends the "Do Not Track" (DNT) or "Global Privacy Control"
+          (GPC) signal, requests your browser merely preloads, requests your browser marks as
+          something other than a page visit (for example fetches by a script or inside an embedded
+          frame), requests by bots and requests from private address ranges.
         </p>
         <p>
-          I operate Umami myself on my own hardware in Germany. The statistics data is deleted after
-          14 months.
-        </p>
-      </div>
-
-      <div class="flex flex-col gap-3">
-        <h3 class="text-lg font-semibold text-text">2.5 Contact by email or phone</h3>
-        <p>
-          If you write to me or call me, I process your details and the content of your message to
-          answer your request.
-        </p>
-      </div>
-
-      <div class="flex flex-col gap-3">
-        <h3 class="text-lg font-semibold text-text">2.6 Operation, retention and legal basis</h3>
-        <p>
-          This website is operated on my own hardware in Germany. There is no hosting provider and
-          no processor for hosting.
+          The statistics data is automatically deleted after 14 months. In the backup copies of the
+          database, it remains for up to a further 15 days afterwards.
         </p>
         <p>
-          The application's access log and the log of the ingress in front of it are each deleted
-          after 30 days. The statistics data in Umami is deleted after 14 months.
-        </p>
-        <p>
-          For both logs the legal basis is Art. 6(1)(f) GDPR. My legitimate interest is the secure
-          operation of the website, the analysis of errors and the defence against abuse. I weighed
-          this interest against your rights and keep the data minimal.
-        </p>
-        <p>
-          For counting page views the legal basis is Art. 6(1)(f) GDPR. My legitimate interest is to
-          understand how the website is used. I weighed this interest against your rights and keep
-          the data minimal.
+          This processing is carried out on the basis of Art. 6(1)(f) GDPR. We have a legitimate
+          interest in statistically evaluating the use of our website in order to improve our
+          offering, without passing on our visitors' data to third parties in doing so. We count in
+          order to understand how the website is used. We have weighed this interest against your
+          rights and interests; the data is limited to what this requires. You can object to this
+          processing at any time by activating "Do Not Track" or "Global Privacy Control" in your
+          browser, or by contacting us.
         </p>
       </div>
 
       <div class="flex flex-col gap-3">
-        <h3 class="text-lg font-semibold text-text">2.7 Objection</h3>
+        <h3 id="cv" class="text-lg font-semibold text-text">CV from our own service</h3>
         <p>
-          You can object to the counting of page views and to the logs at any time (Art. 21 GDPR) by
-          writing to me at
-          <a class="text-accent-text hover:underline" :href="`mailto:${OPERATOR.email}`">{{
-            OPERATOR.email
-          }}</a>. You object to the counting automatically when your browser sends Do Not Track or
-          Global Privacy Control; the website honours these signals.
+          The CV is not part of the website itself. When you open the page with the CV, your browser
+          retrieves the CV from this website after the page has loaded, stating the language (<code
+            >de</code
+          >
+          or <code>en</code>). The API of this website reads it from a service of our own that we
+          operate ourselves (cvd). It is the website's server that calls the service, not your
+          browser: your browser talks only to this website. Besides technical headers of the server
+          that do not come from your request, the request to cvd contains only the language (<code
+            >de</code
+          >
+          or <code>en</code>), the indication whether the document or the PDF file is being read
+          and, for the document, where applicable the version identifier (ETag) of the copy read
+          last. Nothing about you is passed on, neither your IP address nor your user agent nor any
+          other detail of your request. cvd sees only the address of the website's server. The
+          website calls cvd only if we have configured such a service for it.
+        </p>
+        <p>
+          The server calls cvd when the CV is retrieved and its copy is older than one minute, and
+          when the PDF file is retrieved. cvd thereby learns the time of a retrieval, but not who
+          triggered it. The API keeps the document read last in the application's memory, one copy
+          per language. It treats the copy as current for one minute and keeps delivering it as long
+          as cvd does not answer or does not answer in a usable way. The copy contains no data about
+          you. It is lost when the application restarts. The API does not store the PDF file. Your
+          browser or a shared cache may keep it for up to 60 seconds.
+        </p>
+        <p>
+          The retrievals of the CV from the API appear in the application access log (see "Server
+          log files") and in the ingress access log.
+        </p>
+      </div>
+
+      <div class="flex flex-col gap-3">
+        <h3 class="text-lg font-semibold text-text">Enquiry by email or phone</h3>
+        <p>
+          If you contact us by email or phone, your enquiry, including all personal data arising
+          from it (name, phone number, enquiry), is stored and processed by us for the purpose of
+          handling your matter. We do not pass on this data without your consent.
+        </p>
+        <p>
+          Processing of this data is carried out on the basis of Art. 6(1)(b) GDPR, where your
+          enquiry relates to the performance of a contract or is necessary to carry out
+          pre-contractual measures. In all other cases, processing is based on our legitimate
+          interest in the effective handling of enquiries addressed to us (Art. 6(1)(f) GDPR), or on
+          your consent (Art. 6(1)(a) GDPR) where this has been requested; consent can be withdrawn
+          at any time.
+        </p>
+        <p>
+          The data you send to us in enquiries remains with us until you ask us to delete it,
+          withdraw your consent to its storage, or the purpose for storing the data no longer
+          applies (for example, after your matter has been fully handled). Mandatory statutory
+          provisions, in particular statutory retention periods, remain unaffected.
         </p>
       </div>
     </section>
 
-    <section class="flex flex-col gap-3">
-      <h2 class="text-xl font-semibold text-text">3. Your rights</h2>
-      <p>Under the General Data Protection Regulation you have:</p>
-      <ul class="flex list-disc flex-col gap-2 pl-6">
-        <li>the right of access to your data (Art. 15 GDPR)</li>
-        <li>the right to rectification of inaccurate data (Art. 16 GDPR)</li>
-        <li>the right to erasure (Art. 17 GDPR)</li>
-        <li>the right to restriction of processing (Art. 18 GDPR)</li>
-        <li>the right to data portability (Art. 20 GDPR)</li>
-        <li>the right to object to processing (Art. 21 GDPR)</li>
-      </ul>
-      <p>
-        Please contact
-        <a class="text-accent-text hover:underline" :href="`mailto:${OPERATOR.email}`">{{
-          OPERATOR.email
-        }}</a>.
-      </p>
-    </section>
+    <section class="flex flex-col gap-4">
+      <h2 class="text-xl font-semibold text-text">5. Links to other websites</h2>
 
-    <section class="flex flex-col gap-3">
-      <h2 class="text-xl font-semibold text-text">4. Complaint to a supervisory authority</h2>
-      <p>
-        You have the right to lodge a complaint with a data protection supervisory authority (Art.
-        77 GDPR), in particular in the member state of your habitual residence, place of work or
-        place of the alleged infringement.
-      </p>
+      <div class="flex flex-col gap-3">
+        <h3 class="text-lg font-semibold text-text">Links to other providers</h3>
+        <p>
+          On this website, we link to our own websites ostendorf.dev and ostendorf.tech and, in the
+          CV, to the repositories of individual projects on GitHub.
+        </p>
+        <p>
+          These are simple links. Plugins, "like" buttons or other elements of these services are
+          not embedded on our website, so no data is transmitted to these providers when you visit
+          our website. Only once you click on a link are you forwarded to the respective provider's
+          page; from that point, that provider's privacy policy applies.
+        </p>
+        <p>
+          The links to the phone number and the email address open the phone or mail application of
+          your device. This website transmits no data in the process.
+        </p>
+      </div>
     </section>
   </div>
 </template>
