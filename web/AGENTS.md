@@ -39,6 +39,11 @@ The Vue 3 single page application. It consumes govue's Vue package as a pnpm git
   `cmd/frontend/site.go`. `TestThemeColorsMatchTheTheme` fails on drift.
 - The privacy texts state what the site stores and sends. A change to that edits both language
   files in the same pull request. The README's "Page view counting" is their factual basis.
+- The imprint and privacy texts follow the ostendorf.tech texts in structure and wording, with
+  "wir" and the formal "Sie". Keep its sections wherever the site behaves the same. The site has
+  no cookie, no contact form and no rate limit, so those passages are dropped. Retention, the own
+  hardware and the ingress log fields are the owner's promise, no code shows them.
+  `legal.test.ts` pins the headings and the claims.
 - The cv page fetches only in the browser. The prerender never fetches, so the prerendered cv
   page is the heading, the loading state and a `noscript` note, with no cv content.
 - Every failure of the cv read shows the same neutral placeholder: a 503 `not_configured`, a
