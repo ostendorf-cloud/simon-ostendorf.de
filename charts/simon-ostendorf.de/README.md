@@ -9,7 +9,7 @@ one release:
 | frontend | `ghcr.io/ostendorf-cloud/simon-ostendorf-de-frontend` | the pages, `/` | `frontend.*` |
 | API | `ghcr.io/ostendorf-cloud/simon-ostendorf-de-api` | the data, `/api` | `api.*` |
 
-Each part has its own `Deployment`, `Service`, `ServiceAccount` and optional `NetworkPolicy`,
+Each part has its own `Deployment`, `Service`, `ServiceAccount` and `NetworkPolicy`,
 named `<release>-simon-ostendorf-de-frontend` and `<release>-simon-ostendorf-de-api`, with its
 own selector labels. One `Ingress` or `HTTPRoute` routes `/api` to the API and every other path
 to the frontend, so both share one origin and the browser needs no CORS. The API serves no
@@ -21,8 +21,10 @@ endpoint yet. It is deployed so the routing and the image exist before the first
 - Only if `httpRoute.enabled` is set: the Gateway API CRDs and a running `Gateway` with a
   listener that allows this release's namespace. See "External routing" below. This chart
   ships neither.
-- Only if a `NetworkPolicy` is enabled: a CNI that enforces `NetworkPolicy`. On any other
+- A CNI that enforces `NetworkPolicy`, because the policy is on by default. On any other
   cluster the objects render and do nothing, with no error or warning.
+- For a checkout: `helm dependency build charts/simon-ostendorf.de`, which pulls the
+  `ostendorf-netpol` library chart from `oci://ghcr.io/ostendorf-cloud/charts`.
 
 There is no secret-shaped configuration yet, and so no `Secret` prerequisite.
 
@@ -34,6 +36,7 @@ network. Without it the chart renders no `CVD_URL` and no cvd egress rule, the A
 ## Installing
 
 ```sh
+helm dependency build charts/simon-ostendorf.de
 helm install simon-ostendorf-de charts/simon-ostendorf.de
 ```
 
@@ -156,49 +159,66 @@ traffic to reach this `HTTPRoute` at all.
 
 ## NetworkPolicy
 
-Each part has its own `NetworkPolicy`, `frontend.networkPolicy` and `api.networkPolicy`. Both
-default to `enabled: false`, because a policy cannot render without the namespace of your
-ingress controller or `Gateway`, and no default fits every cluster. Enabled, a policy denies all
-other ingress and egress for its pods. A policy selects only its own part's pods.
+The policy is rendered by the `ostendorf-netpol` library chart and is on by default. One
+`networkPolicy` block configures both parts, and each part gets its own `NetworkPolicy`
+selecting only its own pods. Enabled, a policy denies all other ingress and egress for its
+pods. The values follow the contract of the library:
 
-| Direction | Rule |
-| --- | --- |
-| Ingress | `<part>.service.port` from `<part>.networkPolicy.ingressController`. `namespaceSelector` is required and the render fails without it. |
-| Ingress, optional | `<part>.service.adminPort` from `<part>.networkPolicy.metrics`, only when one of its selectors is set |
-| Egress, API, only while `config.cvd.url` is set | DNS, UDP and TCP 53 to `api.networkPolicy.dns`, kube-dns by default, and `api.networkPolicy.cvd.port` to `api.networkPolicy.cvd` |
-| Egress, API, otherwise | none |
-| Egress, frontend, only while `config.umami.url` is set | DNS as above, and `frontend.networkPolicy.umami.port` to `frontend.networkPolicy.umami` |
-| Egress, frontend, otherwise | none |
+- `networkPolicy.enabled` defaults to `true`.
+- `networkPolicy.dns.to` is a raw peer list. The default is CoreDNS: pods labelled
+  `k8s-app=kube-dns` in `kube-system`. An empty list fails the render, because an egress policy
+  with no DNS rule stops every lookup.
+- `networkPolicy.<target>.to` is a raw peer list for each target the chart opens a port to. A
+  peer is a `podSelector`, a `namespaceSelector`, both, or an `ipBlock`. An empty list opens the
+  port only, to any destination. The targets are `umami` and `cvd`.
+- `networkPolicy.extraEgress` and `networkPolicy.extraIngress` are raw rule lists appended as
+  they are. A non empty `extraIngress` makes `Ingress` a policy type.
 
-The frontend has no egress unless `config.umami.url` is set. Page views are counted on the
-server, so the frontend then needs DNS and Umami. While the URL is set,
-`frontend.networkPolicy.umami` needs a `cidr` (a Umami outside the cluster), a
-`namespaceSelector` or a `podSelector` (one inside it), or the render fails. Without the rule
-the page views would be dropped. `frontend.networkPolicy.umami.port` is a pod port, not a
-Service port, `443` by default. For a `cidr` it is the port `config.umami.url` names. For the
-selectors it is the Umami pod's container port, the Service's `targetPort`. A
-`namespaceSelector` and a `podSelector` together form one peer that a pod must match both
-ways. Two peers come only from a `cidr` plus a selector.
+The pods need these targets and nothing else:
 
-The API has no egress unless `config.cvd.url` is set. The policy then denies all egress, DNS
-included, and the API reaches nothing. While the URL is set the API needs DNS and cvd, and the
-chart cannot derive cvd's address from `config.cvd.url`. While the policy is enabled,
-`api.networkPolicy.cvd` then needs a `cidr` (the address the URL resolves to, or the load
-balancer or gateway in front of it, which may be a private address), a `namespaceSelector` or
-a `podSelector` (a cvd inside the cluster), or the render fails. Without the rule every CV
-request answers 503. `api.networkPolicy.cvd.port` is a pod port, not a Service port, `443`
-by default. For a `cidr` it is the port `config.cvd.url` names. For the selectors it is the
-cvd pod's container port, the Service's `targetPort`, which differs from the port in the URL
-when the Service maps one to the other. A `namespaceSelector` and a `podSelector` together
-form one peer that a pod must match both ways. Two peers come only from a `cidr` plus a
-selector. A cidr that names a CDN or a shared load balancer is wider than cvd itself, so name
-the narrowest range that holds it.
+| Direction | Part | Target | Rule |
+| --- | --- | --- | --- |
+| Egress | both | DNS | UDP and TCP 53 to `networkPolicy.dns.to`. Always rendered first. |
+| Egress | frontend | Umami, only while `config.umami.url` is set | The port of the URL to `networkPolicy.umami.to` |
+| Egress | API | cvd, only while `config.cvd.url` is set | The port of the URL to `networkPolicy.cvd.to` |
+| Ingress | both | the http port, `<part>.service.port` | From `networkPolicy.ingressController.from`. Empty admits any source. |
+| Ingress | both | the admin port, `<part>.service.adminPort` | From `networkPolicy.metrics.from`. Empty renders no rule. |
+
+The frontend reaches Umami only because page views are counted on the server. The API reaches
+cvd only to read the CV. Neither part makes any other outbound call. Without its URL a part has
+DNS and nothing else, and the rule for the target is not rendered even when
+`networkPolicy.umami.to` or `networkPolicy.cvd.to` is set.
+
+The port of a target comes from the base URL: the port the URL names, else `80` for `http` and
+`443` for `https`. Set `networkPolicy.umami.port` or `networkPolicy.cvd.port` when the pods
+listen on another port than the URL names. That port is a pod port, not a Service port. Behind
+a Service that maps one port to another it is the Service's `targetPort`.
+
+`networkPolicy.umami.to` and `networkPolicy.cvd.to` are empty by default. The port then opens to
+any destination. Name the destination to narrow it, for example:
+
+```yaml
+networkPolicy:
+  cvd:
+    to:
+      - podSelector:
+          matchLabels:
+            app.kubernetes.io/name: cvd
+```
+
+A `namespaceSelector` and a `podSelector` in one peer form one peer that a pod must match both
+ways. Two peers are two list items. A peer of an `ipBlock` that names a CDN or a shared load
+balancer is wider than the target itself, so name the narrowest range that holds it.
+
+`networkPolicy.ingressController.from` and `networkPolicy.metrics.from` follow the same peer
+list. Naming the ingress controller's namespace and pods narrows the http port to them. Name
+the scraper's namespace to open the admin port to it.
 
 No rule admits kubelet probe traffic: traffic from the node a pod runs on is always allowed.
 
-Helm merges a map override into the default key by key. To replace the default DNS destination,
-set the keys of the default you do not want to `null`, for example `podSelector.k8s-app: null`
-next to the new key.
+Helm replaces a list override as a whole, so a `networkPolicy.dns.to` of your own replaces the
+default CoreDNS peer instead of adding to it. Set `networkPolicy.enabled` to `false` to render
+no policy at all.
 
 ## Values
 
@@ -214,12 +234,16 @@ shape. The ones most deployments touch:
 | `<part>.service.port` | The part's public Service and container port, the only one `Ingress` and `HTTPRoute` route to | `8080` |
 | `<part>.service.adminPort` | The part's admin listener: health, readiness and metrics, in-cluster only | `8081` |
 | `<part>.resources` | The part's pod resource requests and limits | see `values.yaml` |
-| `<part>.networkPolicy.enabled` | Create the part's `NetworkPolicy`; see "NetworkPolicy" above | `false` |
-| `<part>.networkPolicy.ingressController` | Who may reach the http port. `namespaceSelector` is required when enabled | `{}` |
-| `<part>.networkPolicy.metrics` | Who may reach the admin port. Both selectors empty renders no rule | `{}` |
-| `<part>.networkPolicy.dns` | DNS egress destination | `kube-system`, `k8s-app: kube-dns` |
-| `frontend.networkPolicy.umami` | Egress to Umami: `cidr`, `namespaceSelector`, `podSelector`, `port`. Required when enabled and `config.umami.url` is set | `port: 443` |
-| `api.networkPolicy.cvd` | Egress to cvd: `cidr`, `namespaceSelector`, `podSelector`, `port`. Required when enabled and `config.cvd.url` is set, ignored otherwise | `port: 443` |
+| `networkPolicy.enabled` | Render a `NetworkPolicy` for each part; see "NetworkPolicy" above | `true` |
+| `networkPolicy.dns.to` | Raw peer list of the DNS egress rule, port 53 over UDP and TCP. An empty list fails the render | `kube-system`, `k8s-app: kube-dns` |
+| `networkPolicy.umami.to` | Raw peer list of the frontend's egress to Umami, rendered while `config.umami.url` is set. Empty opens the port only | `[]` |
+| `networkPolicy.umami.port` | Port of the Umami pods, when it differs from the one the URL names | the port of `config.umami.url` |
+| `networkPolicy.cvd.to` | Raw peer list of the API's egress to cvd, rendered while `config.cvd.url` is set. Empty opens the port only | `[]` |
+| `networkPolicy.cvd.port` | Port of the cvd pods, when it differs from the one the URL names | the port of `config.cvd.url` |
+| `networkPolicy.ingressController.from` | Raw peer list of who may reach the http port. Empty admits any source | `[]` |
+| `networkPolicy.metrics.from` | Raw peer list of who may reach the admin port. Empty renders no rule | `[]` |
+| `networkPolicy.extraIngress` | Raw ingress rules appended as they are | `[]` |
+| `networkPolicy.extraEgress` | Raw egress rules appended as they are | `[]` |
 | `ingress.enabled` | Create an `Ingress`. Mutually exclusive with `httpRoute.enabled`; see "External routing" above. | `false` |
 | `ingress.hosts` | Host names for the `Ingress`, each `{host: ...}`. The paths are fixed. | the apex and its `www` alias |
 | `ingress.annotations` | Annotations for the `Ingress` | `{}` |
@@ -255,13 +279,23 @@ It is a breaking change for an existing release:
   `affinity` moved under `frontend` and `api`. The old top level image named the site's own
   image. Set `frontend.image.repository` and `api.image.repository` when your values pin the
   old repository.
-- `frontend.networkPolicy` and `api.networkPolicy` are new. The previous release had no
-  `NetworkPolicy` and no `networkPolicy` value. Both default to off, so an upgrade adds none.
-  Once enabled, the frontend's policy allows egress only while `config.umami.url` is set.
-  Without it the policy denies all egress, DNS included. See "NetworkPolicy".
+- The `NetworkPolicy` is on by default and rendered by the `ostendorf-netpol` library chart.
+  An upgrade adds one policy per part. One top level `networkPolicy` block replaces
+  `frontend.networkPolicy` and `api.networkPolicy`. The old per part keys are ignored without an
+  error, so move them to the new block: `<part>.networkPolicy.ingressController` becomes
+  `networkPolicy.ingressController.from`, `metrics` becomes `networkPolicy.metrics.from`,
+  `dns` becomes `networkPolicy.dns.to`, `frontend.networkPolicy.umami` becomes
+  `networkPolicy.umami.to` and `api.networkPolicy.cvd` becomes `networkPolicy.cvd.to`, each
+  as a raw peer list. A `cidr` becomes an `ipBlock`. Set `networkPolicy.enabled` to `false`
+  to keep the previous behaviour. See "NetworkPolicy".
+- An empty `networkPolicy.ingressController.from` admits any source to the http port, where the
+  previous release failed the render. Name the ingress controller to narrow it.
+- The chart now has a dependency, `ostendorf-netpol`, a library chart. A checkout runs
+  `helm dependency build charts/simon-ostendorf.de` before `helm lint`, `helm template` or
+  `helm install`. The published package carries the dependency.
 - `config.cvd.url` is new, optional and has no default. An upgrade that does not set it renders
-  no `CVD_URL`, and the CV routes answer 503. With `api.networkPolicy.enabled` and the URL set,
-  `api.networkPolicy.cvd` is required too.
+  no `CVD_URL`, and the CV routes answer 503. While it is set, the policy opens its port to
+  `networkPolicy.cvd.to`.
 - `umami.url` and `umami.websiteId` moved to `config.umami.url` and `config.umami.websiteId`.
 - The values schema rejects an unknown top level key, so a values file that still sets one of
   the old top level keys above fails the install or upgrade instead of being ignored.
@@ -277,7 +311,7 @@ helm uninstall simon-ostendorf-de
 ```
 
 Removes both `Deployment` objects, both `Service` objects, both `ServiceAccount` objects, the
-`NetworkPolicy` objects when enabled, and the `Ingress` or `HTTPRoute`, whichever was enabled,
+`NetworkPolicy` objects, and the `Ingress` or `HTTPRoute`, whichever was enabled,
 all created by this same chart. Nothing stays behind.
 
 ## Verification
@@ -298,3 +332,6 @@ This chart is verified with:
 - [`helm-unittest`](https://github.com/helm-unittest/helm-unittest), run with
   `helm unittest charts/simon-ostendorf.de`; see `mise.toml` for how the plugin is pinned. Its
   `failedTemplate` suites cover every render-time guard.
+- An install in a kind cluster, `task test:chart-install`: it builds both images, runs
+  `helm install --wait` with the defaults and with `ci/egress.yaml`, and checks that both
+  pods run under their `NetworkPolicy`. The `chart-install` job of the checks workflow runs it.

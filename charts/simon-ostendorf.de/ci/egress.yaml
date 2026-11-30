@@ -1,0 +1,25 @@
+# Values for the lint, the schema check and the kind install test: both egress targets render,
+# each with a destination, and a scraper may reach the admin ports. The addresses are
+# documentation addresses, the install test starts the pods without ever reaching them.
+config:
+  cvd:
+    url: https://cv.example.org
+  umami:
+    url: https://umami.example.org
+    websiteId: 3b6f1a52-7c1e-4d8e-9a43-0f5d2c8e1b77
+
+networkPolicy:
+  umami:
+    to:
+      - ipBlock:
+          cidr: 203.0.113.10/32
+  cvd:
+    to:
+      - podSelector:
+          matchLabels:
+            app: cvd
+  metrics:
+    from:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: monitoring

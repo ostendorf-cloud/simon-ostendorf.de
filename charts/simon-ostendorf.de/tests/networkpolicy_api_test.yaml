@@ -1,33 +1,8 @@
 suite: API NetworkPolicy
 templates:
   - templates/networkpolicy-api.yaml
-set:
-  # The cvd egress rule exists only while config.cvd.url is set.
-  config:
-    cvd:
-      url: https://cv.example.test
-  api:
-    networkPolicy:
-      enabled: true
-      ingressController:
-        namespaceSelector:
-          kubernetes.io/metadata.name: ingress-nginx
-        podSelector:
-          app.kubernetes.io/name: ingress-nginx
-      # The cvd destination has no default, enabling without one fails the render.
-      cvd:
-        cidr: 203.0.113.20/32
 tests:
-  - it: renders nothing by default, since api.networkPolicy.enabled defaults to false
-    set:
-      api:
-        networkPolicy:
-          enabled: false
-    asserts:
-      - hasDocuments:
-          count: 0
-
-  - it: renders once enabled, named after the API and selecting only the API's pods
+  - it: renders one policy by default, named after the API and selecting only its pods
     asserts:
       - hasDocuments:
           count: 1
@@ -41,23 +16,161 @@ tests:
           value:
             app.kubernetes.io/name: simon-ostendorf-de-api
             app.kubernetes.io/instance: RELEASE-NAME
+      - notExists:
+          path: metadata.namespace
       - equal:
           path: spec.policyTypes
           value:
-            - Ingress
             - Egress
+            - Ingress
 
-  - it: fails the render without the ingress controller's namespaceSelector
+  - it: renders nothing once the policy is switched off
     set:
-      api:
-        networkPolicy:
-          ingressController:
-            namespaceSelector: null
+      networkPolicy:
+        enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: allows only DNS as egress while config.cvd.url is unset
+    asserts:
+      - lengthEqual:
+          path: spec.egress
+          count: 1
+      - equal:
+          path: spec.egress[0].ports
+          value:
+            - protocol: UDP
+              port: 53
+            - protocol: TCP
+              port: 53
+
+  - it: ignores the cvd target and the Umami URL while config.cvd.url is unset
+    set:
+      config:
+        umami:
+          url: https://umami.example.org
+      networkPolicy:
+        cvd:
+          to:
+            - ipBlock:
+                cidr: 203.0.113.20/32
+    asserts:
+      - lengthEqual:
+          path: spec.egress
+          count: 1
+
+  - it: opens the cvd port only, to any destination, while the cvd target is empty
+    set:
+      config:
+        cvd:
+          url: https://cv.example.org
+    asserts:
+      - lengthEqual:
+          path: spec.egress
+          count: 2
+      - equal:
+          path: spec.egress[1]
+          value:
+            ports:
+              - protocol: TCP
+                port: 443
+
+  - it: sends the cvd rule to the populated destination
+    set:
+      config:
+        cvd:
+          url: https://cv.example.org
+      networkPolicy:
+        cvd:
+          to:
+            - podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: cvd
+    asserts:
+      - equal:
+          path: spec.egress[1]
+          value:
+            to:
+              - podSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: cvd
+            ports:
+              - protocol: TCP
+                port: 443
+
+  - it: derives port 80 from a plain http URL
+    set:
+      config:
+        cvd:
+          url: http://cvd.cv.svc
+    asserts:
+      - equal:
+          path: spec.egress[1].ports[0].port
+          value: 80
+
+  - it: derives the port from the URL when it names one, with a path prefix
+    set:
+      config:
+        cvd:
+          url: https://cv.example.org:8443/prefix
+    asserts:
+      - equal:
+          path: spec.egress[1].ports[0].port
+          value: 8443
+
+  - it: uses the port of networkPolicy.cvd.port over the URL
+    set:
+      config:
+        cvd:
+          url: http://cvd.cv.svc
+      networkPolicy:
+        cvd:
+          port: 8080
+    asserts:
+      - equal:
+          path: spec.egress[1].ports[0].port
+          value: 8080
+
+  - it: opens no Umami port for the API
+    set:
+      config:
+        cvd:
+          url: https://cv.example.org
+        umami:
+          url: https://umami.example.org
+      networkPolicy:
+        umami:
+          port: 3000
+    asserts:
+      - lengthEqual:
+          path: spec.egress
+          count: 2
+
+  - it: replaces the default DNS destination instead of adding to it
+    set:
+      networkPolicy:
+        dns:
+          to:
+            - ipBlock:
+                cidr: 169.254.20.10/32
+    asserts:
+      - equal:
+          path: spec.egress[0].to
+          value:
+            - ipBlock:
+                cidr: 169.254.20.10/32
+
+  - it: fails the render on an empty DNS destination
+    set:
+      networkPolicy:
+        dns:
+          to: []
     asserts:
       - failedTemplate:
-          errorPattern: "api.networkPolicy.ingressController.namespaceSelector is required when api.networkPolicy.enabled is true"
+          errorPattern: "networkPolicy.dns.to must name where DNS runs"
 
-  - it: admits the http port from the ingress controller only
+  - it: admits the http port from any source by default
     asserts:
       - lengthEqual:
           path: spec.ingress
@@ -65,204 +178,121 @@ tests:
       - equal:
           path: spec.ingress[0]
           value:
-            from:
-              - namespaceSelector:
-                  matchLabels:
-                    kubernetes.io/metadata.name: ingress-nginx
-                podSelector:
-                  matchLabels:
-                    app.kubernetes.io/name: ingress-nginx
             ports:
               - protocol: TCP
                 port: 8080
 
-  - it: admits the admin port from the metrics selector when one is set
+  - it: admits the http port from the ingress controller only once it is named
+    set:
+      networkPolicy:
+        ingressController:
+          from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: ingress-nginx
+    asserts:
+      - equal:
+          path: spec.ingress[0]
+          value:
+            from:
+              - namespaceSelector:
+                  matchLabels:
+                    kubernetes.io/metadata.name: ingress-nginx
+            ports:
+              - protocol: TCP
+                port: 8080
+
+  - it: follows api.service.port and api.service.adminPort
     set:
       api:
-        networkPolicy:
-          metrics:
-            podSelector:
-              app.kubernetes.io/name: prometheus
+        service:
+          port: 9090
+          adminPort: 9091
+      networkPolicy:
+        metrics:
+          from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: monitoring
+    asserts:
+      - equal:
+          path: spec.ingress[0].ports[0].port
+          value: 9090
+      - equal:
+          path: spec.ingress[1].ports[0].port
+          value: 9091
+
+  - it: renders no admin port rule while networkPolicy.metrics.from is empty
+    asserts:
+      - lengthEqual:
+          path: spec.ingress
+          count: 1
+
+  - it: admits the admin port from the scraper only
+    set:
+      networkPolicy:
+        metrics:
+          from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: monitoring
     asserts:
       - equal:
           path: spec.ingress[1]
           value:
             from:
-              - podSelector:
+              - namespaceSelector:
                   matchLabels:
-                    app.kubernetes.io/name: prometheus
+                    kubernetes.io/metadata.name: monitoring
             ports:
               - protocol: TCP
                 port: 8081
 
-  - it: allows DNS and cvd egress and nothing else, even with Umami configured
+  - it: appends extraEgress as it is, after the chart's own rules
     set:
       config:
-        umami:
-          url: https://umami.example.test
-          websiteId: 0f1e2d3c-4b5a-4968-8776-655443322110
+        cvd:
+          url: https://cv.example.org
+      networkPolicy:
+        extraEgress:
+          - to:
+              - ipBlock:
+                  cidr: 198.51.100.0/24
+            ports:
+              - protocol: TCP
+                port: 9000
     asserts:
       - lengthEqual:
           path: spec.egress
-          count: 2
+          count: 3
       - equal:
-          path: spec.egress[0]
+          path: spec.egress[2]
           value:
-            ports:
-              - protocol: UDP
-                port: 53
-              - protocol: TCP
-                port: 53
-            to:
-              - namespaceSelector:
-                  matchLabels:
-                    kubernetes.io/metadata.name: kube-system
-                podSelector:
-                  matchLabels:
-                    k8s-app: kube-dns
-      - equal:
-          path: spec.egress[1]
-          value:
-            ports:
-              - protocol: TCP
-                port: 443
             to:
               - ipBlock:
-                  cidr: 203.0.113.20/32
+                  cidr: 198.51.100.0/24
+            ports:
+              - protocol: TCP
+                port: 9000
 
-  - it: sends cvd egress to a cidr on port 443 by default and to no other peer
+  - it: appends extraIngress as it is, after the chart's own rules
+    set:
+      networkPolicy:
+        extraIngress:
+          - from:
+              - podSelector:
+                  matchLabels:
+                    role: probe
+            ports:
+              - protocol: TCP
+                port: 8080
     asserts:
       - lengthEqual:
-          path: spec.egress[1].to
-          count: 1
-      - equal:
-          path: spec.egress[1].ports
-          value:
-            - protocol: TCP
-              port: 443
-
-  - it: follows api.networkPolicy.cvd.port and drops the default port
-    set:
-      api:
-        networkPolicy:
-          cvd:
-            port: 8443
-    asserts:
-      - equal:
-          path: spec.egress[1].ports
-          value:
-            - protocol: TCP
-              port: 8443
-
-  - it: sends cvd egress to a pod in the cluster when only selectors are set, with no ipBlock
-    set:
-      api:
-        networkPolicy:
-          cvd:
-            cidr: ""
-            namespaceSelector:
-              kubernetes.io/metadata.name: cvd
-            podSelector:
-              app.kubernetes.io/name: cvd
-    asserts:
-      - lengthEqual:
-          path: spec.egress[1].to
-          count: 1
-      - equal:
-          path: spec.egress[1].to
-          value:
-            - namespaceSelector:
-                matchLabels:
-                  kubernetes.io/metadata.name: cvd
-              podSelector:
-                matchLabels:
-                  app.kubernetes.io/name: cvd
-      - notExists:
-          path: spec.egress[1].to[0].ipBlock
-
-  - it: names both destinations when a cidr and a selector are set
-    set:
-      api:
-        networkPolicy:
-          cvd:
-            podSelector:
-              app.kubernetes.io/name: cvd
-    asserts:
-      - lengthEqual:
-          path: spec.egress[1].to
+          path: spec.ingress
           count: 2
       - equal:
-          path: spec.egress[1].to[0].ipBlock.cidr
-          value: 203.0.113.20/32
-      - equal:
-          path: spec.egress[1].to[1].podSelector.matchLabels
+          path: spec.ingress[1].from
           value:
-            app.kubernetes.io/name: cvd
-
-  - it: replaces the cvd cidr instead of merging into it
-    set:
-      api:
-        networkPolicy:
-          cvd:
-            cidr: 198.51.100.0/24
-    asserts:
-      - equal:
-          path: spec.egress[1].to
-          value:
-            - ipBlock:
-                cidr: 198.51.100.0/24
-
-  - it: allows no egress at all without config.cvd.url, while Egress stays in policyTypes
-    set:
-      config:
-        cvd:
-          url: ""
-    asserts:
-      - hasDocuments:
-          count: 1
-      - notExists:
-          path: spec.egress
-      - equal:
-          path: spec.policyTypes[1]
-          value: Egress
-
-  - it: allows no egress at all when config.cvd is removed altogether
-    set:
-      config:
-        cvd: null
-    asserts:
-      - notExists:
-          path: spec.egress
-
-  - it: renders without any cvd destination while config.cvd.url is unset
-    set:
-      config:
-        cvd:
-          url: ""
-      api:
-        networkPolicy:
-          cvd: null
-    asserts:
-      - hasDocuments:
-          count: 1
-      - notExists:
-          path: spec.egress
-
-  - it: fails the render when enabled without a cvd destination
-    set:
-      api:
-        networkPolicy:
-          cvd:
-            cidr: ""
-    asserts:
-      - failedTemplate:
-          errorPattern: "api.networkPolicy.cvd needs a cidr, a namespaceSelector or a podSelector"
-
-  - it: fails the render when the cvd block is removed altogether
-    set:
-      api:
-        networkPolicy:
-          cvd: null
-    asserts:
-      - failedTemplate:
-          errorPattern: "api.networkPolicy.cvd needs a cidr, a namespaceSelector or a podSelector"
+            - podSelector:
+                matchLabels:
+                  role: probe

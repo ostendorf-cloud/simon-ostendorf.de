@@ -188,8 +188,10 @@ jobs:
           version="${TAG_NAME#v}"
           echo "version=${version}" >> "${GITHUB_OUTPUT}"
 
+      # The library chart is a public package, so the dependency build needs no registry login.
+      # It lands in charts/simon-ostendorf.de/charts/ and the package carries it.
       - name: Package the chart
-        run: helm package charts/simon-ostendorf.de
+        run: helm package --dependency-update charts/simon-ostendorf.de
 
       - name: Verify the packaged chart version matches the release
         env:

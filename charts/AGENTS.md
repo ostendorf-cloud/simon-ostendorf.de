@@ -7,7 +7,7 @@ rendered object name use `simon-ostendorf-de`: a literal dot is invalid in a `Se
 ## Shape
 
 - Two workloads under one tag: `frontend` and `api`. Each has its own `Deployment`, `Service`,
-  `ServiceAccount` and `NetworkPolicy`, in `templates/<kind>-frontend.yaml` and
+  `ServiceAccount` and `NetworkPolicy` (on by default), in `templates/<kind>-frontend.yaml` and
   `templates/<kind>-api.yaml`.
 - The values nest per workload (`frontend.*`, `api.*`), with `ingress`, `httpRoute` and
   `config` shared at the top level. Both images default to the chart's `appVersion` as tag.
@@ -23,21 +23,30 @@ rendered object name use `simon-ostendorf-de`: a literal dot is invalid in a `Se
 
 ## NetworkPolicy
 
-- `enabled` defaults to false per workload: the ingress controller's `namespaceSelector` has
-  no default that fits every cluster, and enabling without it fails the render.
-- The API's egress is DNS and cvd, and only while `config.cvd.url` is set. Without it no egress
-  rule renders and the policy denies all egress. `api.networkPolicy.cvd` (a `cidr`, a
-  `namespaceSelector` or a `podSelector`, plus `port`) has no default: the chart cannot derive
-  cvd's address from `config.cvd.url`, so enabling the policy with the URL set and no target
-  fails the render. The port defaults to 443.
-- The frontend has no egress rule without `config.umami.url`, so its policy denies all egress.
-  While the URL is set it gets DNS and Umami, and then needs a `cidr`, a `namespaceSelector`
-  or a `podSelector`.
-- A values override of a default map is asserted to replace it, not to merge into it.
+- The `ostendorf-netpol` library chart renders both policies, see `templates/networkpolicy-*.yaml`
+  and the `simon-ostendorf-de.networkPolicy.*` helpers. The dependency is an OCI reference in
+  `Chart.yaml`. Never commit a `file://` path or a `Chart.lock` made from one. `charts/*/charts/`
+  is gitignored. `task helm:deps` builds the dependency before lint, kubeconform and the unit tests.
+- One top level `networkPolicy` block serves both workloads and follows the contract of the
+  library: `enabled` defaults to `true`, `dns.to` is a raw peer list that may not be empty,
+  `<target>.to` is a raw peer list where empty opens the port only, `extraIngress` and
+  `extraEgress` are raw rule lists appended as they are. The values and the schema are copies of
+  the library's fragments. `networkPolicy` sets `additionalProperties: false`.
+- The targets are DNS, Umami (frontend) and cvd (API). Umami and cvd render only while their
+  URL is set, with the port of the URL, or `networkPolicy.<target>.port`. A target with an
+  empty `to` opens that port to any destination. Nothing else is allowed.
+- Ingress is the http port from `networkPolicy.ingressController.from`, where empty admits any
+  source, and the admin port from `networkPolicy.metrics.from`, where empty renders no rule.
+- A new outbound call of a pod is a new target: a `networkPolicy.<target>` value, its schema
+  entry with `$ref` to `#/definitions/target`, a rule in the template and a test case.
+- A values override of a default list is asserted to replace it, not to merge into it.
 
 ## Checks
 
-- `task lint:helm` lints each documented combination, with and without `config.cvd.url`.
+- `task lint:helm` lints each documented combination, with and without `config.cvd.url`, with
+  the policy off and with `ci/egress.yaml`.
+- `task test:chart-install` installs the chart in a kind cluster with `helm install --wait` and
+  checks both pods run under their policy. CI runs it as the `chart-install` job.
 - `task test:helm` runs helm-unittest. `helm lint` cannot see a render-time `fail`, so every
   guard has a `failedTemplate` case.
 - `task validate:kubeconform` validates the rendered output. It reads the CRDs catalog over
