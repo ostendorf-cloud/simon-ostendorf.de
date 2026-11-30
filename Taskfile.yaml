@@ -90,8 +90,9 @@ tasks:
       - helm lint charts/simon-ostendorf.de --values {{.NETWORKPOLICY_EGRESS}}
 
   # The chart depends on the ostendorf-netpol library chart from ghcr. Every target that reads the
-  # chart builds the dependency first. A Chart.lock pins its digest. The packaged library lands
-  # in charts/simon-ostendorf.de/charts/, which git ignores.
+  # chart builds the dependency first. Chart.yaml pins the exact version and no Chart.lock is
+  # committed. The packaged library lands in charts/simon-ostendorf.de/charts/, which git
+  # ignores.
   helm:deps:
     desc: Build the chart dependencies
     internal: true

@@ -1,6 +1,6 @@
 # 0001. Split the site into a frontend image and an API image
 
-Status: proposed
+Status: proposed, superseded in part by 0002 (the NetworkPolicy bullet of the Decision)
 
 ## Context
 
