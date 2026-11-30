@@ -100,9 +100,9 @@ The frontend and the API each write one structured line per request through govu
 bytes, duration, the client address and the request id. The client address is resolved through
 `TRUSTED_PROXIES`, so behind an ingress it is the visitor and not the proxy. No user agent and
 no referrer are logged. The health routes of the admin listener are not on this handler. The
-privacy page (2.1) states these fields, and separately the cluster ingress log, which is
-outside this repository. Both logs are kept 30 days, operated by the owner. Change the fields
-and the text together.
+privacy page (section "Server log files") states these fields, and separately the cluster
+ingress log, which is outside this repository. Both logs are kept 30 days, operated by the
+owner. Change the fields and the text together.
 
 ## Container
 
