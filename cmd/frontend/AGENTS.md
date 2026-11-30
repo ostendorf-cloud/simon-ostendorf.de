@@ -41,7 +41,8 @@ reads no data source and serves no API.
 - govue's chain keeps analytics innermost, directly around the mux. It reads the route pattern
   the mux sets, so nothing may sit between analytics and the mux.
 - The access log writes the route pattern, the client address, no user agent and no path or
-  query. Privacy text 2.1 names exactly these fields. Change both together.
+  query. The privacy text section "Server log files" (4) names exactly these fields. Change
+  both together.
 - The README's "Page view counting" and "Access log" sections state the same facts.
 - `TRUSTED_PROXIES` decides which address counts and is logged. Behind an ingress it must be set.
 
