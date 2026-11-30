@@ -5,26 +5,42 @@
   "required": ["frontend", "api"],
   "additionalProperties": false,
   "definitions": {
-    "labelMap": {
-      "type": "object",
-      "description": "A map of labels, rendered as a matchLabels block.",
-      "additionalProperties": { "type": "string" }
-    },
-    "selectorPair": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "namespaceSelector": { "$ref": "#/definitions/labelMap" },
-        "podSelector": { "$ref": "#/definitions/labelMap" }
+    "peers": {
+      "type": "array",
+      "description": "NetworkPolicy peers. An empty peer would match every destination, so each needs a selector or an ipBlock.",
+      "items": {
+        "type": "object",
+        "minProperties": 1,
+        "properties": {
+          "podSelector": { "type": "object" },
+          "namespaceSelector": { "type": "object" },
+          "ipBlock": {
+            "type": "object",
+            "required": ["cidr"],
+            "properties": {
+              "cidr": { "type": "string", "minLength": 1 },
+              "except": { "type": "array", "items": { "type": "string" } }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
       }
     },
-    "dns": {
+    "target": {
       "type": "object",
-      "description": "Destination scope for the DNS egress rule, in addition to its port restriction. Helm merges an override into the default map key by key; null a default key to replace it, and null both selectors for a port only rule.",
+      "description": "One target the chart opens a port to. An empty to opens the port to any destination. The port comes from the base URL of the target, port overrides it with the port of the pods.",
       "properties": {
-        "namespaceSelector": { "type": "object" },
-        "podSelector": { "type": "object" }
-      }
+        "to": { "$ref": "#/definitions/peers" },
+        "port": { "type": "integer", "minimum": 1, "maximum": 65535 }
+      },
+      "additionalProperties": false
+    },
+    "source": {
+      "type": "object",
+      "description": "Who may reach a port of the workloads. An empty from admits any source for the http port and renders no rule for the admin port.",
+      "properties": { "from": { "$ref": "#/definitions/peers" } },
+      "additionalProperties": false
     },
     "image": {
       "type": "object",
@@ -58,6 +74,10 @@
       "type": "object",
       "description": "Reserved by Helm for values shared with subcharts. The chart has no subchart and reads nothing from it."
     },
+    "ostendorf-netpol": {
+      "type": "object",
+      "description": "Helm adds the values of the ostendorf-netpol library chart under its name. The library has none, and this chart sets nothing here."
+    },
     "imagePullSecrets": { "type": "array" },
     "nameOverride": { "type": "string" },
     "fullnameOverride": { "type": "string" },
@@ -74,33 +94,6 @@
         "podSecurityContext": { "type": "object" },
         "securityContext": { "type": "object" },
         "service": { "$ref": "#/definitions/service" },
-        "networkPolicy": {
-          "type": "object",
-          "description": "The frontend's NetworkPolicy.",
-          "properties": {
-            "enabled": { "type": "boolean" },
-            "ingressController": {
-              "$ref": "#/definitions/selectorPair",
-              "description": "Who may reach the http port. namespaceSelector is required when enabled; enforced by a template fail guard, not minProperties, matching this chart's existing pattern for a value with no usable default."
-            },
-            "metrics": {
-              "$ref": "#/definitions/selectorPair",
-              "description": "Optional: who may reach the admin port. Both empty renders no rule."
-            },
-            "dns": { "$ref": "#/definitions/dns" },
-            "umami": {
-              "type": "object",
-              "additionalProperties": false,
-              "description": "Egress to Umami. A cidr, a namespaceSelector or a podSelector is required when enabled and config.umami.url is set; enforced by a template fail guard.",
-              "properties": {
-                "cidr": { "type": "string" },
-                "namespaceSelector": { "$ref": "#/definitions/labelMap" },
-                "podSelector": { "$ref": "#/definitions/labelMap" },
-                "port": { "type": "integer", "minimum": 1, "maximum": 65535 }
-              }
-            }
-          }
-        },
         "resources": { "type": "object" },
         "startupProbe": { "type": "object" },
         "livenessProbe": { "type": "object" },
@@ -122,33 +115,6 @@
         "podSecurityContext": { "type": "object" },
         "securityContext": { "type": "object" },
         "service": { "$ref": "#/definitions/service" },
-        "networkPolicy": {
-          "type": "object",
-          "description": "The API's NetworkPolicy. Egress is DNS and cvd.",
-          "properties": {
-            "enabled": { "type": "boolean" },
-            "ingressController": {
-              "$ref": "#/definitions/selectorPair",
-              "description": "Who may reach the http port. namespaceSelector is required when enabled; enforced by a template fail guard."
-            },
-            "metrics": {
-              "$ref": "#/definitions/selectorPair",
-              "description": "Optional: who may reach the admin port. Both empty renders no rule."
-            },
-            "dns": { "$ref": "#/definitions/dns" },
-            "cvd": {
-              "type": "object",
-              "additionalProperties": false,
-              "description": "Egress to cvd. Read only while config.cvd.url is set. A cidr, a namespaceSelector or a podSelector is then required when enabled; enforced by a template fail guard. port is the port of the pod (for a selector) or of the address (for a cidr), not a Service port.",
-              "properties": {
-                "cidr": { "type": "string" },
-                "namespaceSelector": { "$ref": "#/definitions/labelMap" },
-                "podSelector": { "$ref": "#/definitions/labelMap" },
-                "port": { "type": "integer", "minimum": 1, "maximum": 65535 }
-              }
-            }
-          }
-        },
         "resources": { "type": "object" },
         "startupProbe": { "type": "object" },
         "livenessProbe": { "type": "object" },
@@ -157,6 +123,46 @@
         "tolerations": { "type": "array" },
         "affinity": { "type": "object" }
       }
+    },
+    "networkPolicy": {
+      "type": "object",
+      "description": "The NetworkPolicy of both workloads, on by default. Follows the contract of the ostendorf-netpol library chart.",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "dns": {
+          "type": "object",
+          "description": "Where DNS runs, port 53 over UDP and TCP. An empty list fails the render.",
+          "properties": { "to": { "$ref": "#/definitions/peers" } },
+          "additionalProperties": false
+        },
+        "umami": {
+          "$ref": "#/definitions/target",
+          "description": "Egress of the frontend to Umami, rendered only while config.umami.url is set."
+        },
+        "cvd": {
+          "$ref": "#/definitions/target",
+          "description": "Egress of the API to cvd, rendered only while config.cvd.url is set."
+        },
+        "ingressController": {
+          "$ref": "#/definitions/source",
+          "description": "Who may reach the http port of both workloads. Empty admits any source."
+        },
+        "metrics": {
+          "$ref": "#/definitions/source",
+          "description": "Who may reach the admin port of both workloads. Empty renders no rule."
+        },
+        "extraIngress": {
+          "type": "array",
+          "description": "Further ingress rules in NetworkPolicy ingress rule syntax, appended as they are.",
+          "items": { "type": "object" }
+        },
+        "extraEgress": {
+          "type": "array",
+          "description": "Further egress rules in NetworkPolicy egress rule syntax, appended as they are.",
+          "items": { "type": "object" }
+        }
+      },
+      "additionalProperties": false
     },
     "ingress": {
       "type": "object",

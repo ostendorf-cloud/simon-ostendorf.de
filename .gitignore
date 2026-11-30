@@ -36,6 +36,9 @@ web/playwright-report/
 # project with --store-dir; not used by a plain "pnpm install" here.
 .pnpm-store/
 
+# The packaged dependencies of the chart, written by helm dependency build.
+charts/*/charts/
+
 # Task's scratch directory. `task test:helm` builds a helm plugin directory here
 # rather than relying on helm's own, which a cached tool install never populates.
 .task/

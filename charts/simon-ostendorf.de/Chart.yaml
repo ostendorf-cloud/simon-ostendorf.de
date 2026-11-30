@@ -16,3 +16,9 @@ maintainers:
 keywords:
   - website
   - vue
+dependencies:
+  # Named templates of the NetworkPolicy, a library chart: it renders nothing of its own. Below
+  # 1.0.0 a breaking change of a helper bumps the minor version, so the pin names a minor.
+  - name: ostendorf-netpol
+    version: 0.1.0
+    repository: oci://ghcr.io/ostendorf-cloud/charts

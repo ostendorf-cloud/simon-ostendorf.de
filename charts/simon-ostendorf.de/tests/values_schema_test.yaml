@@ -28,13 +28,40 @@ tests:
       - failedTemplate:
           errorPattern: "additional properties 'umami' not allowed"
 
-  - it: rejects networkPolicy at the top level, which lives under frontend and api
+  - it: accepts the networkPolicy block at the top level, where the library contract puts it
     set:
       networkPolicy:
         enabled: true
     asserts:
+      - hasDocuments:
+          count: 1
+
+  - it: rejects an unknown key under networkPolicy
+    set:
+      networkPolicy:
+        egress: []
+    asserts:
       - failedTemplate:
-          errorPattern: "additional properties 'networkPolicy' not allowed"
+          errorPattern: "additional properties 'egress' not allowed"
+
+  - it: rejects an empty peer, which would match every destination
+    set:
+      networkPolicy:
+        dns:
+          to:
+            - {}
+    asserts:
+      - failedTemplate:
+          errorPattern: "minProperties: got 0, want 1"
+
+  - it: rejects a target port outside 1 to 65535
+    set:
+      networkPolicy:
+        cvd:
+          port: 70000
+    asserts:
+      - failedTemplate:
+          errorPattern: "maximum: got 70,000, want 65,535"
 
   - it: rejects image at the top level, which moved under frontend and api
     set:
@@ -89,12 +116,11 @@ tests:
       - failedTemplate:
           errorPattern: "additional properties 'token' not allowed"
 
-  - it: rejects an unknown key under api.networkPolicy.cvd
+  - it: rejects an unknown key under networkPolicy.cvd
     set:
-      api:
-        networkPolicy:
-          cvd:
-            host: cv.example.org
+      networkPolicy:
+        cvd:
+          host: cv.example.org
     asserts:
       - failedTemplate:
           errorPattern: "additional properties 'host' not allowed"
