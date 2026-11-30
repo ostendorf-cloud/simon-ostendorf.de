@@ -4,11 +4,15 @@ import { OPERATOR } from './operator'
 
 <template>
   <div class="flex flex-col gap-6 text-text">
-    <p>
-      {{ OPERATOR.name }}<br />
-      {{ OPERATOR.street }}<br />
-      {{ OPERATOR.postalCode }} {{ OPERATOR.city }}
-    </p>
+    <p class="text-text-muted">Rechtlich verbindlich ist die deutsche Fassung.</p>
+
+    <section class="flex flex-col gap-3">
+      <p>
+        {{ OPERATOR.name }}<br />
+        {{ OPERATOR.street }}<br />
+        {{ OPERATOR.postalCode }} {{ OPERATOR.city }}
+      </p>
+    </section>
 
     <section class="flex flex-col gap-3">
       <h2 class="text-xl font-semibold text-text">Kontakt</h2>
@@ -26,7 +30,18 @@ import { OPERATOR } from './operator'
 
     <section class="flex flex-col gap-3">
       <h2 class="text-xl font-semibold text-text">Umsatzsteuer-ID</h2>
-      <p>Umsatzsteuer-Identifikationsnummer gemäß § 27a Umsatzsteuergesetz: {{ OPERATOR.vatId }}</p>
+      <p>Umsatzsteuer-Identifikationsnummer gemäß §27a Umsatzsteuergesetz: {{ OPERATOR.vatId }}</p>
+    </section>
+
+    <section class="flex flex-col gap-3">
+      <h2 class="text-xl font-semibold text-text">
+        Redaktionell verantwortlich nach § 18 Abs. 2 MStV
+      </h2>
+      <p>
+        {{ OPERATOR.name }}<br />
+        {{ OPERATOR.street }}<br />
+        {{ OPERATOR.postalCode }} {{ OPERATOR.city }}
+      </p>
     </section>
   </div>
 </template>
