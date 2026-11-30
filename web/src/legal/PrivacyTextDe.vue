@@ -202,16 +202,10 @@ import { OPERATOR, STORAGE } from './operator'
       <div class="flex flex-col gap-3">
         <h3 class="text-lg font-semibold text-text">Empfänger von personenbezogenen Daten</h3>
         <p>
-          Im Rahmen unserer Geschäftstätigkeit arbeiten wir mit verschiedenen externen Stellen
-          zusammen. Dabei ist teilweise auch eine Übermittlung von personenbezogenen Daten an diese
-          externen Stellen erforderlich. Wir geben personenbezogene Daten nur dann an externe
-          Stellen weiter, wenn dies im Rahmen einer Vertragserfüllung erforderlich ist, wenn wir
-          gesetzlich hierzu verpflichtet sind (z. B. Weitergabe von Daten an Steuerbehörden), wenn
-          wir ein berechtigtes Interesse nach Art. 6 Abs. 1 lit. f DSGVO an der Weitergabe haben
-          oder wenn eine sonstige Rechtsgrundlage die Datenweitergabe erlaubt. Beim Einsatz von
-          Auftragsverarbeitern geben wir personenbezogene Daten unserer Kunden nur auf Grundlage
-          eines gültigen Vertrags über Auftragsverarbeitung weiter. Im Falle einer gemeinsamen
-          Verarbeitung wird ein Vertrag über gemeinsame Verarbeitung geschlossen.
+          Wir geben personenbezogene Daten nicht an Dritte weiter, es sei denn, wir sind gesetzlich
+          dazu verpflichtet. Die Seitenaufrufe zählt unser Server mit unserem eigenen Umami (siehe
+          „Besucherstatistik mit Umami“). Den Lebenslauf liest die API aus einem eigenen Dienst,
+          ohne dass Daten über Sie weitergegeben werden (siehe „Lebenslauf aus eigenem Dienst“).
         </p>
       </div>
 
@@ -412,9 +406,14 @@ import { OPERATOR, STORAGE } from './operator'
         </ul>
         <p>
           Nicht erfasst werden im Zugriffsprotokoll der Anwendung der Browsertyp Ihres Geräts
-          (User-Agent) und eine etwaige Referrer-URL. Bei einem internen Fehler schreibt die
-          Anwendung zusätzlich eine Zeile mit der Anfragemethode, der Anfrage-Kennung und der
-          technischen Fehlermeldung, ohne Ihre IP-Adresse und ohne die aufgerufene Adresse.
+          (User-Agent) und eine etwaige Referrer-URL. Bei einem Fehler schreibt die Anwendung
+          zusätzlich eine Zeile, die je nach Fall Folgendes enthält: bei einem fehlgeschlagenen
+          Abruf den Fehlercode, den HTTP-Status, die technische Fehlermeldung und die
+          Anfrage-Kennung; bei einem Lebenslauf, der aus der Kopie im Arbeitsspeicher statt frisch
+          von cvd ausgeliefert wird, die Sprache, die technische Fehlermeldung, das Alter der Kopie
+          und die Anfrage-Kennung; bei einem abgefangenen Absturz der Anwendung die Anfragemethode,
+          die Anfrage-Kennung und die technische Fehlermeldung. Keine dieser Zeilen enthält Ihre
+          IP-Adresse oder die aufgerufene Adresse.
         </p>
         <p>
           Zusätzlich erhebt und speichert der vorgeschaltete Ingress (der Reverse-Proxy, über den

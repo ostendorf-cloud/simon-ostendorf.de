@@ -197,14 +197,10 @@ import { OPERATOR, STORAGE } from './operator'
       <div class="flex flex-col gap-3">
         <h3 class="text-lg font-semibold text-text">Recipients of personal data</h3>
         <p>
-          In the course of our business activities, we work together with various external parties.
-          This sometimes requires the transfer of personal data to these external parties. We only
-          pass on personal data to external parties where this is necessary for the performance of a
-          contract, where we are legally obliged to do so (for example, passing data to tax
-          authorities), where we have a legitimate interest under Art. 6(1)(f) GDPR in doing so, or
-          where some other legal basis permits the disclosure. Where we use processors, we only pass
-          on our customers' personal data on the basis of a valid data processing agreement. In the
-          case of joint processing, an agreement on joint controllership is concluded.
+          We do not pass personal data on to third parties unless we are legally obliged to do so.
+          Our server counts page views with our own Umami (see "Visitor statistics with Umami"). The
+          API reads the CV from a service of our own, without passing on any data about you (see "CV
+          from our own service").
         </p>
       </div>
 
@@ -393,9 +389,13 @@ import { OPERATOR, STORAGE } from './operator'
         </ul>
         <p>
           Your device's browser type (user agent) and any referrer URL are not recorded in the
-          application access log. In the event of an internal error, the application additionally
-          writes one line with the request method, the request id and the technical error message,
-          without your IP address and without the address requested.
+          application access log. In the event of an error, the application additionally writes one
+          line that holds, depending on the case: for a failed request, the error code, the HTTP
+          status, the technical error message and the request id; for a CV served from the copy in
+          memory instead of freshly from cvd, the language, the technical error message, the age of
+          the copy and the request id; for a caught crash of the application, the request method,
+          the request id and the technical error message. None of these lines holds your IP address
+          or the address requested.
         </p>
         <p>
           In addition, the ingress in front of the application (the reverse proxy through which your

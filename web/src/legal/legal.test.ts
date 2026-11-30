@@ -176,6 +176,10 @@ describe('the privacy policy', () => {
         'Die Statistikdaten werden nach 14 Monaten automatisch gelöscht. In den Sicherungskopien der Datenbank bleiben sie danach noch bis zu 15 Tage erhalten.',
         'Die Erfassung dieser Daten erfolgt auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO.',
         'Die Website wird auf eigener Hardware in Deutschland betrieben.',
+        // the recipients: no third party, counting and the cv stay with our own services
+        'Wir geben personenbezogene Daten nicht an Dritte weiter, es sei denn, wir sind gesetzlich dazu verpflichtet.',
+        'Die Seitenaufrufe zählt unser Server mit unserem eigenen Umami (siehe „Besucherstatistik mit Umami“).',
+        'Den Lebenslauf liest die API aus einem eigenen Dienst, ohne dass Daten über Sie weitergegeben werden (siehe „Lebenslauf aus eigenem Dienst“).',
         // no cookie and no stored language
         'Diese Website setzt keine Cookies.',
         'Auch die Sprache wird nicht gespeichert: Sie ergibt sich aus der Adresse der Seite.',
@@ -188,7 +192,11 @@ describe('the privacy policy', () => {
         'IP-Adresse in voller Länge.',
         'eine zufällige, von unserem Server vergebene Anfrage-Kennung',
         'Nicht erfasst werden im Zugriffsprotokoll der Anwendung der Browsertyp Ihres Geräts (User-Agent) und eine etwaige Referrer-URL.',
-        'mit der Anfragemethode, der Anfrage-Kennung und der technischen Fehlermeldung, ohne Ihre IP-Adresse und ohne die aufgerufene Adresse.',
+        // each kind of error line with its own fields, and what none of them holds
+        'bei einem fehlgeschlagenen Abruf den Fehlercode, den HTTP-Status, die technische Fehlermeldung und die Anfrage-Kennung;',
+        'die Sprache, die technische Fehlermeldung, das Alter der Kopie und die Anfrage-Kennung;',
+        'bei einem abgefangenen Absturz der Anwendung die Anfragemethode, die Anfrage-Kennung und die technische Fehlermeldung.',
+        'Keine dieser Zeilen enthält Ihre IP-Adresse oder die aufgerufene Adresse.',
         // the ingress log
         'erhebt und speichert der vorgeschaltete Ingress',
         'Browsertyp und Browserversion sowie verwendetes Betriebssystem (User-Agent)',
@@ -217,6 +225,9 @@ describe('the privacy policy', () => {
         'The statistics data is automatically deleted after 14 months. In the backup copies of the database, it remains for up to a further 15 days afterwards.',
         'This data is collected on the basis of Art. 6(1)(f) GDPR.',
         'The website is operated on our own hardware in Germany.',
+        'We do not pass personal data on to third parties unless we are legally obliged to do so.',
+        'Our server counts page views with our own Umami (see "Visitor statistics with Umami").',
+        'The API reads the CV from a service of our own, without passing on any data about you (see "CV from our own service").',
         'This website sets no cookies.',
         'The language is not stored either: it follows from the address of the page.',
         'The result is not stored.',
@@ -226,7 +237,10 @@ describe('the privacy policy', () => {
         'the IP address in full.',
         'a random request id our server assigns',
         "Your device's browser type (user agent) and any referrer URL are not recorded in the application access log.",
-        'with the request method, the request id and the technical error message, without your IP address and without the address requested.',
+        'for a failed request, the error code, the HTTP status, the technical error message and the request id;',
+        'the language, the technical error message, the age of the copy and the request id;',
+        'for a caught crash of the application, the request method, the request id and the technical error message.',
+        'None of these lines holds your IP address or the address requested.',
         'the ingress in front of the application (the reverse proxy through which your request reaches our application) automatically collects and stores',
         'browser type and version, and operating system used (user agent)',
         'Umami does not run in your browser: no script is loaded, no cookie is set',
@@ -307,6 +321,29 @@ describe('the privacy policy', () => {
       }
     },
   )
+
+  it.each([
+    [
+      'de',
+      [
+        'Geschäftstätigkeit',
+        'Kunden',
+        'Auftragsverarbeitung',
+        'gemeinsame Verarbeitung',
+        'gemeinsamen Verarbeitung',
+      ],
+    ],
+    [
+      'en',
+      ['business activities', 'customers', 'data processing agreement', 'joint controllership'],
+    ],
+  ] as const)('names no business, customers or processing agreements in %s', (locale, phrases) => {
+    // The site sells nothing and has no customers. The recipients passage of
+    // ostendorf.tech that speaks of them is dropped. "Auftragsverarbeiter" alone stays
+    // allowed: the hosting section says there is none.
+    const text = textOf(PrivacyView, locale)
+    expect(phrases.filter((phrase) => text.includes(phrase))).toEqual([])
+  })
 
   it.each(locales)('has no dispute resolution section in %s', (locale) => {
     const text = textOf(PrivacyView, locale).toLowerCase()
