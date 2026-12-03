@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/ostendorf-cloud/govue/api"
 	"github.com/ostendorf-cloud/govue/contact"
 	"github.com/ostendorf-cloud/govue/mail"
 	"github.com/ostendorf-cloud/govue/pow"
@@ -114,8 +115,15 @@ func decodeReply(t *testing.T, rec *httptest.ResponseRecorder) reply {
 // do sends one request through the real handler chain.
 func (c contactApp) do(t *testing.T, method, target, contentType, origin, body string) *httptest.ResponseRecorder {
 	t.Helper()
+	return c.doFrom(t, "203.0.113.7:4000", method, target, contentType, origin, body)
+}
+
+// doFrom is do from the given remote address, so a test can tell two clients
+// apart.
+func (c contactApp) doFrom(t *testing.T, remote, method, target, contentType, origin, body string) *httptest.ResponseRecorder {
+	t.Helper()
 	req := httptest.NewRequestWithContext(t.Context(), method, target, strings.NewReader(body))
-	req.RemoteAddr = "203.0.113.7:4000"
+	req.RemoteAddr = remote
 	if contentType != "" {
 		req.Header.Set("Content-Type", contentType)
 	}
@@ -150,12 +158,14 @@ func (c contactApp) challenge(t *testing.T) pow.Solution {
 
 // submission is the JSON body of POST /api/v1/contact.
 type submission struct {
-	Name     string        `json:"name"`
-	Email    string        `json:"email"`
-	Message  string        `json:"message"`
-	Consent  bool          `json:"consent"`
-	Language string        `json:"language,omitempty"`
-	PoW      *pow.Solution `json:"pow,omitempty"`
+	Name     string `json:"name"`
+	Email    string `json:"email"`
+	Message  string `json:"message"`
+	Consent  bool   `json:"consent"`
+	Language string `json:"language,omitempty"`
+	// Website is govue's honeypot field, hidden from a person.
+	Website string        `json:"website,omitempty"`
+	PoW     *pow.Solution `json:"pow,omitempty"`
 }
 
 func validSubmission(sol pow.Solution) submission {
@@ -266,6 +276,19 @@ func TestContactRefusals(t *testing.T) {
 				return decodeReply(t, c.do(t, http.MethodPost, contactPath, "application/x-www-form-urlencoded", siteOrigin, "name=a"))
 			},
 			wantStatus: http.StatusUnsupportedMediaType,
+		},
+		{
+			name: "body over the cap",
+			run: func(t *testing.T, c contactApp) reply {
+				// One byte more than govue's cap of 64 KiB, which this site
+				// leaves at the default.
+				s := validSubmission(c.solved(t))
+				s.Message = strings.Repeat("x", int(contact.DefaultMaxBodyBytes)+1)
+				raw, _ := json.Marshal(s)
+				return decodeReply(t, c.do(t, http.MethodPost, contactPath, "application/json", siteOrigin, string(raw)))
+			},
+			wantStatus: http.StatusRequestEntityTooLarge,
+			wantCode:   api.CodeRequestTooLarge,
 		},
 		{
 			name: "challenge used twice",
@@ -565,6 +588,74 @@ func TestContactChallengeRouteHasItsOwnClientLimit(t *testing.T) {
 	}
 	if rec := c.do(t, http.MethodGet, contactChallengePath, "", "", ""); rec.Code != http.StatusTooManyRequests {
 		t.Errorf("second challenge = %d, want 429", rec.Code)
+	}
+}
+
+func TestContactSubmitHasItsOwnClientLimit(t *testing.T) {
+	t.Parallel()
+
+	c := newContactApp(t, apiconfig.Config{ContactRateLimitBurst: 1, ContactRateLimitPer: time.Hour}, newTestClock())
+	body := func(t *testing.T) string {
+		t.Helper()
+		raw, err := json.Marshal(validSubmission(c.solved(t)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(raw)
+	}
+	post := func(t *testing.T, remote string) *httptest.ResponseRecorder {
+		t.Helper()
+		return c.doFrom(t, remote, http.MethodPost, contactPath, "application/json", siteOrigin, body(t))
+	}
+
+	if rec := post(t, "203.0.113.7:4000"); rec.Code != http.StatusOK {
+		t.Fatalf("first submit = %d, want 200: %s", rec.Code, rec.Body.String())
+	}
+
+	second := post(t, "203.0.113.7:4001")
+	got := decodeReply(t, second)
+	if got.status != http.StatusTooManyRequests || got.code != api.CodeTooManyRequests {
+		t.Errorf("second submit from the same client = %d %q, want 429 %q", got.status, got.code, api.CodeTooManyRequests)
+	}
+	if second.Header().Get("Retry-After") == "" {
+		t.Error("the refusal carries no Retry-After")
+	}
+	if n := len(c.sender.messages()); n != 1 {
+		t.Errorf("sent %d mails, want 1: the refused submission must not send", n)
+	}
+
+	// The limit is per client address: another client still gets through.
+	if rec := post(t, "198.51.100.9:4000"); rec.Code != http.StatusOK {
+		t.Errorf("submit from another client = %d, want 200: %s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestContactHoneypotAnswersOKAndSendsNothing(t *testing.T) {
+	t.Parallel()
+
+	c := newContactApp(t, apiconfig.Config{}, newTestClock())
+
+	// govue checks the honeypot before the fields and the proof of work, so a
+	// bot that fills it gets no signal even with an otherwise empty body.
+	cases := []struct {
+		name string
+		s    submission
+	}{
+		{name: "complete submission", s: validSubmission(c.solved(t))},
+		{name: "empty fields and no proof of work", s: submission{}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			s := tc.s
+			s.Website = "https://spam.example.test"
+			got := c.submit(t, s)
+			if got.status != http.StatusOK || !got.ok {
+				t.Errorf("honeypot submit = %d ok=%v code=%q, want 200 ok", got.status, got.ok, got.code)
+			}
+		})
+	}
+	if sent := c.sender.messages(); len(sent) != 0 {
+		t.Errorf("sent %d mails for a filled honeypot, want 0", len(sent))
 	}
 }
 
