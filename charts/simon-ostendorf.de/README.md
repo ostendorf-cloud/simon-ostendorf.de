@@ -134,13 +134,26 @@ helm install simon-ostendorf-de charts/simon-ostendorf.de \
 
 ## Trusted proxies and shutdown
 
-`config.trustedProxies` refuses a `/0` range (`0.0.0.0/0` or `::/0`) in the values schema. Such a
-range trusts `X-Forwarded-For` from any peer, so any client could choose the address that page
-view counting reports, the access log shows and the per client limits of the contact routes
-use. List the proxy's own range instead. An empty value is allowed, also with `ingress.enabled`.
-Behind the proxy it then has three effects: page view counting sees no visitor, the access log
-shows the proxy's address, and every visitor shares the proxy's one bucket in the API's rate
-limits, so one visitor can use up the contact form for all.
+`config.trustedProxies` becomes `TRUSTED_PROXIES` on both parts, the proxies whose
+`X-Forwarded-For` the site believes. Behind an `Ingress` or a `Gateway` it lists the pods of the
+controller or the Gateway, as a comma separated list of addresses or CIDRs, for example
+`10.42.1.10/32` or a small range that only those pods use. It does not name the whole pod range
+or the whole Service range of the cluster: a client IP header from any other pod would then be
+believed. `values.schema.json` refuses a range with the prefix length 0, such as `0.0.0.0/0` or
+`::/0`, because it names every address. Such a range trusts `X-Forwarded-For` from any peer, so
+any client could choose the address that page view counting reports, the access log shows and
+the per client limits of the contact routes use. Where the controller pods get new addresses on
+a restart, use the narrowest range that covers them.
+
+Left empty, every request comes from the proxy's own address. A value of only whitespace counts
+as empty. Page view counting then sees only the proxy, the access log shows its address, and
+every visitor shares the proxy's one bucket in each contact limiter, so one visitor can use up
+the contact form for all. The chart refuses to render a route without it.
+
+While a route is on and `networkPolicy.enabled` is true, `networkPolicy.ingressController.from`
+must name the controller or Gateway, so the http port admits that source only. The chart
+refuses to render the combination without a source. With the policy off the chart renders no
+rule and the guard does not apply.
 
 The frontend's shutdown budget is about 28 seconds: 2 seconds readiness drain, up to 20 seconds
 for requests in flight, up to 5 seconds to send queued page views and 1 second of grace inside
@@ -164,6 +177,10 @@ neither, reachable only from inside the cluster, until one is deliberately turne
 mutually exclusive: turning both on fails the install or upgrade with a readable message
 naming which one to turn off, enforced once in `templates/deployment-frontend.yaml`, a template
 that always renders regardless of which routing flag is set.
+
+Either route also needs `config.trustedProxies` and, while the policy is on,
+`networkPolicy.ingressController.from`. The render fails without them, see "Trusted proxies and
+shutdown".
 
 The routing is fixed, the same for both and for every host:
 
@@ -230,7 +247,7 @@ The pods need these targets and nothing else:
 | Egress | frontend | Umami, only while `config.umami.url` is set | The port of the URL to `networkPolicy.umami.to` |
 | Egress | API | cvd, only while `config.cvd.url` is set | The port of the URL to `networkPolicy.cvd.to` |
 | Egress | API | the mail server, only while `config.smtpHost` is set | `config.smtpPort` to `networkPolicy.smtp.to` |
-| Ingress | both | the http port, `<part>.service.port` | From `networkPolicy.ingressController.from`. Empty admits any source. |
+| Ingress | both | the http port, `<part>.service.port` | From `networkPolicy.ingressController.from`. Empty admits any source, which a route refuses. |
 | Ingress | both | the admin port, `<part>.service.adminPort` | From `networkPolicy.metrics.from`. Empty renders no rule. |
 
 The frontend reaches Umami only because page views are counted on the server. The API reaches
@@ -263,8 +280,10 @@ ways. Two peers are two list items. A peer of an `ipBlock` that names a CDN or a
 balancer is wider than the target itself, so name the narrowest range that holds it.
 
 `networkPolicy.ingressController.from` and `networkPolicy.metrics.from` follow the same peer
-list. Naming the ingress controller's namespace and pods narrows the http port to them. Name
-the scraper's namespace to open the admin port to it.
+list. Naming the ingress controller's namespace and pods narrows the http port to them. While
+`ingress.enabled` or `httpRoute.enabled` is set and the policy is on, the controller must be
+named, or the render fails: an empty list would admit the http port from any pod. Name the
+scraper's namespace to open the admin port to it.
 
 No rule admits kubelet probe traffic: traffic from the node a pod runs on is always allowed.
 
@@ -294,7 +313,7 @@ shape. The ones most deployments touch:
 | `networkPolicy.cvd.port` | Port of the cvd pods, when it differs from the one the URL names | the port of `config.cvd.url` |
 | `networkPolicy.smtp.to` | Raw peer list of the API's egress to the mail server, rendered while `config.smtpHost` is set. Empty opens the port only | `[]` |
 | `networkPolicy.smtp.port` | Port of the mail server pods, when it differs from `config.smtpPort` | `config.smtpPort` |
-| `networkPolicy.ingressController.from` | Raw peer list of who may reach the http port. Empty admits any source | `[]` |
+| `networkPolicy.ingressController.from` | Raw peer list of who may reach the http port. Empty admits any source, and fails the render while a route is on and the policy is enabled | `[]` |
 | `networkPolicy.metrics.from` | Raw peer list of who may reach the admin port. Empty renders no rule | `[]` |
 | `networkPolicy.extraIngress` | Raw ingress rules appended as they are | `[]` |
 | `networkPolicy.extraEgress` | Raw egress rules appended as they are | `[]` |
@@ -311,7 +330,7 @@ shape. The ones most deployments touch:
 | `config.addr` | Address both parts' public HTTP servers listen on | `:8080` |
 | `config.adminAddr` | Address of both parts' admin listeners (`ADMIN_ADDR`); must match each `adminPort` | `:8081` |
 | `config.logLevel` | `debug`, `info`, `warn` or `error` | `info` |
-| `config.trustedProxies` | Comma separated CIDRs of the reverse proxies whose `X-Forwarded-For` is believed (`TRUSTED_PROXIES`), read by both parts. Set it behind an ingress or Gateway, or page view counting sees no visitor, the access log shows the proxy and the contact limits are shared by all visitors. A `/0` range is refused | `""` |
+| `config.trustedProxies` | `TRUSTED_PROXIES`, read by both parts: addresses or CIDRs of the controller or Gateway pods, not the whole pod range. Required with a route, and a whitespace only value counts as empty. Without it page view counting sees no visitor, the access log shows the proxy and every visitor shares the proxy's one bucket in each contact limiter. A range with the prefix length 0 is refused | `""` |
 | `config.cvd.url` | Base URL of cvd (`CVD_URL`), read by the API only, for example `https://cv.example.org`. Optional: empty renders no `CVD_URL` and no cvd egress rule, and the CV routes answer 503. Not a secret. No credentials, query or fragment | `""` |
 | `config.umami.url` | Base URL of the Umami instance (`UMAMI_URL`), read by the frontend only. Not a secret. Counting is on only when this and `config.umami.websiteId` are both set | `""` |
 | `config.umami.websiteId` | The website's UUID in Umami (`UMAMI_WEBSITE_ID`), read by the frontend only. Not a secret | `""` |
@@ -356,8 +375,10 @@ It is a breaking change for an existing release:
   `networkPolicy.umami.to` and `api.networkPolicy.cvd` becomes `networkPolicy.cvd.to`, each
   as a raw peer list. A `cidr` becomes an `ipBlock`. Set `networkPolicy.enabled` to `false`
   to keep the previous behaviour. See "NetworkPolicy".
-- An empty `networkPolicy.ingressController.from` admits any source to the http port, where the
-  previous release failed the render. Name the ingress controller to narrow it.
+- An empty `networkPolicy.ingressController.from` admits any source to the http port while no
+  route is on. With `ingress.enabled` or `httpRoute.enabled` and the policy on, the render
+  fails until the controller is named. An empty `config.trustedProxies` fails the render with a
+  route as well. Set both before an upgrade that has a route on.
 - The chart now has a dependency, `ostendorf-netpol`, a library chart. A checkout runs
   `helm dependency build charts/simon-ostendorf.de` before `helm lint`, `helm template` or
   `helm install`. The published package carries the dependency.

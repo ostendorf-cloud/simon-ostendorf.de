@@ -129,7 +129,7 @@ The cv page and the contact page are done:
   the contact limiters and the proof of work replay record live in process memory. The
   frontend has neither guard.
 - `config.trustedProxies` (`TRUSTED_PROXIES`) exists because page view counting, the access log
-  and the per client rate limits of the contact routes resolve the visitor address, but the
-  chart has no required-when-ingress guard for it. An empty value behind an ingress means no
-  visitor is counted, the access log shows the proxy's address and every visitor shares the
-  proxy's one bucket in each contact limiter.
+  and the per client rate limits of the contact routes resolve the visitor address, so
+  the chart refuses an Ingress or an HTTPRoute without the list. An empty value behind a route
+  means no visitor is counted, the access log shows the proxy's address and every visitor
+  shares the proxy's one bucket in each contact limiter.

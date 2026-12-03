@@ -48,6 +48,16 @@ rendered object name use `simon-ostendorf-de`: a literal dot is invalid in a `Se
   else is allowed.
 - Ingress is the http port from `networkPolicy.ingressController.from`, where empty admits any
   source, and the admin port from `networkPolicy.metrics.from`, where empty renders no rule.
+- A route with the policy on needs `networkPolicy.ingressController.from`, or the render fails.
+  The guard sits in `deployment-frontend.yaml` and counts a missing `enabled` key as on. With
+  the policy off the guard does not apply.
+- `config.trustedProxies` is required while a route is on, and lists the controller or
+  Gateway pods, not the whole pod range. `values.schema.json` refuses a prefix length 0
+  (`not.pattern` `/0+([^0-9]|$)`). Any non digit ends the prefix, since govue trims whitespace
+  of every kind around an entry. The cases are in `tests/trusted_proxies_schema_test.yaml`
+  and `tests/route_guards_test.yaml`, with `10.42.1.10/32` as the single pod example. No
+  case accepts a prefix length 0. `ci/route.yaml` holds the values a route needs for the lint
+  and kubeconform combinations.
 - A new outbound call of a pod is a new target: a `networkPolicy.<target>` value, its schema
   entry with `$ref` to `#/definitions/target`, a rule in the template and a test case.
 - A values override of a default list is asserted to replace it, not to merge into it.

@@ -183,7 +183,7 @@
         },
         "ingressController": {
           "$ref": "#/definitions/source",
-          "description": "Who may reach the http port of both workloads. Empty admits any source."
+          "description": "Who may reach the http port of both workloads. Empty admits any source, and fails the render while ingress or httpRoute is enabled and the policy is on."
         },
         "metrics": {
           "$ref": "#/definitions/source",
