@@ -52,3 +52,26 @@ services:
       # The CV source, optional, for example in .env. Empty, /api/cv and
       # /api/cv.pdf answer 503 not_configured and the rest of the API runs.
       CVD_URL: "${CVD_URL:-}"
+      # The contact form. An empty value is an unset one, so a stack without
+      # these runs: both contact routes answer 503 not_configured without
+      # CHALLENGE_KEY, and the submission does without SMTP_HOST. Set them in
+      # .env, which is not committed. No mail sink runs in this stack, so a
+      # real SMTP_HOST sends real mail. CHALLENGE_KEY, SMTP_USERNAME and
+      # SMTP_PASSWORD are secrets: never write a value in this file.
+      SITE_URL: "${SITE_URL:-}"
+      CHALLENGE_KEY: "${CHALLENGE_KEY:-}"
+      CHALLENGE_KEY_PREVIOUS: "${CHALLENGE_KEY_PREVIOUS:-}"
+      CONTACT_TO: "${CONTACT_TO:-}"
+      CONTACT_FROM: "${CONTACT_FROM:-}"
+      SMTP_HOST: "${SMTP_HOST:-}"
+      SMTP_PORT: "${SMTP_PORT:-}"
+      SMTP_USERNAME: "${SMTP_USERNAME:-}"
+      SMTP_PASSWORD: "${SMTP_PASSWORD:-}"
+      RATE_LIMIT_BURST: "${RATE_LIMIT_BURST:-}"
+      RATE_LIMIT_PER: "${RATE_LIMIT_PER:-}"
+      CHALLENGE_RATE_LIMIT_BURST: "${CHALLENGE_RATE_LIMIT_BURST:-}"
+      CHALLENGE_RATE_LIMIT_PER: "${CHALLENGE_RATE_LIMIT_PER:-}"
+      CONTACT_RATE_LIMIT_BURST: "${CONTACT_RATE_LIMIT_BURST:-}"
+      CONTACT_RATE_LIMIT_PER: "${CONTACT_RATE_LIMIT_PER:-}"
+      MAIL_RATE_LIMIT_BURST: "${MAIL_RATE_LIMIT_BURST:-}"
+      MAIL_RATE_LIMIT_PER: "${MAIL_RATE_LIMIT_PER:-}"
