@@ -41,9 +41,17 @@ The Vue 3 single page application. It consumes govue's Vue package as a pnpm git
   files in the same pull request. The README's "Page view counting" is their factual basis.
 - The imprint and privacy texts follow the ostendorf.tech texts in structure and wording, with
   "wir" and the formal "Sie". Keep its sections wherever the site behaves the same. The site has
-  no cookie, no contact form and no rate limit, so those passages are dropped. Retention, the own
+  no cookie, so that passage is dropped. The h3 "Kontaktformular" and "Contact form" describe
+  the form: data, purpose, legal basis, recipient, proof of work, the rate limit counters in
+  memory and no cookie. Their facts come from govue's contact package. Retention, the own
   hardware and the ingress log fields are the owner's promise, no code shows them.
   `legal.test.ts` pins the headings and the claims.
+- The contact page is govue's `GovueContactForm` in `ContactView.vue`. The site builds no form,
+  proof of work or mail code. The client is `createClient({ credentials: 'omit' })`, because the
+  API sets no cookie and the form needs no CSRF token. The form requires consent and links the
+  privacy page of the current language. `i18n/index.ts` sets `formality: 'formal'`, so govue's
+  own German texts say "Sie". The form, consent and noscript texts are drafts for the owner's
+  review. `ContactView.test.ts` pins that every request stays on the page's own origin.
 - The cv page fetches only in the browser. The prerender never fetches, so the prerendered cv
   page is the heading, the loading state and a `noscript` note, with no cv content.
 - Every failure of the cv read shows the same neutral placeholder: a 503 `not_configured`, a

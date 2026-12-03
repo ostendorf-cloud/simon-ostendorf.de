@@ -24,7 +24,7 @@
 - No project, skill or technology portfolio content: that lives on ostendorf.dev.
 - No event technology service content, and no second copy of that business's own imprint,
   privacy or AGB: that lives on ostendorf.tech.
-- No authentication, session, or form backend beyond what contact needs.
+- No authentication or session. The contact form is the one form, and it is stateless.
 - No change to the cv repository's own data model, API or release pipeline.
 - No second record of the image split: ADR 0001 holds it.
 
@@ -80,7 +80,8 @@
   back. The imprint names the operator (name, address, phone, e-mail, VAT ID) and has no
   dispute resolution section. The privacy page covers the controller, what the site itself
   stores (no cookie, the theme choice in local storage), the server side page view counting
-  from the README's section "Page view counting", contact by e-mail or phone, the rights of
+  from the README's section "Page view counting", the contact form, contact by e-mail or
+  phone, the rights of
   data subjects and the right to complain. Since 2026-11-30 the structure follows the
   ostendorf.tech texts (see `web/AGENTS.md`). Section 4 "Server log files" names the
   application's access log (time, method, route pattern, status, bytes, duration, the client
@@ -95,6 +96,24 @@
   `/de/imprint`, `/en/imprint`, `/de/privacy` and `/en/privacy` with govue's
   redirects from `/imprint`, `/privacy` and the German aliases. No terms page: this site
   sells nothing.
+- **Contact: govue's contact form, delivered by mail.** The contact page shows govue's
+  `GovueContactForm`. The API serves govue's `contact` handlers at `/api/v1/contact/challenge`
+  and `/api/v1/contact`. A visitor ticks a consent box, the browser solves a proof of work in a
+  worker from the site's own origin, and the API sends one mail to `simon@ostendorf.dev` from
+  `simon-ostendorf.de <no-reply@ostendorf.cloud>` through `mail.ostendorf.cloud` on port 587
+  with STARTTLS.
+  - The form is stateless: no cookie, no session, no CSRF token. The origin check, a signed
+    single use challenge and three rate limits plus a mail ceiling protect it.
+  - The limiters and the replay record of solved challenges live in the memory of the API
+    process. The chart runs one replica with the Recreate strategy for that reason.
+  - `CHALLENGE_KEY`, `SMTP_USERNAME` and `SMTP_PASSWORD` are secrets. The chart mounts them from
+    an existing Secret and the API reads them through their `_FILE` twins.
+  - Without a key or `SMTP_HOST` both routes answer 503 `not_configured`. The page then says
+    the form is not set up, and the API stays ready.
+  - The mail holds the name, the email address as Reply-To and the message. It holds no client
+    address and no user agent. The privacy texts describe this in both languages.
+  - The form works only with JavaScript. The prerendered page carries a `noscript` note with
+    the operator's email address.
 - Runs on govue: `cmd/frontend` uses its `frontend` package for the five pages, `cmd/api`
   its HTTP packages for `/api`. Each binary has a govue admin listener that keeps health,
   readiness and metrics internal. The Helm chart in this repository ships both.
@@ -122,4 +141,7 @@
 
 - Does the cv API service already exclude non-public entries from what the API client reads.
   Owner: confirm with the cv repository's maintainer before the API client is written.
-- Exact contact channel and address shown on the contact page. Owner: the site's operator.
+- Who operates `mail.ostendorf.cloud` and the `ostendorf.dev` mailbox, and whether the privacy
+  texts may call the mail server a recipient of the same operator. Owner: the site's operator.
+- No test has sent a real mail. The handler tests use a fake sender. Owner: the site's
+  operator, with the first deployment.
