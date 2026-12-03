@@ -256,8 +256,8 @@
         "logLevel": { "type": "string", "enum": ["debug", "info", "warn", "error"] },
         "trustedProxies": {
           "type": "string",
-          "description": "Comma separated CIDRs of trusted reverse proxies. A /0 range (0.0.0.0/0 or ::/0) is refused: it would trust X-Forwarded-For from any peer.",
-          "not": { "pattern": "/0+($|[,\\s])" }
+          "description": "Comma separated CIDRs or addresses of the proxies whose X-Forwarded-For header is believed (TRUSTED_PROXIES). List the controller or Gateway pods, not the whole pod range. A range with the prefix length 0 (0.0.0.0/0 or ::/0) is refused: it would trust X-Forwarded-For from any peer. Required while ingress or httpRoute is enabled; enforced by a template fail guard.",
+          "not": { "pattern": "/0+([^0-9]|$)" }
         },
         "cvd": {
           "type": "object",
