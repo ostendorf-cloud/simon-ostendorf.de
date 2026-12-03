@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"log/slog"
 	"net/http"
@@ -13,15 +14,41 @@ import (
 	"github.com/ostendorf-cloud/simon-ostendorf.de/internal/apiconfig"
 )
 
-// newTestApp builds the API with a logger writing into the returned buffer.
-func newTestApp(t *testing.T, cfg apiconfig.Config) (*app, *bytes.Buffer) {
+// withDefaults fills every field of cfg a test left zero from the defaults
+// apiconfig.Load applies to an empty environment, so a test names only what
+// it cares about.
+func withDefaults(t *testing.T, cfg apiconfig.Config) apiconfig.Config {
 	t.Helper()
-	var logs bytes.Buffer
-	logger := slog.New(slog.NewTextHandler(&logs, nil))
-	a, err := newApp(cfg, logger)
+	d, err := apiconfig.Load(func(string) string { return "" })
 	if err != nil {
 		t.Fatal(err)
 	}
+	cfg.SiteURL = cmp.Or(cfg.SiteURL, d.SiteURL)
+	cfg.ContactTo = cmp.Or(cfg.ContactTo, d.ContactTo)
+	cfg.ContactFrom = cmp.Or(cfg.ContactFrom, d.ContactFrom)
+	cfg.RateLimitBurst = cmp.Or(cfg.RateLimitBurst, d.RateLimitBurst)
+	cfg.RateLimitPer = cmp.Or(cfg.RateLimitPer, d.RateLimitPer)
+	cfg.ChallengeRateLimitBurst = cmp.Or(cfg.ChallengeRateLimitBurst, d.ChallengeRateLimitBurst)
+	cfg.ChallengeRateLimitPer = cmp.Or(cfg.ChallengeRateLimitPer, d.ChallengeRateLimitPer)
+	cfg.ContactRateLimitBurst = cmp.Or(cfg.ContactRateLimitBurst, d.ContactRateLimitBurst)
+	cfg.ContactRateLimitPer = cmp.Or(cfg.ContactRateLimitPer, d.ContactRateLimitPer)
+	cfg.MailRateLimitBurst = cmp.Or(cfg.MailRateLimitBurst, d.MailRateLimitBurst)
+	cfg.MailRateLimitPer = cmp.Or(cfg.MailRateLimitPer, d.MailRateLimitPer)
+	return cfg
+}
+
+// newTestApp builds the API with a logger writing into the returned buffer.
+func newTestApp(t *testing.T, cfg apiconfig.Config, opts ...appOption) (*app, *bytes.Buffer) {
+	t.Helper()
+	var logs bytes.Buffer
+	logger := slog.New(slog.NewTextHandler(&logs, nil))
+	a, err := newApp(withDefaults(t, cfg), logger, opts...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// govue logs one warning while building a contact form that is not
+	// configured. The tests below read the request log only.
+	logs.Reset()
 	return a, &logs
 }
 

@@ -77,9 +77,6 @@ func TestLoadAppliesDefaultsWhenEverythingIsUnset(t *testing.T) {
 	if len(cfg.ChallengeKey) != 0 || len(cfg.ChallengeKeyPrevious) != 0 {
 		t.Error("a challenge key is set from an empty environment")
 	}
-	if cfg.ContactConfigured() {
-		t.Error("ContactConfigured() = true, want false without a key and a host")
-	}
 }
 
 func TestLoadOverridesEachVariable(t *testing.T) {
@@ -282,9 +279,6 @@ func TestLoadReadsTheContactSettings(t *testing.T) {
 	if len(cfg.ChallengeKey) != 32 || len(cfg.ChallengeKeyPrevious) != 32 {
 		t.Errorf("key lengths = %d and %d, want 32 and 32", len(cfg.ChallengeKey), len(cfg.ChallengeKeyPrevious))
 	}
-	if !cfg.ContactConfigured() {
-		t.Error("ContactConfigured() = false, want true with a key and a host")
-	}
 }
 
 func TestLoadSMTPDefaultsToStartTLSOnPort587(t *testing.T) {
@@ -297,8 +291,8 @@ func TestLoadSMTPDefaultsToStartTLSOnPort587(t *testing.T) {
 	if cfg.SMTP == nil || cfg.SMTP.Port != 587 || cfg.SMTP.Security != govuemail.StartTLS {
 		t.Errorf("SMTP = %+v, want port 587 with STARTTLS", cfg.SMTP)
 	}
-	if cfg.ContactConfigured() {
-		t.Error("ContactConfigured() = true, want false without a challenge key")
+	if len(cfg.ChallengeKey) != 0 {
+		t.Error("a challenge key is set from an environment without one")
 	}
 }
 

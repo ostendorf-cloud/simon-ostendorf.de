@@ -184,12 +184,6 @@ func Load(getenv func(string) string) (Config, error) {
 	return cfg, nil
 }
 
-// ContactConfigured reports whether both contact routes can serve: a key to
-// sign the challenge and a mail server to send through.
-func (c Config) ContactConfigured() bool {
-	return len(c.ChallengeKey) > 0 && c.SMTP != nil
-}
-
 // wrap names the variable a problem came from, or returns nil for no problem.
 func wrap(name string, err error) error {
 	if err == nil {

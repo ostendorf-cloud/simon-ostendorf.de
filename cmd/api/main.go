@@ -1,9 +1,9 @@
 // Command api is the API of simon-ostendorf.de. Its public listener serves
-// the CV at /api/cv and /api/cv.pdf, read from cvd, and answers every other
-// path with govue's JSON 404. A second, administrative listener serves
-// /healthz, /readyz and /metrics, reached only from inside the cluster. The
-// pages are served by cmd/frontend, a separate image, and the Ingress routes
-// /api here.
+// the CV at /api/cv and /api/cv.pdf, read from cvd, the contact form at
+// /api/v1/contact, and answers every other path with govue's JSON 404. A
+// second, administrative listener serves /healthz, /readyz and /metrics,
+// reached only from inside the cluster. The pages are served by
+// cmd/frontend, a separate image, and the Ingress routes /api here.
 package main
 
 import (
