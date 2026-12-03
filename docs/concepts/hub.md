@@ -108,7 +108,8 @@
     process. The chart runs one replica with the Recreate strategy for that reason.
   - `CHALLENGE_KEY`, `SMTP_USERNAME` and `SMTP_PASSWORD` are secrets. The chart mounts them from
     an existing Secret and the API reads them through their `_FILE` twins.
-  - Without a key or `SMTP_HOST` both routes answer 503 `not_configured`. The page then says
+  - Without a key both routes answer 503 `not_configured`. Without `SMTP_HOST` the challenge
+    route answers 200 and only the submission answers 503 `not_configured`. The page then says
     the form is not set up, and the API stays ready.
   - The mail holds the name, the email address as Reply-To and the message. It holds no client
     address and no user agent. The privacy texts describe this in both languages.

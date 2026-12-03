@@ -357,9 +357,12 @@ config:
   # LOG_LEVEL.
   logLevel: "info"
   # TRUSTED_PROXIES: comma separated CIDRs of the reverse proxies (the ingress
-  # controller or the Gateway) whose X-Forwarded-For header is believed. Page
-  # view counting needs it behind a proxy: with it empty every request comes
-  # from the proxy's private address and no visitor is counted.
+  # controller or the Gateway) whose X-Forwarded-For header is believed. Both
+  # parts read it. Behind a proxy it is needed: with it empty every request
+  # comes from the proxy's private address, no visitor is counted, the access
+  # log shows the proxy and the API's per client rate limits of the contact
+  # routes give all visitors one shared bucket. A /0 range is refused by
+  # values.schema.json.
   trustedProxies: ""
   # The CV source, read by the API only (the frontend never reaches cvd).
   cvd:

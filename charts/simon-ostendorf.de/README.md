@@ -96,8 +96,9 @@ minutes anyway. `0` is allowed as a deliberate scale down.
 ## Contact form
 
 The API serves the contact form at `GET /api/v1/contact/challenge` and `POST /api/v1/contact`.
-It needs a signing key for the proof of work challenge and a mail server. Without the key or
-without `config.smtpHost`, both routes answer 503 `not_configured` and the API stays ready.
+It needs a signing key for the proof of work challenge and a mail server. Without the key both
+routes answer 503 `not_configured`. Without `config.smtpHost` only the submission does, and the
+challenge route answers 200. The API stays ready either way.
 
 - `config.siteUrl` (`SITE_URL`) is the public origin. It is the challenge audience and the only
   origin a submission may come from. It defaults to `https://simon-ostendorf.de` and reaches
@@ -135,8 +136,11 @@ helm install simon-ostendorf-de charts/simon-ostendorf.de \
 
 `config.trustedProxies` refuses a `/0` range (`0.0.0.0/0` or `::/0`) in the values schema. Such a
 range trusts `X-Forwarded-For` from any peer, so any client could choose the address that page
-view counting reports. List the proxy's own range instead. An empty value is allowed, also with
-`ingress.enabled`: counting is optional, and it then simply sees no visitor behind the proxy.
+view counting reports, the access log shows and the per client limits of the contact routes
+use. List the proxy's own range instead. An empty value is allowed, also with `ingress.enabled`.
+Behind the proxy it then has three effects: page view counting sees no visitor, the access log
+shows the proxy's address, and every visitor shares the proxy's one bucket in the API's rate
+limits, so one visitor can use up the contact form for all.
 
 The frontend's shutdown budget is about 28 seconds: 2 seconds readiness drain, up to 20 seconds
 for requests in flight, up to 5 seconds to send queued page views and 1 second of grace inside
@@ -307,7 +311,7 @@ shape. The ones most deployments touch:
 | `config.addr` | Address both parts' public HTTP servers listen on | `:8080` |
 | `config.adminAddr` | Address of both parts' admin listeners (`ADMIN_ADDR`); must match each `adminPort` | `:8081` |
 | `config.logLevel` | `debug`, `info`, `warn` or `error` | `info` |
-| `config.trustedProxies` | Comma separated CIDRs of the reverse proxies whose `X-Forwarded-For` is believed (`TRUSTED_PROXIES`). Set it behind an ingress or Gateway, or page view counting sees no visitor | `""` |
+| `config.trustedProxies` | Comma separated CIDRs of the reverse proxies whose `X-Forwarded-For` is believed (`TRUSTED_PROXIES`), read by both parts. Set it behind an ingress or Gateway, or page view counting sees no visitor, the access log shows the proxy and the contact limits are shared by all visitors. A `/0` range is refused | `""` |
 | `config.cvd.url` | Base URL of cvd (`CVD_URL`), read by the API only, for example `https://cv.example.org`. Optional: empty renders no `CVD_URL` and no cvd egress rule, and the CV routes answer 503. Not a secret. No credentials, query or fragment | `""` |
 | `config.umami.url` | Base URL of the Umami instance (`UMAMI_URL`), read by the frontend only. Not a secret. Counting is on only when this and `config.umami.websiteId` are both set | `""` |
 | `config.umami.websiteId` | The website's UUID in Umami (`UMAMI_WEBSITE_ID`), read by the frontend only. Not a secret | `""` |

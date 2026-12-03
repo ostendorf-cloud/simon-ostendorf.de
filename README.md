@@ -45,7 +45,7 @@ Both binaries read these.
 | `ADDR` | Address the public HTTP server listens on | `:8080` | no |
 | `ADMIN_ADDR` | Address govue's admin listener listens on: `/healthz`, `/readyz` and `/metrics` | `:8081` | no |
 | `LOG_LEVEL` | `debug`, `info`, `warn` or `error` | `info` | no |
-| `TRUSTED_PROXIES` | Comma separated CIDRs of the reverse proxies whose `X-Forwarded-For` is believed. Needed behind an ingress for the access log, and for counting in the frontend, to see visitors | empty, trust nothing | no |
+| `TRUSTED_PROXIES` | Comma separated CIDRs of the reverse proxies whose `X-Forwarded-For` is believed. Needed behind an ingress: the access log, page view counting in the frontend and the per client rate limits of the API's contact routes use the resolved visitor address. Empty, every request counts as the proxy's | empty, trust nothing | no |
 | `ALLOW_PLAIN_HTTP` | Drops the `Strict-Transport-Security` header, for a plain HTTP development run. Never set it on a reachable host | `false` | no |
 
 The API reads this as well.

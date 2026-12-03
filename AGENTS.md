@@ -68,9 +68,10 @@ dependency on purpose, and `cmd/api`'s own test fails when it gains a `go:embed`
 
 - The frontend holds no secret and reads no data source. Only the API talks to cvd and to the
   mail server.
-- The contact form is optional too. Without `CHALLENGE_KEY` or `SMTP_HOST` both contact routes
-  answer 503 `not_configured` and the API stays ready. The key and the SMTP credentials reach
-  the pod as files from an existing Secret, never as a value in `values.yaml`.
+- The contact form is optional too. Without `CHALLENGE_KEY` both contact routes answer 503
+  `not_configured`. Without `SMTP_HOST` only the submission does, the challenge route answers
+  200. The API stays ready either way. The key and the SMTP credentials reach the pod as files
+  from an existing Secret, never as a value in `values.yaml`.
 - The API keeps its limiters and the proof of work replay record in process memory, so the
   chart runs one replica with the Recreate strategy. A second replica needs a shared store.
 - cvd is optional. The site starts and runs without `CVD_URL`, in the binary and in the chart.
@@ -127,7 +128,8 @@ The cv page and the contact page are done:
 - The chart bounds `api.replicaCount` to one and renders `strategy.type: Recreate` for the API:
   the contact limiters and the proof of work replay record live in process memory. The
   frontend has neither guard.
-- `config.trustedProxies` (`TRUSTED_PROXIES`) exists because page view counting and the
-  access log resolve the visitor address, but the chart has no required-when-ingress guard for
-  it: an empty value only means no visitor is counted and the access log shows the proxy's
-  address behind an ingress.
+- `config.trustedProxies` (`TRUSTED_PROXIES`) exists because page view counting, the access log
+  and the per client rate limits of the contact routes resolve the visitor address, but the
+  chart has no required-when-ingress guard for it. An empty value behind an ingress means no
+  visitor is counted, the access log shows the proxy's address and every visitor shares the
+  proxy's one bucket in each contact limiter.
