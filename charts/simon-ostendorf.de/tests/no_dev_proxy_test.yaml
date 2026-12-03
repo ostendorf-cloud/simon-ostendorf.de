@@ -31,14 +31,17 @@ tests:
           websiteId: 0f1e2d3c-4b5a-4968-8776-655443322110
       ingress:
         enabled: true
-      frontend:
-        networkPolicy:
-          enabled: true
-          ingressController:
-            namespaceSelector:
-              kubernetes.io/metadata.name: ingress-nginx
-          umami:
-            cidr: 198.51.100.0/24
+      networkPolicy:
+        enabled: true
+        ingressController:
+          from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: ingress-nginx
+        umami:
+          to:
+            - ipBlock:
+                cidr: 198.51.100.0/24
     asserts:
       - notContains:
           path: spec.template.spec.containers[0].env
@@ -60,11 +63,20 @@ tests:
         parentRefs:
           name: shared-gateway
           namespace: gateway-system
+      networkPolicy:
+        ingressController:
+          from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: gateway-system
+      api:
+        replicaCount: 2
       frontend:
         replicaCount: 3
       config:
         addr: ":9000"
         adminAddr: ":9001"
+        trustedProxies: 10.0.0.0/8
     asserts:
       - notContains:
           path: spec.template.spec.containers[0].env

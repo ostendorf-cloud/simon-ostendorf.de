@@ -55,13 +55,6 @@ tests:
           path: spec.template.spec.terminationGracePeriodSeconds
           value: 45
 
-  - it: renders with ingress on and no trusted proxies, since counting is optional
-    set:
-      ingress:
-        enabled: true
-    asserts:
-      - notFailedTemplate: {}
-
   - it: refuses 0.0.0.0/0 as a trusted proxy range
     set:
       config:

@@ -66,7 +66,7 @@ tasks:
     desc: Helm chart lint
     deps: [helm:deps]
     vars:
-      INGRESS_SET1: config.trustedProxies=10.0.0.0/8,ingress.enabled=true,ingress.className=nginx
+      INGRESS_SET1: ingress.enabled=true,ingress.className=nginx
       CVD_SET: config.cvd.url=https://cv.example.org
       INGRESS_SET2: ingress.hosts[0].host=simon-ostendorf.de
       HTTPROUTE_SET1: httpRoute.enabled=true,httpRoute.hostnames[0]=simon-ostendorf.de
@@ -74,6 +74,8 @@ tasks:
       NETWORKPOLICY_OFF: networkPolicy.enabled=false
       # Both targets set, with a destination each, and a scraper for the admin port.
       NETWORKPOLICY_EGRESS: charts/simon-ostendorf.de/ci/egress.yaml
+      # A route needs trusted proxies and a named ingress controller, or the render fails.
+      ROUTE_VALUES: charts/simon-ostendorf.de/ci/route.yaml
     cmds:
       # config.cvd.url is optional: the default values, which render the
       # policy without a target, and the policy off lint on their own, the
@@ -82,9 +84,11 @@ tasks:
       - helm lint charts/simon-ostendorf.de --set {{.CVD_SET}}
       - >-
         helm lint charts/simon-ostendorf.de
+        --values {{.ROUTE_VALUES}}
         --set {{.CVD_SET}},{{.INGRESS_SET1}},{{.INGRESS_SET2}}
       - >-
         helm lint charts/simon-ostendorf.de
+        --values {{.ROUTE_VALUES}}
         --set {{.CVD_SET}},{{.HTTPROUTE_SET1}},{{.HTTPROUTE_SET2}}
       - helm lint charts/simon-ostendorf.de --set {{.NETWORKPOLICY_OFF}}
       - helm lint charts/simon-ostendorf.de --values {{.NETWORKPOLICY_EGRESS}}
@@ -109,13 +113,15 @@ tasks:
     desc: Schema validation of the rendered Helm chart
     deps: [helm:deps]
     vars:
-      INGRESS_SET1: config.trustedProxies=10.0.0.0/8,ingress.enabled=true,ingress.className=nginx
+      INGRESS_SET1: ingress.enabled=true,ingress.className=nginx
       CVD_SET: config.cvd.url=https://cv.example.org
       INGRESS_SET2: ingress.hosts[0].host=simon-ostendorf.de
       HTTPROUTE_SET1: httpRoute.enabled=true,httpRoute.hostnames[0]=simon-ostendorf.de
       HTTPROUTE_SET2: httpRoute.parentRefs.name=shared-gateway,httpRoute.parentRefs.namespace=gateway-system
       NETWORKPOLICY_OFF: networkPolicy.enabled=false
       NETWORKPOLICY_EGRESS: charts/simon-ostendorf.de/ci/egress.yaml
+      # A route needs trusted proxies and a named ingress controller, or the render fails.
+      ROUTE_VALUES: charts/simon-ostendorf.de/ci/route.yaml
       GATEWAY_API_SCHEMA_1: 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{"{{"}}.Group{{"}}"}}'
       GATEWAY_API_SCHEMA_2: '/{{"{{"}}.ResourceKind{{"}}"}}_{{"{{"}}.ResourceAPIVersion{{"}}"}}.json'
     cmds:
@@ -132,11 +138,13 @@ tasks:
         -schema-location '{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}'
       - >-
         helm template charts/simon-ostendorf.de
+        --values {{.ROUTE_VALUES}}
         --set {{.CVD_SET}},{{.INGRESS_SET1}},{{.INGRESS_SET2}}
         | kubeconform -strict -summary -schema-location default
         -schema-location '{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}'
       - >-
         helm template charts/simon-ostendorf.de
+        --values {{.ROUTE_VALUES}}
         --set {{.CVD_SET}},{{.HTTPROUTE_SET1}},{{.HTTPROUTE_SET2}}
         | kubeconform -strict -summary -schema-location default
         -schema-location '{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}'

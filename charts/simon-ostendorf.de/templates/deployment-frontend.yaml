@@ -26,6 +26,21 @@ spec:
   {{- if and .Values.ingress.enabled .Values.httpRoute.enabled }}
   {{ fail "ingress.enabled and httpRoute.enabled cannot both be true: pick one external route and turn the other off." }}
   {{- end }}
+  {{/*
+  The two guards below sit here for the same reason. A route needs a trusted
+  proxy list, or every request comes from the proxy's own address. With the
+  NetworkPolicy on it also needs a named ingress controller, or the policy
+  admits the http port from any source.
+  */}}
+  {{- if and (or .Values.ingress.enabled .Values.httpRoute.enabled) (not .Values.config.trustedProxies) }}
+  {{ fail "config.trustedProxies must be set when ingress.enabled or httpRoute.enabled is true: with no trusted proxy every request is attributed to its TCP peer, which behind the Ingress or Gateway is the proxy's own address. Page view counting then sees only the proxy and the access log shows its address. Set it to the address range of the ingress controller or Gateway pods, comma separated; see README.md." }}
+  {{- end }}
+  {{- $np := .Values.networkPolicy }}
+  {{- $ic := $np.ingressController | default dict }}
+  {{- /* A missing enabled key counts as on, like the NetworkPolicy templates and the library. */ -}}
+  {{- if and (or (not (hasKey $np "enabled")) $np.enabled) (or .Values.ingress.enabled .Values.httpRoute.enabled) (not $ic.from) }}
+  {{ fail "networkPolicy.ingressController.from needs at least one peer when networkPolicy.enabled and a route are set: without it the policy admits the http port from any source. Name the controller's or Gateway's namespace and pods, or turn networkPolicy.enabled off." }}
+  {{- end }}
   # The frontend keeps no per process state a second pod could double: every
   # pod serves the same pages. 0 pauses the workload.
   replicas: {{ .Values.frontend.replicaCount }}
