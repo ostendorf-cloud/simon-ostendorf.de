@@ -39,9 +39,11 @@ type contactRoutes struct {
 }
 
 // buildContact wires govue's contact handlers from cfg. A missing challenge
-// key or a missing SMTP host is no error: both routes then answer 503
-// not_configured and the API still starts. sender, when not nil, replaces the
-// SMTP sender, and now replaces the clock, both for a test.
+// key or a missing SMTP host is no error and the API still starts. Without
+// the key both routes answer 503 not_configured. Without the SMTP host the
+// challenge route answers 200 and only the submission answers 503
+// not_configured. sender, when not nil, replaces the SMTP sender, and now
+// replaces the clock, both for a test.
 func buildContact(cfg apiconfig.Config, resolver *clientip.Resolver, logger *slog.Logger, sender mail.Sender, now func() time.Time) (*contactRoutes, error) {
 	var service *pow.Service
 	if len(cfg.ChallengeKey) > 0 {

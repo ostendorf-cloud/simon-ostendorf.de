@@ -3,8 +3,8 @@
 # documentation addresses, the install test starts the pods without ever reaching them.
 # The contact form is configured too: a mail server, the limits and the files of an existing
 # Secret, so the SMTP egress rule, the volume and the _FILE variables render. The Secret is not
-# part of the chart and the install test does not create one: scripts/test-chart-install.sh
-# overrides existingSecret.name.
+# part of the chart: scripts/test-chart-install.sh creates one with the name below, random
+# contents and every key, in the namespace of each release before it installs.
 config:
   cvd:
     url: https://cv.example.org
