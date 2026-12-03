@@ -14,7 +14,8 @@ import { OPERATOR, STORAGE } from './operator'
       Seitenaufrufe zählt unser Server mit unserem eigenen Umami, das wir auf eigener Hardware in
       Deutschland betreiben, ohne Skript in Ihrem Browser (siehe „Besucherstatistik mit Umami“). Den
       Lebenslauf liest unser Server aus einem eigenen Dienst (siehe „Lebenslauf aus eigenem
-      Dienst“).
+      Dienst“). Wenn Sie das Kontaktformular nutzen, sendet unser Server Ihre Nachricht als E-Mail
+      an uns (siehe „Kontaktformular“).
     </p>
 
     <section class="flex flex-col gap-4">
@@ -46,7 +47,8 @@ import { OPERATOR, STORAGE } from './operator'
         <h4 class="font-semibold text-text">Wie erfassen wir Ihre Daten?</h4>
         <p>
           Ihre Daten werden zum einen dadurch erhoben, dass Sie uns diese mitteilen. Hierbei kann es
-          sich z. B. um Daten handeln, die Sie uns per E-Mail senden.
+          sich z. B. um Daten handeln, die Sie uns per E-Mail senden oder in das Kontaktformular
+          eingeben.
         </p>
         <p>
           Andere Daten werden automatisch beim Besuch der Website durch unsere IT-Systeme erfasst.
@@ -59,7 +61,8 @@ import { OPERATOR, STORAGE } from './operator'
         <p>
           Ein Teil der Daten wird erhoben, um eine fehlerfreie Bereitstellung der Website zu
           gewährleisten. Aus den Seitenaufrufen erstellen wir außerdem eine pseudonyme
-          Besucherstatistik (siehe „Besucherstatistik mit Umami“).
+          Besucherstatistik (siehe „Besucherstatistik mit Umami“). Die Angaben im Kontaktformular
+          verwenden wir, um Ihre Anfrage zu beantworten (siehe „Kontaktformular“).
         </p>
 
         <h4 class="font-semibold text-text">Welche Rechte haben Sie bezüglich Ihrer Daten?</h4>
@@ -206,6 +209,8 @@ import { OPERATOR, STORAGE } from './operator'
           dazu verpflichtet. Die Seitenaufrufe zählt unser Server mit unserem eigenen Umami (siehe
           „Besucherstatistik mit Umami“). Den Lebenslauf liest die API aus einem eigenen Dienst,
           ohne dass Daten über Sie weitergegeben werden (siehe „Lebenslauf aus eigenem Dienst“).
+          Ihre Nachricht aus dem Kontaktformular sendet unser Server als E-Mail über einen
+          Mailserver an unser Postfach (siehe „Kontaktformular“).
         </p>
       </div>
 
@@ -380,8 +385,9 @@ import { OPERATOR, STORAGE } from './operator'
         <h3 class="text-lg font-semibold text-text">Server-Log-Dateien</h3>
         <p>
           Bei jedem Aufruf dieser Website schreibt unsere Anwendung (unser Webserver, die
-          Auslieferung der Seiten ebenso wie die API für den Lebenslauf) automatisch eine
-          Protokollzeile, das Zugriffsprotokoll der Anwendung. Darin festgehalten werden:
+          Auslieferung der Seiten ebenso wie die API für den Lebenslauf und das Kontaktformular)
+          automatisch eine Protokollzeile, das Zugriffsprotokoll der Anwendung. Darin festgehalten
+          werden:
         </p>
         <ul class="flex list-disc flex-col gap-2 pl-6">
           <li>Zeitpunkt der Anfrage</li>
@@ -398,8 +404,8 @@ import { OPERATOR, STORAGE } from './operator'
             was angefragt wurde, als internes Muster: bei einem Seitenaufruf, welche Seite in
             welcher Sprache (z. B. „das Impressum auf Deutsch“), bei allen übrigen Anfragen die
             jeweilige Art der Anfrage (z. B. eine Design- oder Bilddatei, die Sitemap, der Abruf des
-            Lebenslaufs). In keinem Fall die vollständige aufgerufene Adresse mit allen enthaltenen
-            Parametern
+            Lebenslaufs, das Absenden des Kontaktformulars). In keinem Fall die vollständige
+            aufgerufene Adresse mit allen enthaltenen Parametern
           </li>
           <li>HTTP-Statuscode und übertragene Datenmenge</li>
           <li>Bearbeitungsdauer der Anfrage</li>
@@ -411,9 +417,11 @@ import { OPERATOR, STORAGE } from './operator'
           Abruf den Fehlercode, den HTTP-Status, die technische Fehlermeldung und die
           Anfrage-Kennung; bei einem Lebenslauf, der aus der Kopie im Arbeitsspeicher statt frisch
           von cvd ausgeliefert wird, die Sprache, die technische Fehlermeldung, das Alter der Kopie
-          und die Anfrage-Kennung; bei einem abgefangenen Absturz der Anwendung die Anfragemethode,
-          die Anfrage-Kennung und die technische Fehlermeldung. Keine dieser Zeilen enthält Ihre
-          IP-Adresse oder die aufgerufene Adresse.
+          und die Anfrage-Kennung; bei einer Nachricht aus dem Kontaktformular, die der Mailserver
+          nicht annimmt, den Fehlercode, den HTTP-Status und die technische Fehlermeldung des
+          Mailversands; bei einem abgefangenen Absturz der Anwendung die Anfragemethode, die
+          Anfrage-Kennung und die technische Fehlermeldung. Keine dieser Zeilen enthält Ihre
+          IP-Adresse, die aufgerufene Adresse oder eine Angabe aus dem Kontaktformular.
         </p>
         <p>
           Zusätzlich erhebt und speichert der vorgeschaltete Ingress (der Reverse-Proxy, über den
@@ -548,6 +556,53 @@ import { OPERATOR, STORAGE } from './operator'
           Die Abrufe des Lebenslaufs bei der API erscheinen im Zugriffsprotokoll der Anwendung
           (siehe „Server-Log-Dateien“) und im Zugriffsprotokoll des Ingress.
         </p>
+      </div>
+
+      <!-- Draft: the owner reviews this section before it goes live. -->
+      <div class="flex flex-col gap-3">
+        <h3 id="contact-form" class="text-lg font-semibold text-text">Kontaktformular</h3>
+        <p>
+          Wenn Sie uns über das Kontaktformular auf der Seite „Kontakt“ schreiben, verarbeiten wir
+          die Angaben, die Sie eingeben: Ihren Namen, Ihre E-Mail-Adresse und Ihre Nachricht.
+          Außerdem prüft unser Server, ob Sie das Häkchen für Ihre Einwilligung gesetzt haben, und
+          übernimmt die Sprache der Seite für die Beschriftung der E-Mail. Unser Server schreibt aus
+          Ihren Angaben eine E-Mail und sendet sie an unser Postfach. Ihre IP-Adresse und Ihr
+          User-Agent stehen nicht in der E-Mail. Unser Server speichert Ihre Nachricht nicht, er
+          sendet sie nur weiter.
+        </p>
+        <p>
+          Wir verwenden diese Angaben nur, um Ihre Anfrage zu beantworten. Rechtsgrundlage ist Ihre
+          Einwilligung nach Art. 6 Abs. 1 lit. a DSGVO, die Sie mit dem Häkchen im Formular erteilen
+          und jederzeit für die Zukunft widerrufen können. Soweit Ihre Anfrage mit einem Vertrag
+          oder mit vorvertraglichen Maßnahmen zusammenhängt, ist es Art. 6 Abs. 1 lit. b DSGVO. Wie
+          lange die E-Mail bei uns bleibt, steht im Abschnitt „Anfrage per E-Mail oder Telefon“.
+        </p>
+        <p>
+          Empfänger ist nur der Websitebetreiber. Die E-Mail gelangt über den Mailserver
+          mail.ostendorf.cloud in unser Postfach, die Verbindung dorthin ist verschlüsselt
+          (STARTTLS). Weitere Empfänger gibt es nicht.
+        </p>
+        <p>
+          Zum Schutz vor Spam löst Ihr Browser eine kleine Rechenaufgabe (Proof of Work). Sobald Sie
+          ein Feld des Formulars anklicken, fragt Ihr Browser bei unserem Server eine Aufgabe an und
+          löst sie in einem Hintergrundprozess (Web Worker) auf Ihrem Gerät. Den Programmcode dafür
+          lädt Ihr Browser von unserer eigenen Domain. Das Ergebnis geht mit Ihrer Nachricht an
+          unseren Server. Es kommt kein Captcha-Dienst und kein Dienst eines Dritten zum Einsatz.
+          Unser Server signiert die Aufgabe mit einem geheimen Schlüssel und legt sie nicht für Sie
+          ab. Im Arbeitsspeicher der Anwendung merkt er sich nur eine Kennung jeder gelösten
+          Aufgabe, damit keine Lösung zweimal gilt. Diese Kennung hat keinen Bezug zu Ihnen.
+        </p>
+        <p>
+          Zum Schutz vor Missbrauch begrenzt unser Server, wie oft Aufgaben angefordert und
+          Nachrichten gesendet werden. Dafür zählt er die Aufrufe je IP-Adresse, bei IPv6-Adressen
+          je Netz /64. Diese Zähler liegen nur im Arbeitsspeicher der Anwendung. Sie werden nicht
+          auf einen Datenträger und nicht in eine Protokolldatei geschrieben und sind nach einem
+          Neustart der Anwendung weg. Außerdem gilt eine Höchstzahl an Nachrichten für die ganze
+          Website je Stunde. Diese Zahl hat keinen Bezug zu einer Person. Die Rechtsgrundlage für
+          den Spamschutz und die Begrenzung ist Art. 6 Abs. 1 lit. f DSGVO. Wir haben ein
+          berechtigtes Interesse, die Website und unser Postfach vor Missbrauch zu schützen.
+        </p>
+        <p>Das Formular setzt kein Cookie und speichert nichts in Ihrem Browser.</p>
       </div>
 
       <div class="flex flex-col gap-3">
