@@ -53,21 +53,33 @@ tests:
           path: spec.replicas
           value: 1
 
-  - it: follows api.replicaCount, with no upper bound
+  - it: rolls out with the Recreate strategy, so two pods never hold the in-memory state at once
+    template: templates/deployment-api.yaml
+    asserts:
+      - equal:
+          path: spec.strategy.type
+          value: Recreate
+      - notExists:
+          path: spec.strategy.rollingUpdate
+
+  - it: fails the render with more than one replica, the contact form keeps its limits in memory
     template: templates/deployment-api.yaml
     set:
       api:
-        replicaCount: 3
+        replicaCount: 2
+    asserts:
+      - failedTemplate:
+          errorPattern: "api.replicaCount is 2, at most 1 is allowed"
+
+  - it: accepts zero replicas, a deliberate scale down
+    template: templates/deployment-api.yaml
+    set:
+      api:
+        replicaCount: 0
     asserts:
       - equal:
           path: spec.replicas
-          value: 3
-
-  - it: rolls out with the default strategy, no Recreate override
-    template: templates/deployment-api.yaml
-    asserts:
-      - isNull:
-          path: spec.strategy
+          value: 0
 
   - it: wires the plain env vars with their documented defaults
     template: templates/deployment-api.yaml

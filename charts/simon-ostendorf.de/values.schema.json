@@ -42,6 +42,18 @@
       "properties": { "from": { "$ref": "#/definitions/peers" } },
       "additionalProperties": false
     },
+    "limitBurst": {
+      "description": "A rate limit burst, a whole number of requests. Empty leaves the application's default in force.",
+      "anyOf": [
+        { "type": "string", "enum": [""] },
+        { "type": "integer", "minimum": 1, "maximum": 100000 }
+      ]
+    },
+    "limitPer": {
+      "type": "string",
+      "description": "The period of a rate limit, a Go duration such as 20s, 10m or 1h. Empty leaves the application's default in force.",
+      "pattern": "^$|^([0-9]+(\\.[0-9]+)?(ns|us|ms|s|m|h))+$"
+    },
     "image": {
       "type": "object",
       "required": ["repository"],
@@ -77,6 +89,28 @@
     "ostendorf-netpol": {
       "type": "object",
       "description": "Helm adds the values of the ostendorf-netpol library chart under its name. The library has none, and this chart sets nothing here."
+    },
+    "existingSecret": {
+      "type": "object",
+      "description": "The secrets of the contact form, read from an existing Secret and mounted as files. The chart never creates a Secret.",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Name of the Secret in the release's namespace. Empty mounts nothing."
+        },
+        "keys": {
+          "type": "object",
+          "description": "The key of the Secret that holds each setting. An empty key name leaves the setting out.",
+          "additionalProperties": false,
+          "properties": {
+            "challengeKey": { "type": "string" },
+            "challengeKeyPrevious": { "type": "string" },
+            "smtpUsername": { "type": "string" },
+            "smtpPassword": { "type": "string" }
+          }
+        }
+      }
     },
     "imagePullSecrets": { "type": "array" },
     "nameOverride": { "type": "string" },
@@ -142,6 +176,10 @@
         "cvd": {
           "$ref": "#/definitions/target",
           "description": "Egress of the API to cvd, rendered only while config.cvd.url is set."
+        },
+        "smtp": {
+          "$ref": "#/definitions/target",
+          "description": "Egress of the API to the mail server, rendered only while config.smtpHost is set."
         },
         "ingressController": {
           "$ref": "#/definitions/source",
@@ -233,6 +271,27 @@
             }
           }
         },
+        "siteUrl": {
+          "type": "string",
+          "pattern": "^https?://[^/?#@\\s]+/?$",
+          "description": "This site's public origin, read by the API only: the challenge audience and the only origin a submission may come from. No path, query, fragment or credentials."
+        },
+        "contactTo": { "type": "string", "minLength": 3, "description": "The recipient of every contact mail." },
+        "contactFrom": { "type": "string", "minLength": 3, "description": "The sender of every contact mail." },
+        "smtpHost": {
+          "type": "string",
+          "pattern": "^$|^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$",
+          "description": "The mail server host name, without a scheme or a port. Empty: no SMTP_HOST, no mail egress rule, the form answers 503."
+        },
+        "smtpPort": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "rateLimitBurst": { "$ref": "#/definitions/limitBurst" },
+        "rateLimitPer": { "$ref": "#/definitions/limitPer" },
+        "challengeRateLimitBurst": { "$ref": "#/definitions/limitBurst" },
+        "challengeRateLimitPer": { "$ref": "#/definitions/limitPer" },
+        "contactRateLimitBurst": { "$ref": "#/definitions/limitBurst" },
+        "contactRateLimitPer": { "$ref": "#/definitions/limitPer" },
+        "mailRateLimitBurst": { "$ref": "#/definitions/limitBurst" },
+        "mailRateLimitPer": { "$ref": "#/definitions/limitPer" },
         "umami": {
           "type": "object",
           "description": "Server side page view counting, read by the frontend only. Off unless both url and websiteId are set.",

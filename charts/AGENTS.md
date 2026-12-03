@@ -16,7 +16,16 @@ rendered object name use `simon-ostendorf-de`: a literal dot is invalid in a `Se
 - Ingress and HTTPRoute are mutually exclusive. The `fail` guard sits in
   `deployment-frontend.yaml`, the one template that always renders.
 - The chart never sets `FRONTEND_DEV_API_PROXY`. `tests/no_dev_proxy_test.yaml` holds that.
-- Neither image holds a secret, so no template references a `Secret`.
+- The frontend holds no secret. The API reads three secret-shaped settings of the contact form
+  (challenge key, SMTP user name and password) from files. `existingSecret.name` names a
+  `Secret` that the chart never creates. Each key under `existingSecret.keys` is mounted as a
+  file below `/run/secrets/contact` and read through a `_FILE` variable. No secret value goes
+  into an env variable, a value or a rendered manifest.
+- The API keeps rate limits, the mail ceiling and solved challenges in memory. So
+  `api.replicaCount` above 1 fails the render in `deployment-api.yaml` and the Deployment uses
+  `Recreate`. `tests/deployment_default_test.yaml` holds both.
+- `tests/deployment_contact_test.yaml` holds the contact settings, the secret files and the
+  SMTP egress rule.
 - `config.cvd.url` (`CVD_URL`, API only) is optional and has no default: cvd may sit on a
   private address. Empty or unset renders no `CVD_URL` and no cvd egress rule, the API starts
   and its CV routes answer 503. `tests/deployment_default_test.yaml` holds the unset case.
@@ -32,9 +41,11 @@ rendered object name use `simon-ostendorf-de`: a literal dot is invalid in a `Se
   `<target>.to` is a raw peer list where empty opens the port only, `extraIngress` and
   `extraEgress` are raw rule lists appended as they are. The values and the schema are copies of
   the library's fragments. `networkPolicy` sets `additionalProperties: false`.
-- The targets are DNS, Umami (frontend) and cvd (API). Umami and cvd render only while their
-  URL is set, with the port of the URL, or `networkPolicy.<target>.port`. A target with an
-  empty `to` opens that port to any destination. Nothing else is allowed.
+- The targets are DNS, Umami (frontend), cvd and the mail server (API). Umami and cvd render
+  only while their URL is set, with the port of the URL, or `networkPolicy.<target>.port`. The
+  mail server renders only while `config.smtpHost` is set, on `networkPolicy.smtp.port` or
+  `config.smtpPort`. A target with an empty `to` opens that port to any destination. Nothing
+  else is allowed.
 - Ingress is the http port from `networkPolicy.ingressController.from`, where empty admits any
   source, and the admin port from `networkPolicy.metrics.from`, where empty renders no rule.
 - A new outbound call of a pod is a new target: a `networkPolicy.<target>` value, its schema

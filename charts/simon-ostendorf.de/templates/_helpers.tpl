@@ -93,6 +93,33 @@ API ServiceAccount name.
 {{- end -}}
 
 {{/*
+The secret files of the API, as a list of dicts "env", "key" and "path": the _FILE variable, the
+key of existingSecret and the file name below the mount. Only a setting whose key name is set,
+and only while existingSecret.name is set. Empty list otherwise. The previous challenge key
+without the current one fails the render: the API refuses it too.
+*/}}
+{{- define "simon-ostendorf-de.api.secretFiles" -}}
+{{- $files := list -}}
+{{- $secret := .Values.existingSecret | default dict -}}
+{{- if $secret.name -}}
+{{- $keys := $secret.keys | default dict -}}
+{{- if and $keys.challengeKeyPrevious (not $keys.challengeKey) -}}
+{{- fail "existingSecret.keys.challengeKeyPrevious needs existingSecret.keys.challengeKey: the previous key only verifies, the current one issues" -}}
+{{- end -}}
+{{- range $s := list
+  (dict "env" "CHALLENGE_KEY_FILE" "key" $keys.challengeKey "path" "challenge-key")
+  (dict "env" "CHALLENGE_KEY_PREVIOUS_FILE" "key" $keys.challengeKeyPrevious "path" "challenge-key-previous")
+  (dict "env" "SMTP_USERNAME_FILE" "key" $keys.smtpUsername "path" "smtp-username")
+  (dict "env" "SMTP_PASSWORD_FILE" "key" $keys.smtpPassword "path" "smtp-password") -}}
+{{- if $s.key -}}
+{{- $files = append $files $s -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- toYaml $files -}}
+{{- end -}}
+
+{{/*
 Frontend fullname: the release's own fullname with "-frontend" appended.
 */}}
 {{- define "simon-ostendorf-de.frontend.fullname" -}}

@@ -1,0 +1,454 @@
+suite: API contact form
+templates:
+  - templates/deployment-api.yaml
+  - templates/deployment-frontend.yaml
+  - templates/networkpolicy-api.yaml
+tests:
+  - it: renders the owner's envelope and the site origin by default
+    template: templates/deployment-api.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SITE_URL
+            value: "https://simon-ostendorf.de"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONTACT_TO
+            value: "simon@ostendorf.dev"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONTACT_FROM
+            value: "simon-ostendorf.de <no-reply@ostendorf.cloud>"
+
+  - it: follows config.siteUrl, config.contactTo and config.contactFrom
+    template: templates/deployment-api.yaml
+    set:
+      config:
+        siteUrl: https://example.test
+        contactTo: to@example.test
+        contactFrom: "Example <from@example.test>"
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SITE_URL
+            value: "https://example.test"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONTACT_TO
+            value: "to@example.test"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONTACT_FROM
+            value: "Example <from@example.test>"
+
+  - it: sets no mail server, no limit and no secret file by default
+    template: templates/deployment-api.yaml
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SMTP_HOST
+          any: true
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SMTP_PORT
+          any: true
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: RATE_LIMIT_BURST
+          any: true
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CHALLENGE_KEY_FILE
+          any: true
+      - notExists:
+          path: spec.template.spec.volumes
+      - notExists:
+          path: spec.template.spec.containers[0].volumeMounts
+
+  - it: wires SMTP_HOST and SMTP_PORT from the values
+    template: templates/deployment-api.yaml
+    set:
+      config:
+        smtpHost: mail.example.test
+        smtpPort: 465
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SMTP_HOST
+            value: "mail.example.test"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SMTP_PORT
+            value: "465"
+
+  - it: defaults SMTP_PORT to 587 with STARTTLS
+    template: templates/deployment-api.yaml
+    set:
+      config:
+        smtpHost: mail.example.test
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SMTP_PORT
+            value: "587"
+
+  - it: wires every limit from the values
+    template: templates/deployment-api.yaml
+    set:
+      config:
+        rateLimitBurst: 60
+        rateLimitPer: 30s
+        challengeRateLimitBurst: 4
+        challengeRateLimitPer: 1m
+        contactRateLimitBurst: 2
+        contactRateLimitPer: 1h
+        mailRateLimitBurst: 20
+        mailRateLimitPer: 24h
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: RATE_LIMIT_BURST
+            value: "60"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: RATE_LIMIT_PER
+            value: "30s"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CHALLENGE_RATE_LIMIT_BURST
+            value: "4"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CHALLENGE_RATE_LIMIT_PER
+            value: "1m"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONTACT_RATE_LIMIT_BURST
+            value: "2"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONTACT_RATE_LIMIT_PER
+            value: "1h"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MAIL_RATE_LIMIT_BURST
+            value: "20"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MAIL_RATE_LIMIT_PER
+            value: "24h"
+
+  - it: sets only the limit that is named, the others keep the application's default
+    template: templates/deployment-api.yaml
+    set:
+      config:
+        contactRateLimitBurst: 2
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONTACT_RATE_LIMIT_BURST
+            value: "2"
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONTACT_RATE_LIMIT_PER
+          any: true
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MAIL_RATE_LIMIT_BURST
+          any: true
+
+  - it: mounts the keys of the existing Secret as files and points the _FILE variables at them
+    template: templates/deployment-api.yaml
+    set:
+      existingSecret:
+        name: contact-secrets
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CHALLENGE_KEY_FILE
+            value: "/run/secrets/contact/challenge-key"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SMTP_USERNAME_FILE
+            value: "/run/secrets/contact/smtp-username"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SMTP_PASSWORD_FILE
+            value: "/run/secrets/contact/smtp-password"
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CHALLENGE_KEY_PREVIOUS_FILE
+          any: true
+      - equal:
+          path: spec.template.spec.containers[0].volumeMounts
+          value:
+            - name: contact-secrets
+              mountPath: /run/secrets/contact
+              readOnly: true
+      - equal:
+          path: spec.template.spec.volumes[0].secret.secretName
+          value: contact-secrets
+      - equal:
+          path: spec.template.spec.volumes[0].secret.defaultMode
+          value: 288
+      - equal:
+          path: spec.template.spec.volumes[0].secret.items
+          value:
+            - key: challenge-key
+              path: challenge-key
+            - key: smtp-username
+              path: smtp-username
+            - key: smtp-password
+              path: smtp-password
+
+  - it: reads each setting from the key the values name, into the same file name
+    template: templates/deployment-api.yaml
+    set:
+      existingSecret:
+        name: contact-secrets
+        keys:
+          challengeKey: signing
+          challengeKeyPrevious: signing-old
+          smtpUsername: user
+          smtpPassword: pass
+    asserts:
+      - equal:
+          path: spec.template.spec.volumes[0].secret.items
+          value:
+            - key: signing
+              path: challenge-key
+            - key: signing-old
+              path: challenge-key-previous
+            - key: user
+              path: smtp-username
+            - key: pass
+              path: smtp-password
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CHALLENGE_KEY_PREVIOUS_FILE
+            value: "/run/secrets/contact/challenge-key-previous"
+
+  - it: leaves the mail credentials out when their key names are empty
+    template: templates/deployment-api.yaml
+    set:
+      existingSecret:
+        name: contact-secrets
+        keys:
+          smtpUsername: ""
+          smtpPassword: ""
+    asserts:
+      - equal:
+          path: spec.template.spec.volumes[0].secret.items
+          value:
+            - key: challenge-key
+              path: challenge-key
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SMTP_USERNAME_FILE
+          any: true
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SMTP_PASSWORD_FILE
+          any: true
+
+  - it: mounts nothing without a Secret name, whatever the key names
+    template: templates/deployment-api.yaml
+    set:
+      existingSecret:
+        keys:
+          challengeKeyPrevious: challenge-key-previous
+    asserts:
+      - notExists:
+          path: spec.template.spec.volumes
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CHALLENGE_KEY_FILE
+          any: true
+
+  - it: fails the render with a previous key and no current key
+    template: templates/deployment-api.yaml
+    set:
+      existingSecret:
+        name: contact-secrets
+        keys:
+          challengeKey: ""
+          challengeKeyPrevious: old
+    asserts:
+      - failedTemplate:
+          errorPattern: "challengeKeyPrevious needs existingSecret.keys.challengeKey"
+
+  - it: never renders a Secret and never puts a secret value into an env variable
+    template: templates/deployment-api.yaml
+    set:
+      existingSecret:
+        name: contact-secrets
+    asserts:
+      - notEqual:
+          path: kind
+          value: Secret
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CHALLENGE_KEY
+          any: true
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SMTP_PASSWORD
+          any: true
+
+  - it: hands the frontend none of the contact settings
+    template: templates/deployment-frontend.yaml
+    set:
+      existingSecret:
+        name: contact-secrets
+      config:
+        smtpHost: mail.example.test
+    asserts:
+      - notExists:
+          path: spec.template.spec.volumes
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SMTP_HOST
+          any: true
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONTACT_TO
+          any: true
+
+  - it: renders no mail egress rule while config.smtpHost is unset, whatever networkPolicy.smtp names
+    template: templates/networkpolicy-api.yaml
+    set:
+      networkPolicy:
+        smtp:
+          to:
+            - ipBlock:
+                cidr: 203.0.113.25/32
+    asserts:
+      - lengthEqual:
+          path: spec.egress
+          count: 1
+
+  - it: opens the mail port only, to any destination, while networkPolicy.smtp.to is empty
+    template: templates/networkpolicy-api.yaml
+    set:
+      config:
+        smtpHost: mail.example.test
+    asserts:
+      - lengthEqual:
+          path: spec.egress
+          count: 2
+      - equal:
+          path: spec.egress[1]
+          value:
+            ports:
+              - protocol: TCP
+                port: 587
+
+  - it: sends the mail rule to the named destination on config.smtpPort
+    template: templates/networkpolicy-api.yaml
+    set:
+      config:
+        smtpHost: mail.example.test
+        smtpPort: 465
+      networkPolicy:
+        smtp:
+          to:
+            - ipBlock:
+                cidr: 203.0.113.25/32
+    asserts:
+      - equal:
+          path: spec.egress[1]
+          value:
+            to:
+              - ipBlock:
+                  cidr: 203.0.113.25/32
+            ports:
+              - protocol: TCP
+                port: 465
+
+  - it: uses networkPolicy.smtp.port over config.smtpPort for the pods of an in-cluster server
+    template: templates/networkpolicy-api.yaml
+    set:
+      config:
+        smtpHost: mail.mail.svc
+        smtpPort: 587
+      networkPolicy:
+        smtp:
+          port: 2525
+    asserts:
+      - equal:
+          path: spec.egress[1].ports[0].port
+          value: 2525
+
+  - it: keeps the cvd rule first and the mail rule after it, both while both are set
+    template: templates/networkpolicy-api.yaml
+    set:
+      config:
+        cvd:
+          url: https://cv.example.org
+        smtpHost: mail.example.test
+    asserts:
+      - lengthEqual:
+          path: spec.egress
+          count: 3
+      - equal:
+          path: spec.egress[1].ports[0].port
+          value: 443
+      - equal:
+          path: spec.egress[2].ports[0].port
+          value: 587
+
+  - it: replaces the mail destination instead of adding to it
+    template: templates/networkpolicy-api.yaml
+    values:
+      - ../ci/egress.yaml
+    set:
+      networkPolicy:
+        smtp:
+          to:
+            - ipBlock:
+                cidr: 198.51.100.25/32
+    asserts:
+      - equal:
+          path: spec.egress[2].to
+          value:
+            - ipBlock:
+                cidr: 198.51.100.25/32
+      - lengthEqual:
+          path: spec.egress
+          count: 3

@@ -1,6 +1,15 @@
 # The API: the data under /api, served from its own image (cmd/api). The pages
 # are the frontend's (templates/deployment-frontend.yaml). Both images share one
 # version tag and are deployed together.
+{{- /*
+The contact form keeps its limiters, the mail ceiling and the set of solved challenges in the
+memory of one process, so a second pod would double every limit and accept a challenge twice.
+The guard is here, not in the schema, so a helm-unittest case can hold it on its own.
+*/}}
+{{- if gt (int .Values.api.replicaCount) 1 }}
+{{- fail (printf "api.replicaCount is %d, at most 1 is allowed: the contact form keeps its rate limits and solved challenges in the memory of one pod" (int .Values.api.replicaCount)) }}
+{{- end }}
+{{- $secretFiles := include "simon-ostendorf-de.api.secretFiles" . | fromYamlArray }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -9,6 +18,10 @@ metadata:
     {{- include "simon-ostendorf-de.api.labels" . | nindent 4 }}
 spec:
   replicas: {{ .Values.api.replicaCount }}
+  # Recreate, never RollingUpdate: the old pod stops before the new one starts, so two pods
+  # never hold the in-memory state at once.
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       {{- include "simon-ostendorf-de.api.selectorLabels" . | nindent 6 }}
@@ -71,6 +84,42 @@ spec:
             - name: TRUSTED_PROXIES
               value: {{ . | quote }}
             {{- end }}
+            # The contact form. SITE_URL, CONTACT_TO and CONTACT_FROM have a
+            # default in the values. Without SMTP_HOST, or without the
+            # challenge key, the routes answer 503 not_configured and the API
+            # stays ready.
+            - name: SITE_URL
+              value: {{ .Values.config.siteUrl | quote }}
+            - name: CONTACT_TO
+              value: {{ .Values.config.contactTo | quote }}
+            - name: CONTACT_FROM
+              value: {{ .Values.config.contactFrom | quote }}
+            {{- with .Values.config.smtpHost }}
+            - name: SMTP_HOST
+              value: {{ . | quote }}
+            - name: SMTP_PORT
+              value: {{ $.Values.config.smtpPort | quote }}
+            {{- end }}
+            {{- /* An empty limit leaves the application's own default in force. */}}
+            {{- range $name, $value := dict
+              "RATE_LIMIT_BURST" .Values.config.rateLimitBurst
+              "RATE_LIMIT_PER" .Values.config.rateLimitPer
+              "CHALLENGE_RATE_LIMIT_BURST" .Values.config.challengeRateLimitBurst
+              "CHALLENGE_RATE_LIMIT_PER" .Values.config.challengeRateLimitPer
+              "CONTACT_RATE_LIMIT_BURST" .Values.config.contactRateLimitBurst
+              "CONTACT_RATE_LIMIT_PER" .Values.config.contactRateLimitPer
+              "MAIL_RATE_LIMIT_BURST" .Values.config.mailRateLimitBurst
+              "MAIL_RATE_LIMIT_PER" .Values.config.mailRateLimitPer }}
+            {{- if ne (toString $value) "" }}
+            - name: {{ $name }}
+              value: {{ $value | toString | quote }}
+            {{- end }}
+            {{- end }}
+            # The secrets are files below /run/secrets/contact, from existingSecret.
+            {{- range $secretFiles }}
+            - name: {{ .env }}
+              value: {{ printf "/run/secrets/contact/%s" .path | quote }}
+            {{- end }}
           {{- if .Values.api.startupProbe.enabled }}
           startupProbe:
             httpGet:
@@ -96,6 +145,25 @@ spec:
             failureThreshold: {{ .Values.api.readinessProbe.failureThreshold }}
           resources:
             {{- toYaml .Values.api.resources | nindent 12 }}
+          {{- if $secretFiles }}
+          volumeMounts:
+            - name: contact-secrets
+              mountPath: /run/secrets/contact
+              readOnly: true
+          {{- end }}
+      {{- if $secretFiles }}
+      volumes:
+        - name: contact-secrets
+          secret:
+            secretName: {{ .Values.existingSecret.name | quote }}
+            # Readable by the group the pod runs under (fsGroup), nobody else.
+            defaultMode: 0440
+            items:
+              {{- range $secretFiles }}
+              - key: {{ .key | quote }}
+                path: {{ .path | quote }}
+              {{- end }}
+      {{- end }}
       {{- with .Values.api.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}
