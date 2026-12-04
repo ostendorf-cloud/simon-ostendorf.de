@@ -4,7 +4,7 @@
 The frontend reaches DNS, which the library renders first, and Umami while config.umami.url is
 set: page views are counted on the server, so every counted page is reported to Umami. Without the
 URL it reaches nothing else. The http port is admitted from networkPolicy.ingressController.from,
-the admin port only from networkPolicy.metrics.from. Traffic from the node a pod runs on is always
+the admin port only from networkPolicy.scraper.from. Traffic from the node a pod runs on is always
 allowed, so a kubelet probe needs no rule.
 */}}
 {{- $egress := list }}

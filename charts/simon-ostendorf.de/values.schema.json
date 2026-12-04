@@ -38,7 +38,7 @@
     },
     "source": {
       "type": "object",
-      "description": "Who may reach a port of the workloads. An empty from admits any source for the http port and renders no rule for the admin port.",
+      "description": "Who may reach a port of the workloads. An empty from admits any source for the http port and fails the render for the admin port.",
       "properties": { "from": { "$ref": "#/definitions/peers" } },
       "additionalProperties": false
     },
@@ -185,9 +185,9 @@
           "$ref": "#/definitions/source",
           "description": "Who may reach the http port of both workloads. Empty admits any source, and fails the render while ingress or httpRoute is enabled and the policy is on."
         },
-        "metrics": {
+        "scraper": {
           "$ref": "#/definitions/source",
-          "description": "Who may reach the admin port of both workloads. Empty renders no rule."
+          "description": "Who may reach the admin port of both workloads, the metrics scraper. The rule is always rendered while the policy is on. An empty list fails the render."
         },
         "extraIngress": {
           "type": "array",
@@ -198,6 +198,31 @@
           "type": "array",
           "description": "Further egress rules in NetworkPolicy egress rule syntax, appended as they are.",
           "items": { "type": "object" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "metrics": {
+      "type": "object",
+      "description": "Scraping of the admin ports.",
+      "properties": {
+        "serviceMonitor": {
+          "type": "object",
+          "description": "A ServiceMonitor for the API and one for the frontend, on the port admin and the path /metrics. Off by default.",
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "interval": {
+              "type": "string",
+              "description": "The scrape interval as a Prometheus duration, for example 30s. Empty leaves the field out.",
+              "pattern": "^(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?$"
+            },
+            "labels": {
+              "type": "object",
+              "description": "Extra labels of both ServiceMonitors.",
+              "additionalProperties": { "type": "string" }
+            }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false

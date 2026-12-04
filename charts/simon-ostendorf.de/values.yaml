@@ -199,7 +199,7 @@ api:
 # Egress of the frontend: DNS, and Umami while config.umami.url is set.
 # Egress of the API: DNS, cvd while config.cvd.url is set, and the mail server while
 # config.smtpHost is set.
-# Nothing else is allowed. Ingress of both: the http port and, when set, the admin port.
+# Nothing else is allowed. Ingress of both: the http port and the admin port.
 networkPolicy:
   enabled: true
 
@@ -249,16 +249,39 @@ networkPolicy:
   ingressController:
     from: []
 
-  # Who may reach the admin port (health, readiness, metrics), for example a Prometheus. Unlike the
-  # lists above an empty list renders no rule: the admin port then stays closed, only the node's own
-  # kubelet probes reach it.
-  metrics:
-    from: []
+  # Who may reach the admin port (health, readiness, metrics) of both workloads, the scraper of
+  # the metrics. The rule is always rendered while the policy is on. The default is every pod of
+  # the namespace monitoring, as in the library's networkpolicy.values.yaml. That namespace is an
+  # unverified default: check it against the collector of the cluster and override "from" where
+  # it differs. Helm replaces the list as a whole. Must not be empty, an empty list fails the
+  # render: a rule with no peer would admit the admin port from every source. Only the node's own
+  # kubelet probes reach the port without this rule.
+  scraper:
+    from:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: monitoring
 
   # Further rules in NetworkPolicy rule syntax, appended as they are to the policy of both workloads.
   # Any extraIngress makes Ingress a policy type, which the chart's own ingress rules do already.
   extraIngress: []
   extraEgress: []
+
+# Scraping of the admin ports, copied from the library's metrics.values.yaml. A ServiceMonitor
+# for the Prometheus Operator, one for the API and one for the frontend, each on the Service
+# port admin and the path /metrics. Off by default: the CRD must exist before it is switched on.
+# The NetworkPolicy admits the scraper through networkPolicy.scraper.from.
+metrics:
+  serviceMonitor:
+    enabled: false
+
+    # How often Prometheus scrapes, a Prometheus duration such as 30s. Empty leaves the field out,
+    # so the scrape interval of the Prometheus applies.
+    interval: ""
+
+    # Extra labels on both ServiceMonitors, for example the label the Prometheus selects monitors
+    # by. They come on top of the labels of each workload and win on a key both set.
+    labels: {}
 
 # Ingress and httpRoute below are two ways to reach this chart's own Services
 # externally, chosen by their own enabled flag. Mutually exclusive (see

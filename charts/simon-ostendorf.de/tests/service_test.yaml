@@ -1,0 +1,41 @@
+suite: Services
+# The ServiceMonitor scrapes the Service port named admin, so both Services must name it.
+templates:
+  - templates/service-api.yaml
+  - templates/service-frontend.yaml
+tests:
+  - it: names the admin port admin on both Services
+    asserts:
+      - contains:
+          path: spec.ports
+          content:
+            port: 8081
+            targetPort: admin
+            protocol: TCP
+            name: admin
+
+  - it: follows the admin port of each part
+    set:
+      api:
+        service:
+          adminPort: 9001
+      frontend:
+        service:
+          adminPort: 9002
+    asserts:
+      - contains:
+          path: spec.ports
+          content:
+            port: 9001
+            targetPort: admin
+            protocol: TCP
+            name: admin
+        template: templates/service-api.yaml
+      - contains:
+          path: spec.ports
+          content:
+            port: 9002
+            targetPort: admin
+            protocol: TCP
+            name: admin
+        template: templates/service-frontend.yaml

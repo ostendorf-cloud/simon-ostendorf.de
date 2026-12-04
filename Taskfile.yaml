@@ -92,6 +92,7 @@ tasks:
         --set {{.CVD_SET}},{{.HTTPROUTE_SET1}},{{.HTTPROUTE_SET2}}
       - helm lint charts/simon-ostendorf.de --set {{.NETWORKPOLICY_OFF}}
       - helm lint charts/simon-ostendorf.de --values {{.NETWORKPOLICY_EGRESS}}
+      - helm lint charts/simon-ostendorf.de --set metrics.serviceMonitor.enabled=true
 
   # The chart depends on the ostendorf-netpol library chart from ghcr. Every target that reads the
   # chart builds the dependency first. Chart.yaml pins the exact version and no Chart.lock is
@@ -156,6 +157,12 @@ tasks:
       - >-
         helm template charts/simon-ostendorf.de
         --values {{.NETWORKPOLICY_EGRESS}}
+        | kubeconform -strict -summary -schema-location default
+        -schema-location '{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}'
+      # The ServiceMonitor is a Prometheus Operator CRD, found in the same catalog.
+      - >-
+        helm template charts/simon-ostendorf.de
+        --set metrics.serviceMonitor.enabled=true
         | kubeconform -strict -summary -schema-location default
         -schema-location '{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}'
 

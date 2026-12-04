@@ -200,14 +200,12 @@ port comes from, unless "port" is set. Used by both workloads.
 The ingress rules of one workload, as a list. Called with a dict "context", the
 root context, "port", the http port, and "adminPort". The http port is always
 admitted, from the sources of networkPolicy.ingressController.from, any source
-while it is empty. The admin port only has a rule while networkPolicy.metrics.from
-is not empty.
+while it is empty. The admin port is always admitted, from the scraper in
+networkPolicy.scraper.from. The library's scraperRule fails the render while that list is empty.
 */}}
 {{- define "simon-ostendorf-de.networkPolicy.ingress" -}}
 {{- $np := .context.Values.networkPolicy -}}
 {{- $rules := list (include "ostendorf-netpol.ingressRule" (dict "from" (($np.ingressController | default dict).from) "port" .port) | fromYaml) -}}
-{{- with ($np.metrics | default dict).from -}}
-{{- $rules = append $rules (include "ostendorf-netpol.ingressRule" (dict "from" . "port" $.adminPort) | fromYaml) -}}
-{{- end -}}
+{{- $rules = append $rules (include "ostendorf-netpol.scraperRule" (dict "from" (($np.scraper | default dict).from) "port" .adminPort) | fromYaml) -}}
 {{- toYaml $rules -}}
 {{- end -}}

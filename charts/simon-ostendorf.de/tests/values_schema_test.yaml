@@ -44,6 +44,45 @@ tests:
       - failedTemplate:
           errorPattern: "additional properties 'egress' not allowed"
 
+  - it: rejects networkPolicy.metrics, which became networkPolicy.scraper
+    set:
+      networkPolicy:
+        metrics:
+          from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: monitoring
+    asserts:
+      - failedTemplate:
+          errorPattern: "additional properties 'metrics' not allowed"
+
+  - it: rejects an unknown key under networkPolicy.scraper
+    set:
+      networkPolicy:
+        scraper:
+          to: []
+    asserts:
+      - failedTemplate:
+          errorPattern: "additional properties 'to' not allowed"
+
+  - it: rejects an unknown key under metrics.serviceMonitor
+    set:
+      metrics:
+        serviceMonitor:
+          namespace: monitoring
+    asserts:
+      - failedTemplate:
+          errorPattern: "additional properties 'namespace' not allowed"
+
+  - it: rejects a scrape interval that is no Prometheus duration
+    set:
+      metrics:
+        serviceMonitor:
+          interval: tomorrow
+    asserts:
+      - failedTemplate:
+          errorPattern: "metrics.serviceMonitor.interval"
+
   - it: rejects an empty peer, which would match every destination
     set:
       networkPolicy:

@@ -47,7 +47,16 @@ rendered object name use `simon-ostendorf-de`: a literal dot is invalid in a `Se
   `config.smtpPort`. A target with an empty `to` opens that port to any destination. Nothing
   else is allowed.
 - Ingress is the http port from `networkPolicy.ingressController.from`, where empty admits any
-  source, and the admin port from `networkPolicy.metrics.from`, where empty renders no rule.
+  source, and the admin port from `networkPolicy.scraper.from` through the library's
+  `scraperRule`. The admin rule is always on while the policy is on. The default peer is the
+  namespace `monitoring`, an empty list fails the render. The old key `networkPolicy.metrics`
+  is rejected by the schema.
+- `templates/servicemonitor.yaml` is the reference ServiceMonitor of the library's metrics
+  contract, with the helpers of this chart. It renders two objects, the API's and the
+  frontend's, because their selector labels differ. Nothing renders while
+  `metrics.serviceMonitor.enabled` is false, the default. The endpoint is the Service port
+  `admin`, path `/metrics`. `tests/servicemonitor_test.yaml` and `tests/service_test.yaml`
+  hold it. The CRD is never part of the chart.
 - A route with the policy on needs `networkPolicy.ingressController.from`, or the render fails.
   The guard sits in `deployment-frontend.yaml` and counts a missing `enabled` key as on. It
   applies only while `networkPolicy.enabled` is true. With the policy off it does not apply,
@@ -69,7 +78,7 @@ rendered object name use `simon-ostendorf-de`: a literal dot is invalid in a `Se
 ## Checks
 
 - `task lint:helm` lints each documented combination, with and without `config.cvd.url`, with
-  the policy off and with `ci/egress.yaml`.
+  the policy off, with `ci/egress.yaml` and with the ServiceMonitor on.
 - `task test:chart-install` installs the chart in a kind cluster with `helm install --wait` and
   checks both pods run under their policy. CI runs it as the `chart-install` job.
 - `task test:helm` runs helm-unittest. `helm lint` cannot see a render-time `fail`, so every
