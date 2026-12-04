@@ -360,7 +360,7 @@ config:
   # TRUSTED_PROXIES: comma separated addresses or CIDRs of the reverse proxies
   # (the ingress controller or the Gateway) whose X-Forwarded-For header is
   # believed. Both parts read it. Required while ingress or httpRoute is
-  # enabled, and a whitespace only value counts as empty: with it empty every
+  # enabled, and a value of only commas and whitespace counts as empty: with it empty every
   # request comes from the proxy's private address, no visitor is counted, the
   # access log shows the proxy and the API's per client rate limits of the
   # contact routes give all visitors one shared bucket. No default: the range

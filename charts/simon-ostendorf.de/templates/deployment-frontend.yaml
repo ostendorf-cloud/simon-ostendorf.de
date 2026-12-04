@@ -30,11 +30,13 @@ spec:
   The two guards below sit here for the same reason. A route needs a trusted
   proxy list, or every request comes from the proxy's own address. With the
   NetworkPolicy on it also needs a named ingress controller, or the policy
-  admits the http port from any source. A trusted proxy list of only whitespace
-  counts as empty, since the application trims every entry.
+  admits the http port from any source. A trusted proxy list with no entry, only
+  commas and whitespace, counts as empty, since the application trims every entry
+  and drops an empty one. The helper is the one test of that, shared with the
+  TRUSTED_PROXIES variable.
   */}}
-  {{- if and (or .Values.ingress.enabled .Values.httpRoute.enabled) (not (.Values.config.trustedProxies | default "" | trim)) }}
-  {{ fail "config.trustedProxies must be set when ingress.enabled or httpRoute.enabled is true: with no trusted proxy every request is attributed to its TCP peer, which behind the Ingress or Gateway is the proxy's own address. Page view counting then sees only the proxy and the access log shows its address. Set it to the address range of the ingress controller or Gateway pods, comma separated; see README.md." }}
+  {{- if and (or .Values.ingress.enabled .Values.httpRoute.enabled) (not (include "simon-ostendorf-de.trustedProxies" .)) }}
+  {{ fail "config.trustedProxies must be set when ingress.enabled or httpRoute.enabled is true: with no trusted proxy every request is attributed to its TCP peer, which behind the Ingress or Gateway is the proxy's own address. Page view counting then sees only the proxy, the access log shows its address and every visitor shares one bucket in each contact limiter. Set it to the address range of the ingress controller or Gateway pods, comma separated; see README.md." }}
   {{- end }}
   {{- $np := .Values.networkPolicy }}
   {{- $ic := $np.ingressController | default dict }}
@@ -93,7 +95,7 @@ spec:
               value: {{ .Values.config.adminAddr | quote }}
             - name: LOG_LEVEL
               value: {{ .Values.config.logLevel | quote }}
-            {{- with (.Values.config.trustedProxies | default "" | trim) }}
+            {{- with (include "simon-ostendorf-de.trustedProxies" .) }}
             - name: TRUSTED_PROXIES
               value: {{ . | quote }}
             {{- end }}

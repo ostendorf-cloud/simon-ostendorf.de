@@ -80,7 +80,7 @@ spec:
             - name: CVD_URL
               value: {{ . | quote }}
             {{- end }}
-            {{- with (.Values.config.trustedProxies | default "" | trim) }}
+            {{- with (include "simon-ostendorf-de.trustedProxies" .) }}
             - name: TRUSTED_PROXIES
               value: {{ . | quote }}
             {{- end }}

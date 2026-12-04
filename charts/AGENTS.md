@@ -53,13 +53,15 @@ rendered object name use `simon-ostendorf-de`: a literal dot is invalid in a `Se
   applies only while `networkPolicy.enabled` is true. With the policy off it does not apply,
   and the trusted proxy list is required either way.
 - `config.trustedProxies` is required while a route is on, and lists the controller or
-  Gateway pods, not the whole pod range. A value of only whitespace counts as empty: the
-  templates test it through `| default "" | trim`. `values.schema.json` refuses a prefix length 0
+  Gateway pods, not the whole pod range. A value of only commas and whitespace counts as
+  empty. The helper `simon-ostendorf-de.trustedProxies` is the one test of that, shared by the
+  route guard and the `TRUSTED_PROXIES` variable of both workloads, so a value the guard
+  refuses never renders. `values.schema.json` refuses a prefix length 0
   (`not.pattern` `/0+([^0-9]|$)`). Any non digit ends the prefix, since govue trims whitespace
-  of every kind around an entry. The cases are in `tests/trusted_proxies_schema_test.yaml`
-  and `tests/route_guards_test.yaml`, with `10.42.1.10/32` as the single pod example. No
-  case accepts a prefix length 0. `ci/route.yaml` holds the values a route needs for the lint
-  and kubeconform combinations.
+  of every kind around an entry. The cases are in `tests/trusted_proxies_schema_test.yaml`,
+  `tests/route_guards_test.yaml` and `tests/deployment_umami_test.yaml`, with `10.42.1.10/32`
+  as the single pod example. No case accepts a prefix length 0. `ci/route.yaml` holds the
+  values a route needs for the lint and kubeconform combinations.
 - A new outbound call of a pod is a new target: a `networkPolicy.<target>` value, its schema
   entry with `$ref` to `#/definitions/target`, a rule in the template and a test case.
 - A values override of a default list is asserted to replace it, not to merge into it.

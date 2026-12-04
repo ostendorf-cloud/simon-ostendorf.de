@@ -145,10 +145,10 @@ any client could choose the address that page view counting reports, the access 
 the per client limits of the contact routes use. Where the controller pods get new addresses on
 a restart, use the narrowest range that covers them.
 
-Left empty, every request comes from the proxy's own address. A value of only whitespace counts
-as empty. Page view counting then sees only the proxy, the access log shows its address, and
-every visitor shares the proxy's one bucket in each contact limiter, so one visitor can use up
-the contact form for all. The chart refuses to render a route without it.
+Left empty, every request comes from the proxy's own address. A value with no entry, only
+commas and whitespace, counts as empty. Page view counting then sees only the proxy, the access
+log shows its address, and every visitor shares the proxy's one bucket in each contact limiter,
+so one visitor can use up the contact form for all. The chart refuses to render a route without it.
 
 While a route is on and `networkPolicy.enabled` is true, `networkPolicy.ingressController.from`
 must name the controller or Gateway, so the http port admits that source only. The chart
@@ -330,7 +330,7 @@ shape. The ones most deployments touch:
 | `config.addr` | Address both parts' public HTTP servers listen on | `:8080` |
 | `config.adminAddr` | Address of both parts' admin listeners (`ADMIN_ADDR`); must match each `adminPort` | `:8081` |
 | `config.logLevel` | `debug`, `info`, `warn` or `error` | `info` |
-| `config.trustedProxies` | `TRUSTED_PROXIES`, read by both parts: addresses or CIDRs of the controller or Gateway pods, not the whole pod range. Required with a route, and a whitespace only value counts as empty. Without it page view counting sees no visitor, the access log shows the proxy and every visitor shares the proxy's one bucket in each contact limiter. A range with the prefix length 0 is refused | `""` |
+| `config.trustedProxies` | `TRUSTED_PROXIES`, read by both parts: addresses or CIDRs of the controller or Gateway pods, not the whole pod range. Required with a route, and a value of only commas and whitespace counts as empty. Without it page view counting sees no visitor, the access log shows the proxy and every visitor shares the proxy's one bucket in each contact limiter. A range with the prefix length 0 is refused | `""` |
 | `config.cvd.url` | Base URL of cvd (`CVD_URL`), read by the API only, for example `https://cv.example.org`. Optional: empty renders no `CVD_URL` and no cvd egress rule, and the CV routes answer 503. Not a secret. No credentials, query or fragment | `""` |
 | `config.umami.url` | Base URL of the Umami instance (`UMAMI_URL`), read by the frontend only. Not a secret. Counting is on only when this and `config.umami.websiteId` are both set | `""` |
 | `config.umami.websiteId` | The website's UUID in Umami (`UMAMI_WEBSITE_ID`), read by the frontend only. Not a secret | `""` |

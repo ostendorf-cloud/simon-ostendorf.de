@@ -83,6 +83,78 @@ tests:
       - failedTemplate:
           errorPattern: config.trustedProxies must be set when ingress.enabled or httpRoute.enabled is true
 
+  # A value with no entry between its commas counts as empty too: govue reads it as no proxy.
+  - it: fails when the Ingress is enabled and config.trustedProxies is a single comma
+    template: templates/deployment-frontend.yaml
+    set:
+      config:
+        trustedProxies: ","
+      ingress:
+        enabled: true
+      networkPolicy:
+        ingressController:
+          from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: ingress-nginx
+    asserts:
+      - failedTemplate:
+          errorPattern: config.trustedProxies must be set when ingress.enabled or httpRoute.enabled is true
+
+  - it: fails when the Ingress is enabled and config.trustedProxies is a comma between spaces
+    template: templates/deployment-frontend.yaml
+    set:
+      config:
+        trustedProxies: " , "
+      ingress:
+        enabled: true
+      networkPolicy:
+        ingressController:
+          from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: ingress-nginx
+    asserts:
+      - failedTemplate:
+          errorPattern: config.trustedProxies must be set when ingress.enabled or httpRoute.enabled is true
+
+  - it: fails when the HTTPRoute is enabled and config.trustedProxies is two commas
+    template: templates/deployment-frontend.yaml
+    set:
+      config:
+        trustedProxies: ",,"
+      httpRoute:
+        enabled: true
+        hostnames:
+          - simon-ostendorf.de
+        parentRefs:
+          name: shared-gateway
+          namespace: gateway-system
+      networkPolicy:
+        ingressController:
+          from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: gateway-system
+    asserts:
+      - failedTemplate:
+          errorPattern: config.trustedProxies must be set when ingress.enabled or httpRoute.enabled is true
+
+  - it: fails with the effect named when config.trustedProxies is empty behind a route
+    template: templates/deployment-frontend.yaml
+    set:
+      ingress:
+        enabled: true
+      networkPolicy:
+        ingressController:
+          from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: ingress-nginx
+    asserts:
+      - failedTemplate:
+          errorPattern: every visitor shares one bucket in each contact limiter
+
   - it: fails when the HTTPRoute is enabled and config.trustedProxies is a tab and a newline
     template: templates/deployment-frontend.yaml
     set:
