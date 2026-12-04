@@ -49,10 +49,12 @@ rendered object name use `simon-ostendorf-de`: a literal dot is invalid in a `Se
 - Ingress is the http port from `networkPolicy.ingressController.from`, where empty admits any
   source, and the admin port from `networkPolicy.metrics.from`, where empty renders no rule.
 - A route with the policy on needs `networkPolicy.ingressController.from`, or the render fails.
-  The guard sits in `deployment-frontend.yaml` and counts a missing `enabled` key as on. With
-  the policy off the guard does not apply.
+  The guard sits in `deployment-frontend.yaml` and counts a missing `enabled` key as on. It
+  applies only while `networkPolicy.enabled` is true. With the policy off it does not apply,
+  and the trusted proxy list is required either way.
 - `config.trustedProxies` is required while a route is on, and lists the controller or
-  Gateway pods, not the whole pod range. `values.schema.json` refuses a prefix length 0
+  Gateway pods, not the whole pod range. A value of only whitespace counts as empty: the
+  templates test it through `| default "" | trim`. `values.schema.json` refuses a prefix length 0
   (`not.pattern` `/0+([^0-9]|$)`). Any non digit ends the prefix, since govue trims whitespace
   of every kind around an entry. The cases are in `tests/trusted_proxies_schema_test.yaml`
   and `tests/route_guards_test.yaml`, with `10.42.1.10/32` as the single pod example. No

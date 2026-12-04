@@ -30,9 +30,10 @@ spec:
   The two guards below sit here for the same reason. A route needs a trusted
   proxy list, or every request comes from the proxy's own address. With the
   NetworkPolicy on it also needs a named ingress controller, or the policy
-  admits the http port from any source.
+  admits the http port from any source. A trusted proxy list of only whitespace
+  counts as empty, since the application trims every entry.
   */}}
-  {{- if and (or .Values.ingress.enabled .Values.httpRoute.enabled) (not .Values.config.trustedProxies) }}
+  {{- if and (or .Values.ingress.enabled .Values.httpRoute.enabled) (not (.Values.config.trustedProxies | default "" | trim)) }}
   {{ fail "config.trustedProxies must be set when ingress.enabled or httpRoute.enabled is true: with no trusted proxy every request is attributed to its TCP peer, which behind the Ingress or Gateway is the proxy's own address. Page view counting then sees only the proxy and the access log shows its address. Set it to the address range of the ingress controller or Gateway pods, comma separated; see README.md." }}
   {{- end }}
   {{- $np := .Values.networkPolicy }}
@@ -92,7 +93,7 @@ spec:
               value: {{ .Values.config.adminAddr | quote }}
             - name: LOG_LEVEL
               value: {{ .Values.config.logLevel | quote }}
-            {{- with .Values.config.trustedProxies }}
+            {{- with (.Values.config.trustedProxies | default "" | trim) }}
             - name: TRUSTED_PROXIES
               value: {{ . | quote }}
             {{- end }}

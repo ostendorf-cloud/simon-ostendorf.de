@@ -90,6 +90,30 @@ tests:
             name: TRUSTED_PROXIES
             value: 10.0.0.0/8
 
+  - it: renders no TRUSTED_PROXIES on the frontend for a value of only whitespace
+    template: templates/deployment-frontend.yaml
+    set:
+      config:
+        trustedProxies: "  "
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TRUSTED_PROXIES
+          any: true
+
+  - it: renders no TRUSTED_PROXIES on the API for a value of only whitespace
+    template: templates/deployment-api.yaml
+    set:
+      config:
+        trustedProxies: "  "
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TRUSTED_PROXIES
+          any: true
+
   - it: wires TRUSTED_PROXIES on the API when set, since its access log resolves the client too
     template: templates/deployment-api.yaml
     set:

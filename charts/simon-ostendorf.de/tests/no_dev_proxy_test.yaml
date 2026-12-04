@@ -69,8 +69,6 @@ tests:
             - namespaceSelector:
                 matchLabels:
                   kubernetes.io/metadata.name: gateway-system
-      api:
-        replicaCount: 2
       frontend:
         replicaCount: 3
       config:
