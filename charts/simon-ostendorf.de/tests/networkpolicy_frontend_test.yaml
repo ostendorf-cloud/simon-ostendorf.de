@@ -192,7 +192,7 @@ tests:
     asserts:
       - lengthEqual:
           path: spec.ingress
-          count: 1
+          count: 2
       - equal:
           path: spec.ingress[0]
           value:
@@ -232,12 +232,6 @@ tests:
         service:
           port: 9090
           adminPort: 9091
-      networkPolicy:
-        metrics:
-          from:
-            - namespaceSelector:
-                matchLabels:
-                  kubernetes.io/metadata.name: monitoring
     asserts:
       - equal:
           path: spec.ingress[0].ports[0].port
@@ -246,20 +240,7 @@ tests:
           path: spec.ingress[1].ports[0].port
           value: 9091
 
-  - it: renders no admin port rule while networkPolicy.metrics.from is empty
-    asserts:
-      - lengthEqual:
-          path: spec.ingress
-          count: 1
-
-  - it: admits the admin port from the scraper only
-    set:
-      networkPolicy:
-        metrics:
-          from:
-            - namespaceSelector:
-                matchLabels:
-                  kubernetes.io/metadata.name: monitoring
+  - it: admits the admin port from the monitoring namespace by default
     asserts:
       - lengthEqual:
           path: spec.ingress
@@ -274,6 +255,50 @@ tests:
             ports:
               - protocol: TCP
                 port: 8081
+
+  - it: replaces the default scraper peers instead of adding to them
+    set:
+      networkPolicy:
+        scraper:
+          from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: observability
+              podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: alloy
+    asserts:
+      - lengthEqual:
+          path: spec.ingress
+          count: 2
+      - equal:
+          path: spec.ingress[1].from
+          value:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: observability
+              podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: alloy
+
+  - it: fails the render on an empty scraper peer list
+    set:
+      networkPolicy:
+        scraper:
+          from: []
+    asserts:
+      - failedTemplate:
+          errorPattern: "networkPolicy.scraper.from must name the scraper"
+
+  - it: renders nothing, and so no scraper guard, once the policy is switched off
+    set:
+      networkPolicy:
+        enabled: false
+        scraper:
+          from: []
+    asserts:
+      - hasDocuments:
+          count: 0
 
   - it: appends extraEgress as it is, after the chart's own rules
     set:
@@ -316,9 +341,9 @@ tests:
     asserts:
       - lengthEqual:
           path: spec.ingress
-          count: 2
+          count: 3
       - equal:
-          path: spec.ingress[1]
+          path: spec.ingress[2]
           value:
             from:
               - podSelector:

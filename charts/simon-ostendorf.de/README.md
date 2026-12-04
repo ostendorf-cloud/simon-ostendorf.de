@@ -21,6 +21,8 @@ and the contact form.
 - Only if `httpRoute.enabled` is set: the Gateway API CRDs and a running `Gateway` with a
   listener that allows this release's namespace. See "External routing" below. This chart
   ships neither.
+- Only if `metrics.serviceMonitor.enabled` is set: the `ServiceMonitor` CRD of the Prometheus
+  Operator. This chart does not ship it.
 - A CNI that enforces `NetworkPolicy`, because the policy is on by default. On any other
   cluster the objects render and do nothing, with no error or warning.
 - For a checkout: `helm dependency build charts/simon-ostendorf.de`, which pulls the
@@ -166,8 +168,26 @@ to both parts. Lower it only together with the application's own timeouts.
 part (`<part>.service.adminPort`, matching `config.adminAddr`, default `8081`), never on the
 public port. The probes in `templates/deployment-frontend.yaml` and
 `templates/deployment-api.yaml` point at the `admin` container port. `templates/ingress.yaml`
-and `templates/httproute.yaml` only ever route to the two public ports. A `ServiceMonitor` or
-`PodMonitor` (not part of this chart) can scrape either admin port directly, in-cluster.
+and `templates/httproute.yaml` only ever route to the two public ports. Both Services name the
+admin port `admin`.
+
+With `metrics.serviceMonitor.enabled` set, the chart renders two `ServiceMonitor` objects, one
+for the API and one for the frontend. Each selects the `Service` of its part by the selector
+labels and scrapes the port `admin`, path `/metrics`. One object cannot select both, because
+the two parts have different selector labels. The switch is off by default, because the
+`ServiceMonitor` CRD of the Prometheus Operator must exist first. The chart never ships the CRD.
+
+```yaml
+metrics:
+  serviceMonitor:
+    enabled: true
+    interval: 30s
+    labels:
+      release: prometheus
+```
+
+The `NetworkPolicy` admits the scraper to the admin port either way, from
+`networkPolicy.scraper.from`. See "NetworkPolicy" below.
 
 ## External routing
 
@@ -248,7 +268,7 @@ The pods need these targets and nothing else:
 | Egress | API | cvd, only while `config.cvd.url` is set | The port of the URL to `networkPolicy.cvd.to` |
 | Egress | API | the mail server, only while `config.smtpHost` is set | `config.smtpPort` to `networkPolicy.smtp.to` |
 | Ingress | both | the http port, `<part>.service.port` | From `networkPolicy.ingressController.from`. Empty admits any source, which a route refuses. |
-| Ingress | both | the admin port, `<part>.service.adminPort` | From `networkPolicy.metrics.from`. Empty renders no rule. |
+| Ingress | both | the admin port, `<part>.service.adminPort` | From `networkPolicy.scraper.from`, by default the namespace `monitoring`. Always rendered. An empty list fails the render. |
 
 The frontend reaches Umami only because page views are counted on the server. The API reaches
 cvd only to read the CV and the mail server only to deliver a contact mail. Neither part makes
@@ -279,11 +299,18 @@ A `namespaceSelector` and a `podSelector` in one peer form one peer that a pod m
 ways. Two peers are two list items. A peer of an `ipBlock` that names a CDN or a shared load
 balancer is wider than the target itself, so name the narrowest range that holds it.
 
-`networkPolicy.ingressController.from` and `networkPolicy.metrics.from` follow the same peer
+`networkPolicy.ingressController.from` and `networkPolicy.scraper.from` follow the same peer
 list. Naming the ingress controller's namespace and pods narrows the http port to them. While
 `ingress.enabled` or `httpRoute.enabled` is set and the policy is on, the controller must be
-named, or the render fails: an empty list would admit the http port from any pod. Name the
-scraper's namespace to open the admin port to it.
+named, or the render fails: an empty list would admit the http port from any pod.
+
+`networkPolicy.scraper.from` names the scraper of the metrics. The library renders the rule
+with its `scraperRule` helper, on the admin port of each part. The default peer is every pod
+of the namespace `monitoring`, selected by the label `kubernetes.io/metadata.name`. That
+namespace is an unverified default: check it against the collector of the cluster and override
+the list where it differs. An empty list fails the render, because a rule with no peer would
+admit the admin port from every source. The rule exists whether or not
+`metrics.serviceMonitor.enabled` is set.
 
 No rule admits kubelet probe traffic: traffic from the node a pod runs on is always allowed.
 
@@ -314,7 +341,10 @@ shape. The ones most deployments touch:
 | `networkPolicy.smtp.to` | Raw peer list of the API's egress to the mail server, rendered while `config.smtpHost` is set. Empty opens the port only | `[]` |
 | `networkPolicy.smtp.port` | Port of the mail server pods, when it differs from `config.smtpPort` | `config.smtpPort` |
 | `networkPolicy.ingressController.from` | Raw peer list of who may reach the http port. Empty admits any source, and fails the render while a route is on and the policy is enabled | `[]` |
-| `networkPolicy.metrics.from` | Raw peer list of who may reach the admin port. Empty renders no rule | `[]` |
+| `networkPolicy.scraper.from` | Raw peer list of who may reach the admin port, the metrics scraper. An empty list fails the render | every pod of the namespace `monitoring` |
+| `metrics.serviceMonitor.enabled` | Render a `ServiceMonitor` for the API and one for the frontend. Needs the CRD of the Prometheus Operator | `false` |
+| `metrics.serviceMonitor.interval` | Scrape interval as a Prometheus duration such as `30s`. Empty leaves the field out, so the interval of the Prometheus applies | `""` |
+| `metrics.serviceMonitor.labels` | Extra labels on both `ServiceMonitor` objects, for example the label the Prometheus selects monitors by. They win on a key the chart sets too | `{}` |
 | `networkPolicy.extraIngress` | Raw ingress rules appended as they are | `[]` |
 | `networkPolicy.extraEgress` | Raw egress rules appended as they are | `[]` |
 | `ingress.enabled` | Create an `Ingress`. Mutually exclusive with `httpRoute.enabled`; see "External routing" above. | `false` |
@@ -370,11 +400,20 @@ It is a breaking change for an existing release:
   An upgrade adds one policy per part. One top level `networkPolicy` block replaces
   `frontend.networkPolicy` and `api.networkPolicy`. The old per part keys are ignored without an
   error, so move them to the new block: `<part>.networkPolicy.ingressController` becomes
-  `networkPolicy.ingressController.from`, `metrics` becomes `networkPolicy.metrics.from`,
+  `networkPolicy.ingressController.from`, `metrics` becomes `networkPolicy.scraper.from`,
   `dns` becomes `networkPolicy.dns.to`, `frontend.networkPolicy.umami` becomes
   `networkPolicy.umami.to` and `api.networkPolicy.cvd` becomes `networkPolicy.cvd.to`, each
   as a raw peer list. A `cidr` becomes an `ipBlock`. Set `networkPolicy.enabled` to `false`
   to keep the previous behaviour. See "NetworkPolicy".
+- `networkPolicy.metrics.from` is gone and the values schema rejects it. Use
+  `networkPolicy.scraper.from` instead. It differs in two ways. The admin port rule is always
+  rendered, and the default admits the namespace `monitoring`, where `metrics.from` left the
+  port closed while it was empty. An empty `networkPolicy.scraper.from` fails the render. Set
+  the list to the namespace of your collector before the upgrade where it is not `monitoring`.
+- `metrics.serviceMonitor` is new. It is off by default and adds no object. Switching it on
+  needs the `ServiceMonitor` CRD of the Prometheus Operator, see "Health, readiness and
+  metrics".
+- The chart pins `ostendorf-netpol` 0.2.0, which adds the `scraperRule` helper.
 - An empty `networkPolicy.ingressController.from` admits any source to the http port while no
   route is on. With `ingress.enabled` or `httpRoute.enabled` and the policy on, the render
   fails until the controller is named. An empty `config.trustedProxies` fails the render with a
