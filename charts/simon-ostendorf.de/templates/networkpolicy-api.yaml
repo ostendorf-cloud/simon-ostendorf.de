@@ -1,8 +1,8 @@
 {{- $np := .Values.networkPolicy }}
 {{- if or (not (hasKey $np "enabled")) $np.enabled }}
 {{- /*
-The API reaches DNS, which the library renders first, and cvd while config.cvd.url is set. Without
-the URL it reaches nothing else. The http port is admitted from networkPolicy.ingressController.from,
+The API reaches DNS, which the library renders first, cvd while config.cvd.url is set and the mail
+server while config.smtpHost is set, on config.smtpPort. Without them it reaches nothing else. The http port is admitted from networkPolicy.ingressController.from,
 the admin port only from networkPolicy.metrics.from. Traffic from the node a pod runs on is always
 allowed, so a kubelet probe needs no rule.
 */}}
@@ -10,6 +10,10 @@ allowed, so a kubelet probe needs no rule.
 {{- with (.Values.config.cvd).url }}
 {{- $cvd := $np.cvd | default dict }}
 {{- $egress = append $egress (include "simon-ostendorf-de.networkPolicy.targetRule" (dict "to" $cvd.to "port" $cvd.port "url" .) | fromYaml) }}
+{{- end }}
+{{- with .Values.config.smtpHost }}
+{{- $smtp := $np.smtp | default dict }}
+{{- $egress = append $egress (include "simon-ostendorf-de.networkPolicy.targetRule" (dict "to" $smtp.to "port" ($smtp.port | default ($.Values.config.smtpPort | default 587)) "url" "") | fromYaml) }}
 {{- end }}
 {{- $ingress := include "simon-ostendorf-de.networkPolicy.ingress" (dict "context" . "port" .Values.api.service.port "adminPort" .Values.api.service.adminPort) | fromYamlArray }}
 {{ include "ostendorf-netpol.policy" (dict

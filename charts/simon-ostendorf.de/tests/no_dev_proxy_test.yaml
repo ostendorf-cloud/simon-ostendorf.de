@@ -53,15 +53,13 @@ tests:
           any: true
         template: templates/deployment-api.yaml
 
-  - it: is absent with an HTTPRoute, replicas above one and a non-default listen address
+  - it: is absent with an HTTPRoute, several frontend replicas and a non-default listen address
     set:
       httpRoute:
         enabled: true
         parentRefs:
           name: shared-gateway
           namespace: gateway-system
-      api:
-        replicaCount: 2
       frontend:
         replicaCount: 3
       config:

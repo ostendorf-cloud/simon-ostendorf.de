@@ -48,6 +48,9 @@ export function installI18n(app: App, i18n: ReturnType<typeof createAppI18n>): v
       locale: i18n.global.locale.value,
       detect: false,
       storage: { kind: 'none' },
+      // The site's texts address the visitor with "Sie", and so must the
+      // contact form's.
+      formality: 'formal',
     }),
   )
 }

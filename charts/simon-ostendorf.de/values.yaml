@@ -107,12 +107,15 @@ frontend:
   affinity: {}
 
 # The API: it serves the data under /api. Its endpoints are /api/cv and
-# /api/cv.pdf, the CV read from cvd (config.cvd.url), and every other path
-# answers a JSON 404. It holds no secret.
+# /api/cv.pdf, the CV read from cvd (config.cvd.url), the contact form at
+# /api/v1/contact/challenge and /api/v1/contact, and every other path answers
+# a JSON 404. Its secrets come from existingSecret, never from a value.
 api:
-  # The API keeps a small in-memory copy of the CV per pod and no other state,
-  # so there is no upper bound and no Recreate strategy. More than one replica
-  # means each pod reads cvd on its own.
+  # At most one replica, and the Deployment uses the Recreate strategy. The
+  # contact form keeps its rate limiters, the mail ceiling and the set of
+  # solved challenges in the memory of one process. A second pod, also for a
+  # moment during a rolling update, would double every limit and accept a
+  # challenge twice. A value above 1 fails the render.
   replicaCount: 1
 
   image:
@@ -194,7 +197,8 @@ api:
 # not enforce NetworkPolicy, with no error or warning either way.
 #
 # Egress of the frontend: DNS, and Umami while config.umami.url is set.
-# Egress of the API: DNS, and cvd while config.cvd.url is set.
+# Egress of the API: DNS, cvd while config.cvd.url is set, and the mail server while
+# config.smtpHost is set.
 # Nothing else is allowed. Ingress of both: the http port and, when set, the admin port.
 networkPolicy:
   enabled: true
@@ -225,6 +229,13 @@ networkPolicy:
   cvd:
     to: []
     # port: 8080
+
+  # Egress of the API to the mail server, rendered only while config.smtpHost is set. Same shape
+  # as umami above. The port comes from config.smtpPort, "port" overrides it with the port of
+  # the pods. Empty "to" opens the port to any destination, name the mail server to narrow it.
+  smtp:
+    to: []
+    # port: 587
 
   # Who may reach the http port of each workload. Each entry of "from" is a NetworkPolicy peer, as
   # in "to". Empty admits the port from any source, which is what a public site behind an ingress
@@ -308,11 +319,34 @@ httpRoute:
     # listeners.
     sectionName: ""
 
+# The secrets of the contact form, read by the API only. The chart never creates a Secret and
+# no value here is a secret: name an existing Secret in the release's namespace and say which
+# of its keys holds which setting. Each key is mounted as one file below /run/secrets/contact
+# and handed to the API through the matching _FILE variable (CHALLENGE_KEY_FILE,
+# CHALLENGE_KEY_PREVIOUS_FILE, SMTP_USERNAME_FILE, SMTP_PASSWORD_FILE). Without a name nothing
+# is mounted, and the contact routes answer 503 not_configured.
+existingSecret:
+  # Name of the Secret. Empty mounts nothing.
+  name: ""
+  # The key of the Secret that holds each setting. An empty key name leaves that setting out,
+  # for a mail server without AUTH, or while no key rotation is under way. A named key that the
+  # Secret lacks keeps the pod from starting.
+  keys:
+    # CHALLENGE_KEY: at least 32 random bytes, hex encoded. Signs the proof of work challenges.
+    challengeKey: challenge-key
+    # CHALLENGE_KEY_PREVIOUS: the key a rotation replaces. The API still accepts a challenge
+    # signed with it, and issues none. Set it only while a rotation is under way, and only
+    # together with challengeKey.
+    challengeKeyPrevious: ""
+    # SMTP_USERNAME and SMTP_PASSWORD: the AUTH credentials, both or neither.
+    smtpUsername: smtp-username
+    smtpPassword: smtp-password
+
 # Application settings, read by both images and rendered as environment
-# variables. This milestone has no secret-shaped setting at all, see
-# AGENTS.md's Deviations. The chart never sets FRONTEND_DEV_API_PROXY: that
-# variable points the frontend at a development API and must never exist in a
-# cluster.
+# variables, except where a comment says one part only. The secret-shaped
+# settings of the contact form are not here, see existingSecret. The chart
+# never sets FRONTEND_DEV_API_PROXY: that variable points the frontend at a
+# development API and must never exist in a cluster.
 config:
   # ADDR: the listen address of the http port. Must match both
   # frontend.service.port and api.service.port.
@@ -323,9 +357,12 @@ config:
   # LOG_LEVEL.
   logLevel: "info"
   # TRUSTED_PROXIES: comma separated CIDRs of the reverse proxies (the ingress
-  # controller or the Gateway) whose X-Forwarded-For header is believed. Page
-  # view counting needs it behind a proxy: with it empty every request comes
-  # from the proxy's private address and no visitor is counted.
+  # controller or the Gateway) whose X-Forwarded-For header is believed. Both
+  # parts read it. Behind a proxy it is needed: with it empty every request
+  # comes from the proxy's private address, no visitor is counted, the access
+  # log shows the proxy and the API's per client rate limits of the contact
+  # routes give all visitors one shared bucket. A /0 range is refused by
+  # values.schema.json.
   trustedProxies: ""
   # The CV source, read by the API only (the frontend never reaches cvd).
   cvd:
@@ -338,6 +375,42 @@ config:
     # carries no credentials, query or fragment. The API follows no redirect
     # from it.
     url: ""
+  # SITE_URL, read by the API only: this site's own public origin, the apex. Its host is the
+  # audience of every proof of work challenge, and its origin the only one a contact form
+  # submission may come from. A cross origin POST is refused. No path, query or fragment.
+  siteUrl: "https://simon-ostendorf.de"
+  # CONTACT_TO: the one recipient of every contact mail, read by the API only.
+  contactTo: "simon@ostendorf.dev"
+  # CONTACT_FROM: the sender of every contact mail, read by the API only. The visitor's address
+  # goes into Reply-To, never into From.
+  contactFrom: "simon-ostendorf.de <no-reply@ostendorf.cloud>"
+  # SMTP_HOST: the mail server the contact form submits through, read by the API only. Optional,
+  # and empty by default: the chart sets no SMTP_HOST and renders no mail egress rule, and a
+  # submission answers 503 not_configured. The deployment sets it, for production
+  # mail.ostendorf.cloud.
+  smtpHost: ""
+  # SMTP_PORT: 587 uses STARTTLS, 465 starts TLS at connect. A server that offers neither is
+  # refused. Only rendered while smtpHost is set.
+  smtpPort: 587
+  # Rate limits of the API, all read by the API only. Each pair is a burst, the number of
+  # requests a client may make at once, and the period in which that many are earned back, a Go
+  # duration such as 20s, 10m or 1h. Empty leaves the application's own default in force, shown
+  # in the comment. They count requests per client address and live in memory, see
+  # api.replicaCount.
+  #
+  # RATE_LIMIT_*: the contact routes as a whole. Default 120 per 1m.
+  rateLimitBurst: ""
+  rateLimitPer: ""
+  # CHALLENGE_RATE_LIMIT_*: asking for a challenge. Default 10 per 20s.
+  challengeRateLimitBurst: ""
+  challengeRateLimitPer: ""
+  # CONTACT_RATE_LIMIT_*: submitting the form. Default 5 per 10m.
+  contactRateLimitBurst: ""
+  contactRateLimitPer: ""
+  # MAIL_RATE_LIMIT_*: the ceiling of mails sent by the whole site, whoever asks. Default 50
+  # per 1h.
+  mailRateLimitBurst: ""
+  mailRateLimitPer: ""
   # Server side page view counting through Umami, read by the frontend only
   # (the API counts no page views). Neither value is a secret: the URL carries
   # no credentials and the website id is a public identifier. Counting is off

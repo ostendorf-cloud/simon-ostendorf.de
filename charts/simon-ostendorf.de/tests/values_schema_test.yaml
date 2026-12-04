@@ -125,6 +125,81 @@ tests:
       - failedTemplate:
           errorPattern: "additional properties 'host' not allowed"
 
+  - it: rejects an unknown key under existingSecret
+    set:
+      existingSecret:
+        value: x
+    asserts:
+      - failedTemplate:
+          errorPattern: "additional properties 'value' not allowed"
+
+  - it: rejects an unknown key under existingSecret.keys
+    set:
+      existingSecret:
+        keys:
+          smtpHost: host
+    asserts:
+      - failedTemplate:
+          errorPattern: "additional properties 'smtpHost' not allowed"
+
+  - it: rejects an unknown key under networkPolicy.smtp
+    set:
+      networkPolicy:
+        smtp:
+          host: mail.example.org
+    asserts:
+      - failedTemplate:
+          errorPattern: "additional properties 'host' not allowed"
+
+  - it: rejects a site URL with a path
+    set:
+      config:
+        siteUrl: https://simon-ostendorf.de/de
+    asserts:
+      - failedTemplate:
+          errorPattern: "config.siteUrl"
+
+  - it: rejects an SMTP host with a scheme
+    set:
+      config:
+        smtpHost: smtp://mail.example.org
+    asserts:
+      - failedTemplate:
+          errorPattern: "config.smtpHost"
+
+  - it: rejects an SMTP port outside 1 to 65535
+    set:
+      config:
+        smtpPort: 70000
+    asserts:
+      - failedTemplate:
+          errorPattern: "maximum: got 70,000, want 65,535"
+
+  - it: rejects a rate limit burst of zero
+    set:
+      config:
+        contactRateLimitBurst: 0
+    asserts:
+      - failedTemplate:
+          errorPattern: "config.contactRateLimitBurst"
+
+  - it: rejects a rate limit period that is no duration
+    set:
+      config:
+        mailRateLimitPer: tomorrow
+    asserts:
+      - failedTemplate:
+          errorPattern: "config.mailRateLimitPer"
+
+  - it: accepts a rate limit burst and period
+    set:
+      config:
+        contactRateLimitBurst: 5
+        contactRateLimitPer: 10m
+    asserts:
+      - hasDocuments:
+          count: 1
+
   - it: rejects a misspelled top level key next to valid ones
     set:
       ingres:

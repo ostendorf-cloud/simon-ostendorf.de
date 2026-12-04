@@ -4,10 +4,12 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/ostendorf-cloud/govue/api"
 	"github.com/ostendorf-cloud/govue/clientip"
 	"github.com/ostendorf-cloud/govue/health"
+	"github.com/ostendorf-cloud/govue/mail"
 	"github.com/ostendorf-cloud/govue/metrics"
 	"github.com/ostendorf-cloud/govue/middleware"
 
@@ -23,18 +25,48 @@ type app struct {
 	health  *health.Registry
 }
 
+// appOptions are the seams a test replaces. Production sets none.
+type appOptions struct {
+	sender mail.Sender
+	now    func() time.Time
+}
+
+// appOption changes one seam of newApp.
+type appOption func(*appOptions)
+
+// withSender replaces the SMTP sender of the contact form.
+func withSender(s mail.Sender) appOption {
+	return func(o *appOptions) { o.sender = s }
+}
+
+// withClock replaces the clock of the contact form and its challenge.
+func withClock(now func() time.Time) appOption {
+	return func(o *appOptions) { o.now = now }
+}
+
 // newApp builds both handlers from cfg. The chains follow govue's example:
 // the public one is Recover, RequestID, the security headers, the metrics and
 // the access log around the mux, the admin one only Recover and RequestID.
-// There is no rate limit and no session. It fails only when the cvd URL, which
-// apiconfig has already checked, cannot build the CV routes.
-func newApp(cfg apiconfig.Config, logger *slog.Logger) (*app, error) {
+// Only the two contact routes carry a rate limit. There is no session. It
+// fails only when the cvd URL or the contact settings, which apiconfig has
+// already checked, cannot build the routes.
+func newApp(cfg apiconfig.Config, logger *slog.Logger, opts ...appOption) (*app, error) {
+	var o appOptions
+	for _, opt := range opts {
+		opt(&o)
+	}
+
 	cvService, err := cvapi.New(cfg.CVDURL)
 	if err != nil {
 		return nil, fmt.Errorf("build the CV routes: %w", err)
 	}
 
 	resolver := clientip.NewResolver(cfg.TrustedProxies)
+
+	contactRoutes, err := buildContact(cfg, resolver, logger, o.sender, o.now)
+	if err != nil {
+		return nil, fmt.Errorf("build the contact routes: %w", err)
+	}
 
 	registry := metrics.NewRegistry()
 	httpMetrics := metrics.NewHTTP(registry)
@@ -53,6 +85,7 @@ func newApp(cfg apiconfig.Config, logger *slog.Logger) (*app, error) {
 	mux := http.NewServeMux()
 	mux.Handle("/api/cv", api.Handle(cvService.HandleJSON))
 	mux.Handle("/api/cv.pdf", api.Handle(cvService.HandlePDF))
+	contactRoutes.mount(mux)
 	mux.Handle("/", api.NotFoundHandler())
 
 	h := health.New()

@@ -1,12 +1,25 @@
-# Values for the lint, the schema check and the kind install test: both egress targets render,
+# Values for the lint, the schema check and the kind install test: every egress target renders,
 # each with a destination, and a scraper may reach the admin ports. The addresses are
 # documentation addresses, the install test starts the pods without ever reaching them.
+# The contact form is configured too: a mail server, the limits and the files of an existing
+# Secret, so the SMTP egress rule, the volume and the _FILE variables render. The Secret is not
+# part of the chart: scripts/test-chart-install.sh creates one with the name below, random
+# contents and every key, in the namespace of each release before it installs.
 config:
   cvd:
     url: https://cv.example.org
   umami:
     url: https://umami.example.org
     websiteId: 3b6f1a52-7c1e-4d8e-9a43-0f5d2c8e1b77
+  smtpHost: mail.example.org
+  smtpPort: 587
+  contactRateLimitBurst: 3
+  contactRateLimitPer: 15m
+
+existingSecret:
+  name: simon-ostendorf-de-contact
+  keys:
+    challengeKeyPrevious: challenge-key-previous
 
 networkPolicy:
   umami:
@@ -18,6 +31,10 @@ networkPolicy:
       - podSelector:
           matchLabels:
             app: cvd
+  smtp:
+    to:
+      - ipBlock:
+          cidr: 203.0.113.25/32
   metrics:
     from:
       - namespaceSelector:

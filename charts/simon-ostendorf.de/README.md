@@ -12,8 +12,8 @@ one release:
 Each part has its own `Deployment`, `Service`, `ServiceAccount` and `NetworkPolicy`,
 named `<release>-simon-ostendorf-de-frontend` and `<release>-simon-ostendorf-de-api`, with its
 own selector labels. One `Ingress` or `HTTPRoute` routes `/api` to the API and every other path
-to the frontend, so both share one origin and the browser needs no CORS. The API serves no
-endpoint yet. It is deployed so the routing and the image exist before the first one lands.
+to the frontend, so both share one origin and the browser needs no CORS. The API serves the CV
+and the contact form.
 
 ## Prerequisites
 
@@ -26,7 +26,8 @@ endpoint yet. It is deployed so the routing and the image exist before the first
 - For a checkout: `helm dependency build charts/simon-ostendorf.de`, which pulls the
   `ostendorf-netpol` library chart from `oci://ghcr.io/ostendorf-cloud/charts`.
 
-There is no secret-shaped configuration yet, and so no `Secret` prerequisite.
+- For the contact form: an existing `Secret` in the release's namespace, named by
+  `existingSecret.name`. See "Contact form" below. This chart never creates it.
 
 The API reads the CV from cvd, the `cv` repository's service. cvd is optional. Its base URL,
 `config.cvd.url`, has no default and may name a host that is reachable only inside a private
@@ -64,11 +65,11 @@ Both images default to the chart's `appVersion` as tag.
 
 ## Configuration
 
-Every setting is plain, non-secret configuration. The `frontend` and `api` blocks hold what
+Every value is plain, non-secret configuration. The `frontend` and `api` blocks hold what
 belongs to one part, and `config` holds what both parts read. See `values.yaml` for the full,
 commented list and the root `README.md`'s Configuration table for what each environment
-variable does. This chart never offers a values-driven way to create a `Secret`: there is
-nothing secret-shaped to put in one yet.
+variable does. This chart never offers a values-driven way to create a `Secret`. The secrets
+of the contact form come from an existing one, see "Contact form".
 
 The values schema is strict at the top level: an unknown key fails the install or upgrade
 instead of being ignored, so a misspelled or outdated key cannot pass silently.
@@ -82,17 +83,64 @@ belongs on a developer's machine only.
 
 ## Replicas
 
-`frontend.replicaCount` and `api.replicaCount` both default to `1` and have no upper bound.
-Neither part keeps server-side session state, so more than one replica, or two pods briefly
-coexisting during an ordinary rolling update, is harmless. Both Deployments roll out with the
-default `RollingUpdate` strategy.
+`frontend.replicaCount` defaults to `1` and has no upper bound. The frontend keeps no
+server-side state and rolls out with the default `RollingUpdate` strategy.
+
+`api.replicaCount` defaults to `1`, and a value above `1` fails the render. The contact form
+keeps its rate limits, the mail ceiling and the solved challenges in the memory of one pod, so
+a second pod would double every limit and accept a replayed challenge. The API rolls out with
+`Recreate`, so two pods never run at once. A deploy therefore has a short gap in which the API
+is down. The gap resets the in-memory state, which is harmless: a challenge expires after ten
+minutes anyway. `0` is allowed as a deliberate scale down.
+
+## Contact form
+
+The API serves the contact form at `GET /api/v1/contact/challenge` and `POST /api/v1/contact`.
+It needs a signing key for the proof of work challenge and a mail server. Without the key both
+routes answer 503 `not_configured`. Without `config.smtpHost` only the submission does, and the
+challenge route answers 200. The API stays ready either way.
+
+- `config.siteUrl` (`SITE_URL`) is the public origin. It is the challenge audience and the only
+  origin a submission may come from. It defaults to `https://simon-ostendorf.de` and reaches
+  the API only.
+- `config.contactTo` and `config.contactFrom` (`CONTACT_TO`, `CONTACT_FROM`) are the recipient
+  and the sender.
+- `config.smtpHost` and `config.smtpPort` (`SMTP_HOST`, `SMTP_PORT`) name the mail server. The
+  host has no default and the port defaults to `587` with STARTTLS. Setting the host also
+  renders the SMTP egress rule, see "NetworkPolicy".
+- `config.rateLimitBurst` and `config.rateLimitPer`, and the same pairs prefixed `challenge`,
+  `contact` and `mail`, set the limits. An empty value leaves the default of the application:
+  120 per 1m for all routes, 10 per 20s for the challenge, 5 per 10m for a submission and a
+  ceiling of 50 mails per 1h.
+- `existingSecret.name` is the `Secret` that holds the secrets. `existingSecret.keys` names the
+  key for each setting: `challengeKey` (`challenge-key`), `challengeKeyPrevious` (empty, for a
+  key rotation), `smtpUsername` (`smtp-username`) and `smtpPassword` (`smtp-password`). An empty
+  key name leaves the setting out. A previous key without a current key fails the render.
+
+The chart mounts each key as a file below `/run/secrets/contact` and sets the matching
+`CHALLENGE_KEY_FILE`, `CHALLENGE_KEY_PREVIOUS_FILE`, `SMTP_USERNAME_FILE` and
+`SMTP_PASSWORD_FILE`. No secret value passes through a value, an environment variable or a
+rendered manifest. The key is at least 32 bytes long.
+
+```sh
+kubectl create secret generic simon-ostendorf-de-contact \
+  --from-file=challenge-key=./challenge-key \
+  --from-file=smtp-username=./smtp-username \
+  --from-file=smtp-password=./smtp-password
+helm install simon-ostendorf-de charts/simon-ostendorf.de \
+  --set existingSecret.name=simon-ostendorf-de-contact \
+  --set config.smtpHost=mail.example.org
+```
 
 ## Trusted proxies and shutdown
 
 `config.trustedProxies` refuses a `/0` range (`0.0.0.0/0` or `::/0`) in the values schema. Such a
 range trusts `X-Forwarded-For` from any peer, so any client could choose the address that page
-view counting reports. List the proxy's own range instead. An empty value is allowed, also with
-`ingress.enabled`: counting is optional, and it then simply sees no visitor behind the proxy.
+view counting reports, the access log shows and the per client limits of the contact routes
+use. List the proxy's own range instead. An empty value is allowed, also with `ingress.enabled`.
+Behind the proxy it then has three effects: page view counting sees no visitor, the access log
+shows the proxy's address, and every visitor shares the proxy's one bucket in the API's rate
+limits, so one visitor can use up the contact form for all.
 
 The frontend's shutdown budget is about 28 seconds: 2 seconds readiness drain, up to 20 seconds
 for requests in flight, up to 5 seconds to send queued page views and 1 second of grace inside
@@ -170,7 +218,7 @@ pods. The values follow the contract of the library:
   with no DNS rule stops every lookup.
 - `networkPolicy.<target>.to` is a raw peer list for each target the chart opens a port to. A
   peer is a `podSelector`, a `namespaceSelector`, both, or an `ipBlock`. An empty list opens the
-  port only, to any destination. The targets are `umami` and `cvd`.
+  port only, to any destination. The targets are `umami`, `cvd` and `smtp`.
 - `networkPolicy.extraEgress` and `networkPolicy.extraIngress` are raw rule lists appended as
   they are. A non empty `extraIngress` makes `Ingress` a policy type.
 
@@ -181,20 +229,24 @@ The pods need these targets and nothing else:
 | Egress | both | DNS | UDP and TCP 53 to `networkPolicy.dns.to`. Always rendered first. |
 | Egress | frontend | Umami, only while `config.umami.url` is set | The port of the URL to `networkPolicy.umami.to` |
 | Egress | API | cvd, only while `config.cvd.url` is set | The port of the URL to `networkPolicy.cvd.to` |
+| Egress | API | the mail server, only while `config.smtpHost` is set | `config.smtpPort` to `networkPolicy.smtp.to` |
 | Ingress | both | the http port, `<part>.service.port` | From `networkPolicy.ingressController.from`. Empty admits any source. |
 | Ingress | both | the admin port, `<part>.service.adminPort` | From `networkPolicy.metrics.from`. Empty renders no rule. |
 
 The frontend reaches Umami only because page views are counted on the server. The API reaches
-cvd only to read the CV. Neither part makes any other outbound call. Without its URL a part has
-DNS and nothing else, and the rule for the target is not rendered even when
-`networkPolicy.umami.to` or `networkPolicy.cvd.to` is set.
+cvd only to read the CV and the mail server only to deliver a contact mail. Neither part makes
+any other outbound call. Without its URL or host a part has DNS and nothing else, and the rule
+for the target is not rendered even when `networkPolicy.umami.to`, `networkPolicy.cvd.to` or
+`networkPolicy.smtp.to` is set.
 
 The port of a target comes from the base URL: the port the URL names, else `80` for `http` and
-`443` for `https`. Set `networkPolicy.umami.port` or `networkPolicy.cvd.port` when the pods
-listen on another port than the URL names. That port is a pod port, not a Service port. Behind
-a Service that maps one port to another it is the Service's `targetPort`.
+`443` for `https`. The mail port is `networkPolicy.smtp.port`, else `config.smtpPort`. Set
+`networkPolicy.umami.port` or `networkPolicy.cvd.port` when the pods listen on another port
+than the URL names. That port is a pod port, not a Service port. Behind a Service that maps
+one port to another it is the Service's `targetPort`.
 
-`networkPolicy.umami.to` and `networkPolicy.cvd.to` are empty by default. The port then opens to
+`networkPolicy.umami.to`, `networkPolicy.cvd.to` and `networkPolicy.smtp.to` are empty by
+default. The port then opens to
 any destination. Name the destination to narrow it, for example:
 
 ```yaml
@@ -230,7 +282,7 @@ shape. The ones most deployments touch:
 | `frontend.image.repository` | The frontend's container image | `ghcr.io/ostendorf-cloud/simon-ostendorf-de-frontend` |
 | `api.image.repository` | The API's container image | `ghcr.io/ostendorf-cloud/simon-ostendorf-de-api` |
 | `<part>.image.tag` | The part's image tag | `.Chart.AppVersion` |
-| `<part>.replicaCount` | The part's pod replicas | `1` |
+| `<part>.replicaCount` | The part's pod replicas. The API takes `0` or `1`, more fails the render | `1` |
 | `<part>.service.port` | The part's public Service and container port, the only one `Ingress` and `HTTPRoute` route to | `8080` |
 | `<part>.service.adminPort` | The part's admin listener: health, readiness and metrics, in-cluster only | `8081` |
 | `<part>.resources` | The part's pod resource requests and limits | see `values.yaml` |
@@ -240,6 +292,8 @@ shape. The ones most deployments touch:
 | `networkPolicy.umami.port` | Port of the Umami pods, when it differs from the one the URL names | the port of `config.umami.url` |
 | `networkPolicy.cvd.to` | Raw peer list of the API's egress to cvd, rendered while `config.cvd.url` is set. Empty opens the port only | `[]` |
 | `networkPolicy.cvd.port` | Port of the cvd pods, when it differs from the one the URL names | the port of `config.cvd.url` |
+| `networkPolicy.smtp.to` | Raw peer list of the API's egress to the mail server, rendered while `config.smtpHost` is set. Empty opens the port only | `[]` |
+| `networkPolicy.smtp.port` | Port of the mail server pods, when it differs from `config.smtpPort` | `config.smtpPort` |
 | `networkPolicy.ingressController.from` | Raw peer list of who may reach the http port. Empty admits any source | `[]` |
 | `networkPolicy.metrics.from` | Raw peer list of who may reach the admin port. Empty renders no rule | `[]` |
 | `networkPolicy.extraIngress` | Raw ingress rules appended as they are | `[]` |
@@ -257,10 +311,24 @@ shape. The ones most deployments touch:
 | `config.addr` | Address both parts' public HTTP servers listen on | `:8080` |
 | `config.adminAddr` | Address of both parts' admin listeners (`ADMIN_ADDR`); must match each `adminPort` | `:8081` |
 | `config.logLevel` | `debug`, `info`, `warn` or `error` | `info` |
-| `config.trustedProxies` | Comma separated CIDRs of the reverse proxies whose `X-Forwarded-For` is believed (`TRUSTED_PROXIES`). Set it behind an ingress or Gateway, or page view counting sees no visitor | `""` |
+| `config.trustedProxies` | Comma separated CIDRs of the reverse proxies whose `X-Forwarded-For` is believed (`TRUSTED_PROXIES`), read by both parts. Set it behind an ingress or Gateway, or page view counting sees no visitor, the access log shows the proxy and the contact limits are shared by all visitors. A `/0` range is refused | `""` |
 | `config.cvd.url` | Base URL of cvd (`CVD_URL`), read by the API only, for example `https://cv.example.org`. Optional: empty renders no `CVD_URL` and no cvd egress rule, and the CV routes answer 503. Not a secret. No credentials, query or fragment | `""` |
 | `config.umami.url` | Base URL of the Umami instance (`UMAMI_URL`), read by the frontend only. Not a secret. Counting is on only when this and `config.umami.websiteId` are both set | `""` |
 | `config.umami.websiteId` | The website's UUID in Umami (`UMAMI_WEBSITE_ID`), read by the frontend only. Not a secret | `""` |
+| `config.siteUrl` | Public origin of the site (`SITE_URL`), read by the API only: the challenge audience and the only origin a submission may come from. No path, query or credentials | `https://simon-ostendorf.de` |
+| `config.contactTo` | Recipient of every contact mail (`CONTACT_TO`) | `simon@ostendorf.dev` |
+| `config.contactFrom` | Sender of every contact mail (`CONTACT_FROM`) | `simon-ostendorf.de <no-reply@ostendorf.cloud>` |
+| `config.smtpHost` | Mail server host (`SMTP_HOST`), no scheme or port. Empty renders no `SMTP_HOST` and no mail egress rule, and the form answers 503 | `""` |
+| `config.smtpPort` | Mail server port (`SMTP_PORT`), STARTTLS on `587` | `587` |
+| `config.rateLimitBurst`, `config.rateLimitPer` | Limit of all routes (`RATE_LIMIT_BURST`, `RATE_LIMIT_PER`). Empty keeps the default of the application | `""` |
+| `config.challengeRateLimitBurst`, `config.challengeRateLimitPer` | Limit of the challenge route per client (`CHALLENGE_RATE_LIMIT_*`) | `""` |
+| `config.contactRateLimitBurst`, `config.contactRateLimitPer` | Limit of a submission per client (`CONTACT_RATE_LIMIT_*`) | `""` |
+| `config.mailRateLimitBurst`, `config.mailRateLimitPer` | Ceiling of delivered mails for the whole site (`MAIL_RATE_LIMIT_*`) | `""` |
+| `existingSecret.name` | Name of the existing `Secret` with the form's secrets, mounted as files. Empty mounts nothing | `""` |
+| `existingSecret.keys.challengeKey` | Key of the challenge signing key | `challenge-key` |
+| `existingSecret.keys.challengeKeyPrevious` | Key of the previous signing key, for a rotation. Empty leaves it out | `""` |
+| `existingSecret.keys.smtpUsername` | Key of the mail server user name. Empty leaves it out | `smtp-username` |
+| `existingSecret.keys.smtpPassword` | Key of the mail server password. Empty leaves it out | `smtp-password` |
 | `terminationGracePeriodSeconds` | Time each pod has to shut down, see "Trusted proxies and shutdown" | `30` |
 
 ## Upgrading
@@ -296,6 +364,11 @@ It is a breaking change for an existing release:
 - `config.cvd.url` is new, optional and has no default. An upgrade that does not set it renders
   no `CVD_URL`, and the CV routes answer 503. While it is set, the policy opens its port to
   `networkPolicy.cvd.to`.
+- The contact form adds `config.siteUrl`, `config.contactTo`, `config.contactFrom`,
+  `config.smtpHost`, `config.smtpPort`, the limits, `existingSecret` and `networkPolicy.smtp`.
+  Without `config.smtpHost` and a Secret the form answers 503 and nothing else changes.
+- The API Deployment now uses the `Recreate` strategy, and `api.replicaCount` above `1` fails
+  the render. A values file that sets a higher count needs the change before the upgrade.
 - `umami.url` and `umami.websiteId` moved to `config.umami.url` and `config.umami.websiteId`.
 - The values schema rejects an unknown top level key, so a values file that still sets one of
   the old top level keys above fails the install or upgrade instead of being ignored.

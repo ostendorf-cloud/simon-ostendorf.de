@@ -8,7 +8,11 @@ talks to cvd. The Ingress routes `/api` here and every other path to `cmd/fronte
 - `main.go` loads `internal/apiconfig` and runs the public and the admin listener.
 - `app.go` builds both handlers. The public chain is `Recover`, `RequestID`, the security
   headers, the metrics and the access log around the mux.
+- `contact.go` wires govue's contact handlers and mounts `GET /api/v1/contact/challenge` and
+  `POST /api/v1/contact` behind the general rate limit. It holds wiring only.
 - `main_test.go` holds `TestAPIEmbedsNoFrontend`.
+- `contact_test.go` drives the contact routes through the real chain with a fake `mail.Sender`
+  and a moved clock.
 - The CV endpoints live in `internal/cvapi`: `GET /api/cv` and `GET /api/cv.pdf`, both with
   `?lang=de|en`.
 
@@ -32,6 +36,18 @@ talks to cvd. The Ingress routes `/api` here and every other path to `cmd/fronte
   an `application/pdf` content type check, and a redirect from cvd is refused.
 - Health, readiness and metrics live on the admin listener only. Never route them through the
   Ingress.
-- The API holds no secret. `CVD_URL` is a plain URL. A secret-shaped variable is read through
-  govue's `envconf.SecretOrFile` and gets a line in the README's Configuration table.
+- The contact form is govue's `contact` package, nothing of the site's own: no proof of work,
+  mail or form code here. The routes carry no method in the mux pattern, so a wrong method gets
+  govue's JSON 405. The form is stateless: no session, no cookie, no CSRF token. The origin
+  check, a strict JSON content type, a signed single use challenge bound to the site host and
+  the rate limits protect it.
+- The limiters, the mail ceiling and the replay set of the challenge live in the memory of this
+  one process. The chart keeps one replica and `Recreate` for that reason. Never add a second
+  replica without a shared store, which is out of scope.
+- Without `CHALLENGE_KEY` both contact routes answer 503 `not_configured`. Without `SMTP_HOST`
+  the challenge route works and only the submission answers 503, which is govue's behaviour.
+  The API starts and stays ready either way, and govue logs one warning at start.
+- Three variables are secret shaped: `CHALLENGE_KEY`, `SMTP_USERNAME` and `SMTP_PASSWORD`,
+  each with a `_FILE` twin read through govue's `envconf.SecretOrFile`. `CHALLENGE_KEY_PREVIOUS`
+  is for a rotation. An error names a variable and never a value. `CVD_URL` is a plain URL.
 - The cvd client belongs here and nowhere else. The frontend must never reach cvd.

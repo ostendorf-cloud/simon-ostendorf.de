@@ -5,7 +5,7 @@
 # Builds both images, starts a throwaway kind cluster, loads the images into it and installs the
 # chart with "helm install --wait", once with the default values and once with
 # charts/simon-ostendorf.de/ci/egress.yaml. Each install is a release of its own in a namespace
-# of its own. The script then checks that the release is deployed, that each part has a
+# of its own, with a throwaway Secret of random contents for the contact form. The script then checks that the release is deployed, that each part has a
 # NetworkPolicy whose selector matches exactly one running pod, and that the policy limits egress
 # with the DNS rule first. A cluster whose CNI does not enforce policy still accepts the object,
 # so the script does not probe traffic. The cluster and the kubeconfig are removed on every exit,
@@ -97,10 +97,17 @@ install_release() {
   if [[ -n $values ]]; then
     args+=(--values "$values")
   fi
+  # The chart creates no Secret. ci/egress.yaml names one for the contact form, so every release
+  # gets a throwaway one with random contents, made here and gone with the cluster.
+  kubectl create namespace "$namespace"
+  kubectl --namespace "$namespace" create secret generic simon-ostendorf-de-contact \
+    --from-literal="challenge-key=$(openssl rand -hex 32)" \
+    --from-literal="challenge-key-previous=$(openssl rand -hex 32)" \
+    --from-literal="smtp-username=$(openssl rand -hex 8)" \
+    --from-literal="smtp-password=$(openssl rand -hex 16)" >/dev/null
   echo "installing ${chart} as ${release} with values: ${values:-defaults}"
   helm install "$release" "$chart" \
     --namespace "$namespace" \
-    --create-namespace \
     --set "frontend.image.repository=simon-ostendorf-de-frontend" \
     --set "frontend.image.tag=${tag}" \
     --set "frontend.image.pullPolicy=Never" \

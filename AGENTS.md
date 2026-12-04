@@ -14,8 +14,9 @@ nested `AGENTS.md` files that load when a file below their directory is read.
   Ingress routes `/api` to the API and every other path to the frontend. See
   `docs/adr/0001-split-the-site-into-frontend-and-api-images.md`.
 - `internal/frontendconfig` loads and validates the frontend's environment once, aggregated
-  into one error, `internal/apiconfig` the API's. Neither binary has a secret-shaped variable.
-  See the README's Configuration tables.
+  into one error, `internal/apiconfig` the API's. The frontend has no secret-shaped variable.
+  The API has three: `CHALLENGE_KEY`, `SMTP_USERNAME` and `SMTP_PASSWORD`, each with a `_FILE`
+  twin. See the README's Configuration tables.
 - `cmd/frontend/embed.go` embeds `dist/`, the built SPA with the prerendered pages written into
   it (`task web:build`, then `task prerender`).
 - `internal/embedfs` fails the frontend's start when the embedded build is missing.
@@ -38,12 +39,14 @@ nested `AGENTS.md` files that load when a file below their directory is read.
 - `cmd/api/AGENTS.md`: the API, its JSON 404 and the rule that it embeds no frontend.
 - `internal/routes/AGENTS.md`: the route table, its two validators and the path rule.
 - `charts/AGENTS.md`: the chart's shape, the NetworkPolicy rules and its checks.
-- `web/AGENTS.md`: the Vue SPA, i18n, legal texts, the generated theme and the prerender.
+- `web/AGENTS.md`: the Vue SPA, i18n, legal texts, the contact form, the generated theme and
+  the prerender.
 
 ## Docs
 
 - `docs/adr/0001-split-the-site-into-frontend-and-api-images.md`: why two images.
-- `docs/concepts/hub.md`: the concept of the personal hub and its pages.
+- `docs/concepts/hub.md`: the concept of the personal hub and its pages, including the contact
+  form.
 - `docs/govue-and-pnpm.md`: govue's two halves, the Renovate setup, the three pnpm pins.
 
 ## A build needs the frontend first
@@ -63,7 +66,14 @@ dependency on purpose, and `cmd/api`'s own test fails when it gains a `go:embed`
 
 ## Hard constraints
 
-- The frontend holds no secret and reads no data source. Only the API talks to cvd.
+- The frontend holds no secret and reads no data source. Only the API talks to cvd and to the
+  mail server.
+- The contact form is optional too. Without `CHALLENGE_KEY` both contact routes answer 503
+  `not_configured`. Without `SMTP_HOST` only the submission does, the challenge route answers
+  200. The API stays ready either way. The key and the SMTP credentials reach the pod as files
+  from an existing Secret, never as a value in `values.yaml`.
+- The API keeps its limiters and the proof of work replay record in process memory, so the
+  chart runs one replica with the Recreate strategy. A second replica needs a shared store.
 - cvd is optional. The site starts and runs without `CVD_URL`, in the binary and in the chart.
   Its address is a deployment value, never a default: cvd may be reachable only inside a
   private network.
@@ -89,15 +99,18 @@ task check
 
 The tooling, CI, the Helm chart, the two image build, the bilingual page shell, the route
 table with its prerendering, the landing page, the imprint and the privacy page are in place.
-The cv page is done. The contact page carries a heading and nothing else. Its content is its
-own issue:
+The cv page and the contact page are done:
 
 - Done: the API serves the CV at `/api/cv` and `/api/cv.pdf`, read from cvd (`CVD_URL`).
 - Done: the CV as a page, rendered in the browser from those routes. cvd is optional, so the
   page treats a 503 or a network failure as "no data" and shows a neutral placeholder, not an
   error page.
-- Contact, with a proof of work challenge and SMTP delivery. The privacy texts must grow with
-  it, they now say there is no form.
+- Done: the contact form. The API serves govue's `/api/v1/contact/challenge` and
+  `/api/v1/contact` with a proof of work challenge and SMTP delivery. The page uses govue's
+  `GovueContactForm`. The privacy texts in both languages describe it. The form, consent and
+  privacy texts are drafts until the owner has reviewed them.
+- Open: no test sends a real mail. The handler tests use a fake sender, and no SMTP server
+  has been exercised.
 
 ## Deviations
 
@@ -112,10 +125,11 @@ own issue:
 - `helm-unittest` is pinned in `mise.toml` through mise's generic `github:` backend with a
   `postinstall` hook, not a plain registry entry: it is not in the mise registry, and
   `helm plugin install <url>` is forbidden by the baseline regardless of Helm version.
-- The chart ships no `existingSecret` block, no `replicaCount` upper bound or
-  `strategy.type: Recreate`: this milestone has no secret-shaped configuration and no
-  in-process session state. Add each guard back only once the application actually needs it.
-- `config.trustedProxies` (`TRUSTED_PROXIES`) exists because page view counting and the
-  access log resolve the visitor address, but the chart has no required-when-ingress guard for
-  it: an empty value only means no visitor is counted and the access log shows the proxy's
-  address behind an ingress.
+- The chart bounds `api.replicaCount` to one and renders `strategy.type: Recreate` for the API:
+  the contact limiters and the proof of work replay record live in process memory. The
+  frontend has neither guard.
+- `config.trustedProxies` (`TRUSTED_PROXIES`) exists because page view counting, the access log
+  and the per client rate limits of the contact routes resolve the visitor address, but the
+  chart has no required-when-ingress guard for it. An empty value behind an ingress means no
+  visitor is counted, the access log shows the proxy's address and every visitor shares the
+  proxy's one bucket in each contact limiter.

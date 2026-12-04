@@ -18,7 +18,8 @@ import { OPERATOR, STORAGE } from './operator'
       loads everything exclusively from our own server. We use no advertising services. Our server
       counts page views with our own Umami, which we operate on our own hardware in Germany, without
       any script running in your browser (see "Visitor statistics with Umami"). Our server reads the
-      CV from a service of our own (see "CV from our own service").
+      CV from a service of our own (see "CV from our own service"). If you use the contact form, our
+      server sends your message to us as an email (see "Contact form").
     </p>
 
     <section class="flex flex-col gap-4">
@@ -49,7 +50,7 @@ import { OPERATOR, STORAGE } from './operator'
         <h4 class="font-semibold text-text">How do we collect your data?</h4>
         <p>
           Your data is collected, firstly, through information you provide to us. This may, for
-          example, be data you send us by email.
+          example, be data you send us by email or enter in the contact form.
         </p>
         <p>
           Other data is collected automatically by our IT systems when you visit the website. This
@@ -62,7 +63,8 @@ import { OPERATOR, STORAGE } from './operator'
         <p>
           Part of the data is collected to ensure the website is provided without errors. We also
           use page views to compile pseudonymised visitor statistics (see "Visitor statistics with
-          Umami").
+          Umami"). We use the details in the contact form to answer your enquiry (see "Contact
+          form").
         </p>
 
         <h4 class="font-semibold text-text">What rights do you have regarding your data?</h4>
@@ -200,7 +202,8 @@ import { OPERATOR, STORAGE } from './operator'
           We do not pass personal data on to third parties unless we are legally obliged to do so.
           Our server counts page views with our own Umami (see "Visitor statistics with Umami"). The
           API reads the CV from a service of our own, without passing on any data about you (see "CV
-          from our own service").
+          from our own service"). Our server sends your message from the contact form as an email,
+          through a mail server, to our mailbox (see "Contact form").
         </p>
       </div>
 
@@ -364,8 +367,8 @@ import { OPERATOR, STORAGE } from './operator'
         <h3 class="text-lg font-semibold text-text">Server log files</h3>
         <p>
           For every request to this website, our application (our web server, which delivers the
-          pages, and the API for the CV) automatically writes one log line, the application access
-          log. It records:
+          pages, and the API for the CV and the contact form) automatically writes one log line, the
+          application access log. It records:
         </p>
         <ul class="flex list-disc flex-col gap-2 pl-6">
           <li>the time of the request</li>
@@ -382,7 +385,8 @@ import { OPERATOR, STORAGE } from './operator'
             what was requested, as an internal pattern: for a page view, which page in which
             language (for example "the imprint in German"); for every other request, the kind of
             request it was (for example a design or image file, the sitemap, the retrieval of the
-            CV). Never the full address requested with all its parameters
+            CV, the sending of the contact form). Never the full address requested with all its
+            parameters
           </li>
           <li>the HTTP status code and the amount of data transferred</li>
           <li>how long the request took to answer</li>
@@ -393,9 +397,11 @@ import { OPERATOR, STORAGE } from './operator'
           line that holds, depending on the case: for a failed request, the error code, the HTTP
           status, the technical error message and the request id; for a CV served from the copy in
           memory instead of freshly from cvd, the language, the technical error message, the age of
-          the copy and the request id; for a caught crash of the application, the request method,
-          the request id and the technical error message. None of these lines holds your IP address
-          or the address requested.
+          the copy and the request id; for a message from the contact form that the mail server does
+          not accept, the error code, the HTTP status and the technical error message of the mail
+          delivery; for a caught crash of the application, the request method, the request id and
+          the technical error message. None of these lines holds your IP address, the address
+          requested or any detail from the contact form.
         </p>
         <p>
           In addition, the ingress in front of the application (the reverse proxy through which your
@@ -528,6 +534,51 @@ import { OPERATOR, STORAGE } from './operator'
           The retrievals of the CV from the API appear in the application access log (see "Server
           log files") and in the ingress access log.
         </p>
+      </div>
+
+      <!-- Draft: the owner reviews this section before it goes live. -->
+      <div class="flex flex-col gap-3">
+        <h3 id="contact-form" class="text-lg font-semibold text-text">Contact form</h3>
+        <p>
+          If you write to us through the contact form on the "Contact" page, we process the details
+          you enter: your name, your email address and your message. Our server also checks whether
+          you ticked the box for your consent, and it takes the language of the page for the labels
+          of the email. Our server writes an email from your details and sends it to our mailbox.
+          Your IP address and your user agent are not in the email. Our server does not store your
+          message, it only passes it on.
+        </p>
+        <p>
+          We use these details only to answer your enquiry. The legal basis is your consent under
+          Art. 6(1)(a) GDPR, which you give by ticking the box in the form and can withdraw at any
+          time with effect for the future. Where your enquiry relates to a contract or to
+          pre-contractual measures, the basis is Art. 6(1)(b) GDPR. How long the email stays with us
+          is stated in the section "Enquiry by email or phone".
+        </p>
+        <p>
+          The only recipient is the website operator. The email reaches our mailbox through the mail
+          server mail.ostendorf.cloud, and the connection to it is encrypted (STARTTLS). There are
+          no other recipients.
+        </p>
+        <p>
+          To protect against spam, your browser solves a small computing task (proof of work). As
+          soon as you click a field of the form, your browser asks our server for a task and solves
+          it in a background process (web worker) on your device. Your browser loads the program
+          code for it from our own domain. The result goes to our server with your message. No
+          captcha service and no service of a third party is used. Our server signs the task with a
+          secret key and does not file it away for you. In the memory of the application it only
+          keeps an identifier of each solved task, so that no solution counts twice. This identifier
+          has no link to you.
+        </p>
+        <p>
+          To protect against abuse, our server limits how often tasks are requested and messages are
+          sent. For this it counts the requests per IP address, per /64 network for IPv6 addresses.
+          These counters live only in the memory of the application. They are not written to a disk
+          or to a log file, and they are gone after a restart of the application. There is also a
+          maximum number of messages for the whole website per hour. This number has no link to a
+          person. The legal basis for the spam protection and the limit is Art. 6(1)(f) GDPR. We
+          have a legitimate interest in protecting the website and our mailbox from abuse.
+        </p>
+        <p>The form sets no cookie and stores nothing in your browser.</p>
       </div>
 
       <div class="flex flex-col gap-3">

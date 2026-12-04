@@ -32,8 +32,9 @@ ADDR=:9080 ADMIN_ADDR=:9081 bin/api   # the API, on other ports than the fronten
 ```
 
 Both binaries read their configuration from the environment; see the Configuration tables
-below. There is no secret-shaped variable yet. `/healthz`, `/readyz` and `/metrics` answer on a
-second, administrative listener (`ADMIN_ADDR`), never on the public one.
+below. Only the API has secret-shaped variables, each with a `_FILE` twin. `/healthz`,
+`/readyz` and `/metrics` answer on a second, administrative listener (`ADMIN_ADDR`), never on
+the public one.
 
 ## Configuration
 
@@ -44,7 +45,7 @@ Both binaries read these.
 | `ADDR` | Address the public HTTP server listens on | `:8080` | no |
 | `ADMIN_ADDR` | Address govue's admin listener listens on: `/healthz`, `/readyz` and `/metrics` | `:8081` | no |
 | `LOG_LEVEL` | `debug`, `info`, `warn` or `error` | `info` | no |
-| `TRUSTED_PROXIES` | Comma separated CIDRs of the reverse proxies whose `X-Forwarded-For` is believed. Needed behind an ingress for the access log, and for counting in the frontend, to see visitors | empty, trust nothing | no |
+| `TRUSTED_PROXIES` | Comma separated CIDRs of the reverse proxies whose `X-Forwarded-For` is believed. Needed behind an ingress: the access log, page view counting in the frontend and the per client rate limits of the API's contact routes use the resolved visitor address. Empty, every request counts as the proxy's | empty, trust nothing | no |
 | `ALLOW_PLAIN_HTTP` | Drops the `Strict-Transport-Security` header, for a plain HTTP development run. Never set it on a reachable host | `false` | no |
 
 The API reads this as well.
@@ -52,6 +53,22 @@ The API reads this as well.
 | Variable | Purpose | Default | Required |
 | --- | --- | --- | --- |
 | `CVD_URL` | Base URL of cvd, the cv repository's service, for example `https://cv.example.org`. cvd may be reachable only inside a private network. `/api/cv` and `/api/cv.pdf` read it. No credentials, query or fragment. Not a secret. Optional: the API starts and runs without it | unset, both routes answer 503 `not_configured` | no |
+| `SITE_URL` | This site's own public origin. Its host is the audience of every contact challenge and its origin the only one the contact form accepts | `https://simon-ostendorf.de` | no |
+| `CHALLENGE_KEY` | Hex encoded key of at least 32 random bytes that signs the proof of work challenges. Secret. `CHALLENGE_KEY_FILE` reads it from a file | unset, both contact routes answer 503 `not_configured` | no |
+| `CHALLENGE_KEY_PREVIOUS` | The key a rotation replaces, still accepted for verifying. Needs `CHALLENGE_KEY`. Secret. `CHALLENGE_KEY_PREVIOUS_FILE` reads it from a file | unset | no |
+| `CONTACT_TO` | Recipient of every contact mail | `simon@ostendorf.dev` | no |
+| `CONTACT_FROM` | Sender of every contact mail, `Name <address>` | `simon-ostendorf.de <no-reply@ostendorf.cloud>` | no |
+| `SMTP_HOST` | Mail server the contact form submits through. Port 587 uses STARTTLS, port 465 starts TLS at connect, a server that offers neither is refused | unset, the submission answers 503 `not_configured` | no |
+| `SMTP_PORT` | Port of the mail server | `587` | no |
+| `SMTP_USERNAME` | AUTH user name, with `SMTP_PASSWORD` or not at all. Secret. `SMTP_USERNAME_FILE` reads it from a file | unset, no AUTH | no |
+| `SMTP_PASSWORD` | AUTH password. Secret. `SMTP_PASSWORD_FILE` reads it from a file | unset, no AUTH | no |
+| `RATE_LIMIT_BURST`, `RATE_LIMIT_PER` | Requests per client address to both contact routes together | `120` per `1m` | no |
+| `CHALLENGE_RATE_LIMIT_BURST`, `CHALLENGE_RATE_LIMIT_PER` | Challenges one client address may ask for | `10` per `20s` | no |
+| `CONTACT_RATE_LIMIT_BURST`, `CONTACT_RATE_LIMIT_PER` | Messages one client address may send | `5` per `10m` | no |
+| `MAIL_RATE_LIMIT_BURST`, `MAIL_RATE_LIMIT_PER` | Mails the process sends in total, whoever asks | `50` per `1h` | no |
+
+The limiters live in the memory of the process, so run one API replica. A burst is a count, a
+`_PER` value a Go duration.
 
 The frontend reads these as well.
 

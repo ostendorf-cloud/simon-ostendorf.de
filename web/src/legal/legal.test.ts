@@ -111,6 +111,7 @@ describe('the privacy policy', () => {
         'Server-Log-Dateien',
         'Besucherstatistik mit Umami',
         'Lebenslauf aus eigenem Dienst',
+        'Kontaktformular',
         'Anfrage per E-Mail oder Telefon',
         'Links zu anderen Anbietern',
       ],
@@ -132,6 +133,7 @@ describe('the privacy policy', () => {
         'Server log files',
         'Visitor statistics with Umami',
         'CV from our own service',
+        'Contact form',
         'Enquiry by email or phone',
         'Links to other providers',
       ],
@@ -188,7 +190,7 @@ describe('the privacy policy', () => {
         'speichert Ihr Browser diese Wahl im lokalen Speicher (localStorage) auf Ihrem Gerät',
         'Die Wahl wird nicht an unseren Server gesendet.',
         // the application log of the frontend and the API
-        'die Auslieferung der Seiten ebenso wie die API für den Lebenslauf',
+        'die Auslieferung der Seiten ebenso wie die API für den Lebenslauf und das Kontaktformular',
         'IP-Adresse in voller Länge.',
         'eine zufällige, von unserem Server vergebene Anfrage-Kennung',
         'Nicht erfasst werden im Zugriffsprotokoll der Anwendung der Browsertyp Ihres Geräts (User-Agent) und eine etwaige Referrer-URL.',
@@ -196,7 +198,8 @@ describe('the privacy policy', () => {
         'bei einem fehlgeschlagenen Abruf den Fehlercode, den HTTP-Status, die technische Fehlermeldung und die Anfrage-Kennung;',
         'die Sprache, die technische Fehlermeldung, das Alter der Kopie und die Anfrage-Kennung;',
         'bei einem abgefangenen Absturz der Anwendung die Anfragemethode, die Anfrage-Kennung und die technische Fehlermeldung.',
-        'Keine dieser Zeilen enthält Ihre IP-Adresse oder die aufgerufene Adresse.',
+        'bei einer Nachricht aus dem Kontaktformular, die der Mailserver nicht annimmt, den Fehlercode, den HTTP-Status und die technische Fehlermeldung des Mailversands;',
+        'Keine dieser Zeilen enthält Ihre IP-Adresse, die aufgerufene Adresse oder eine Angabe aus dem Kontaktformular.',
         // the ingress log
         'erhebt und speichert der vorgeschaltete Ingress',
         'Browsertyp und Browserversion sowie verwendetes Betriebssystem (User-Agent)',
@@ -216,6 +219,20 @@ describe('the privacy policy', () => {
         'im Arbeitsspeicher der Anwendung vor, je Sprache eine Kopie.',
         'Die API speichert die PDF-Datei nicht zwischen.',
         'bis zu 60 Sekunden',
+        // the contact form: data, purpose, basis, recipient, proof of work, rate limit, no cookie
+        'verarbeiten wir die Angaben, die Sie eingeben: Ihren Namen, Ihre E-Mail-Adresse und Ihre Nachricht.',
+        'Ihre IP-Adresse und Ihr User-Agent stehen nicht in der E-Mail.',
+        'Unser Server speichert Ihre Nachricht nicht, er sendet sie nur weiter.',
+        'Wir verwenden diese Angaben nur, um Ihre Anfrage zu beantworten.',
+        'Rechtsgrundlage ist Ihre Einwilligung nach Art. 6 Abs. 1 lit. a DSGVO',
+        'Empfänger ist nur der Websitebetreiber.',
+        'Den Programmcode dafür lädt Ihr Browser von unserer eigenen Domain.',
+        'Es kommt kein Captcha-Dienst und kein Dienst eines Dritten zum Einsatz.',
+        'Dafür zählt er die Aufrufe je IP-Adresse, bei IPv6-Adressen je Netz /64.',
+        'Diese Zähler liegen nur im Arbeitsspeicher der Anwendung.',
+        'Sie werden nicht auf einen Datenträger und nicht in eine Protokolldatei geschrieben und sind nach einem Neustart der Anwendung weg.',
+        'Die Rechtsgrundlage für den Spamschutz und die Begrenzung ist Art. 6 Abs. 1 lit. f DSGVO.',
+        'Das Formular setzt kein Cookie und speichert nichts in Ihrem Browser.',
       ],
     ],
     [
@@ -233,14 +250,15 @@ describe('the privacy policy', () => {
         'The result is not stored.',
         'your browser stores this choice in its local storage (localStorage) on your device',
         'The choice is not sent to our server.',
-        'our web server, which delivers the pages, and the API for the CV',
+        'our web server, which delivers the pages, and the API for the CV and the contact form',
         'the IP address in full.',
         'a random request id our server assigns',
         "Your device's browser type (user agent) and any referrer URL are not recorded in the application access log.",
         'for a failed request, the error code, the HTTP status, the technical error message and the request id;',
         'the language, the technical error message, the age of the copy and the request id;',
         'for a caught crash of the application, the request method, the request id and the technical error message.',
-        'None of these lines holds your IP address or the address requested.',
+        'for a message from the contact form that the mail server does not accept, the error code, the HTTP status and the technical error message of the mail delivery;',
+        'None of these lines holds your IP address, the address requested or any detail from the contact form.',
         'the ingress in front of the application (the reverse proxy through which your request reaches our application) automatically collects and stores',
         'browser type and version, and operating system used (user agent)',
         'Umami does not run in your browser: no script is loaded, no cookie is set',
@@ -257,11 +275,34 @@ describe('the privacy policy', () => {
         "in the application's memory, one copy per language.",
         'The API does not store the PDF file.',
         'up to 60 seconds',
+        // the contact form: data, purpose, basis, recipient, proof of work, rate limit, no cookie
+        'we process the details you enter: your name, your email address and your message.',
+        'Your IP address and your user agent are not in the email.',
+        'Our server does not store your message, it only passes it on.',
+        'We use these details only to answer your enquiry.',
+        'The legal basis is your consent under Art. 6(1)(a) GDPR',
+        'The only recipient is the website operator.',
+        'Your browser loads the program code for it from our own domain.',
+        'No captcha service and no service of a third party is used.',
+        'For this it counts the requests per IP address, per /64 network for IPv6 addresses.',
+        'These counters live only in the memory of the application.',
+        'They are not written to a disk or to a log file, and they are gone after a restart of the application.',
+        'The legal basis for the spam protection and the limit is Art. 6(1)(f) GDPR.',
+        'The form sets no cookie and stores nothing in your browser.',
       ],
     ],
   ] as const)('pins the claims about what the site collects and keeps in %s', (locale, clauses) => {
     const text = textOf(PrivacyView, locale)
     expect(clauses.filter((clause) => !text.includes(clause))).toEqual([])
+  })
+
+  it.each([
+    ['de', ['kein Kontaktformular', 'keine Formulare', 'Es gibt kein Formular']],
+    ['en', ['no contact form', 'no form', 'There is no form']],
+  ] as const)('does not say the site has no contact form in %s', (locale, phrases) => {
+    // The contact page has a form now, and the text describes it.
+    const text = textOf(PrivacyView, locale)
+    expect(phrases.filter((phrase) => text.includes(phrase))).toEqual([])
   })
 
   it.each(locales)('names every external destination the pages link to in %s', (locale) => {
@@ -272,11 +313,11 @@ describe('the privacy policy', () => {
   })
 
   it.each([
-    ['de', ['Sprach-Cookie', 'govue-language', 'Ratenbegrenzung', 'Kontaktdatei']],
-    ['en', ['language cookie', 'govue-language', 'Rate limiting', 'contact file']],
-  ] as const)('does not claim a cookie, a rate limit or a download in %s', (locale, phrases) => {
-    // The site sets no cookie, limits no rate and offers no file download. The text
-    // of the template that says so is dropped.
+    ['de', ['Sprach-Cookie', 'govue-language', 'Kontaktdatei']],
+    ['en', ['language cookie', 'govue-language', 'contact file']],
+  ] as const)('does not claim a cookie or a download in %s', (locale, phrases) => {
+    // The site sets no cookie and offers no file download. The text of the template that
+    // says so is dropped.
     const text = textOf(PrivacyView, locale)
     expect(phrases.filter((phrase) => text.includes(phrase))).toEqual([])
   })
@@ -285,8 +326,6 @@ describe('the privacy policy', () => {
     [
       'de',
       [
-        'Kontaktformular',
-        'Proof of Work',
         'Impressionen',
         'Instagram',
         'Facebook',
@@ -300,8 +339,6 @@ describe('the privacy policy', () => {
     [
       'en',
       [
-        'contact form',
-        'proof of work',
         'Impressions',
         'Instagram',
         'Facebook',
