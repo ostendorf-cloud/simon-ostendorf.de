@@ -19,6 +19,9 @@ of a govue release and not the other half, silently.
 - `renovate.json` has a regex manager for the pnpm git dependency, which Renovate's npm
   manager skips.
 - One rule groups both halves as `govue`.
+- The same rule names the `cv` module. cv's `go.mod` requires govue, so `go mod tidy` raises
+  govue in `go.mod` on every cv update. A cv pull request on its own would leave
+  `web/package.json` on the old tag. `TestRenovateGroupsCvWithGovue` guards the group.
 - The shared `govue-lockfile` preset updates `web/pnpm-lock.yaml`.
 - The govue rule's `constraints.pnpm` must equal the pnpm pin in `mise.toml`. `internal/depsync`
   tests it.
