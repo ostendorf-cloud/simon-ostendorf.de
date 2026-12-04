@@ -239,8 +239,9 @@ networkPolicy:
 
   # Who may reach the http port of each workload. Each entry of "from" is a NetworkPolicy peer, as
   # in "to". Empty admits the port from any source, which is what a public site behind an ingress
-  # controller or Gateway needs when no controller selector fits every cluster. To limit it, name
-  # the controller, for example
+  # controller or Gateway needs when no controller selector fits every cluster. Required while
+  # ingress or httpRoute is enabled and the policy is on: the render fails with it empty. Name
+  # the controller or Gateway, for example
   #   from:
   #     - namespaceSelector:
   #         matchLabels:
@@ -356,13 +357,16 @@ config:
   adminAddr: ":8081"
   # LOG_LEVEL.
   logLevel: "info"
-  # TRUSTED_PROXIES: comma separated CIDRs of the reverse proxies (the ingress
-  # controller or the Gateway) whose X-Forwarded-For header is believed. Both
-  # parts read it. Behind a proxy it is needed: with it empty every request
-  # comes from the proxy's private address, no visitor is counted, the access
-  # log shows the proxy and the API's per client rate limits of the contact
-  # routes give all visitors one shared bucket. A /0 range is refused by
-  # values.schema.json.
+  # TRUSTED_PROXIES: comma separated addresses or CIDRs of the reverse proxies
+  # (the ingress controller or the Gateway) whose X-Forwarded-For header is
+  # believed. Both parts read it. Required while ingress or httpRoute is
+  # enabled, and a value of only commas and whitespace counts as empty: with it empty every
+  # request comes from the proxy's private address, no visitor is counted, the
+  # access log shows the proxy and the API's per client rate limits of the
+  # contact routes give all visitors one shared bucket. No default: the range
+  # is the cluster's. List the pods of the ingress controller or Gateway, not
+  # the whole pod range. values.schema.json refuses a range with the prefix
+  # length 0, such as 0.0.0.0/0 or ::/0.
   trustedProxies: ""
   # The CV source, read by the API only (the frontend never reaches cvd).
   cvd:

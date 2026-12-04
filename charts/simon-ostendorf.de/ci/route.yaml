@@ -1,0 +1,15 @@
+# What a route needs besides its own flag, for the lint and the schema check: the pods of the
+# ingress controller as the trusted proxy and as the only source of the http port. The address
+# is a documentation address, nothing here is installed.
+config:
+  trustedProxies: 192.0.2.10/32
+
+networkPolicy:
+  ingressController:
+    from:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: ingress-nginx
+        podSelector:
+          matchLabels:
+            app.kubernetes.io/name: ingress-nginx
