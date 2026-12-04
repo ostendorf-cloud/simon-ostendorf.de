@@ -164,6 +164,27 @@ func TestRenovateGroupsGovueHalves(t *testing.T) {
 	}
 }
 
+// TestRenovateGroupsCvWithGovue fails when renovate.json no longer puts the cv module into
+// the govue group. cv's go.mod requires govue, so Renovate's go mod tidy raises govue in
+// go.mod on a cv update. Outside the group that pull request leaves web/package.json on the
+// old tag and fails check:govue-version.
+func TestRenovateGroupsCvWithGovue(t *testing.T) {
+	t.Parallel()
+
+	const cvModulePath = "github.com/ostendorf-cloud/cv"
+
+	for _, rule := range readRenovateConfig(t).PackageRules {
+		if !slices.Contains(rule.MatchPackageNames, "ostendorf-cloud/govue") {
+			continue
+		}
+		if !slices.Contains(rule.MatchPackageNames, cvModulePath) {
+			t.Fatalf("the govue group does not name %q: a cv update raises govue in go.mod alone", cvModulePath)
+		}
+		return
+	}
+	t.Fatal("renovate.json has no package rule for ostendorf-cloud/govue")
+}
+
 // TestRenovateManagerReadsGovueSpecifier fails when the custom manager's expression no
 // longer extracts the tag from web/package.json's real specifier. Renovate's own npm
 // manager skips that specifier ("unversioned-reference") because of the "&path:/web"

@@ -26,8 +26,12 @@
   ],
   "packageRules": [
     {
-      "description": "A govue release is one tag with a Go module and an npm package. Both halves move in one pull request, because task check:govue-version refuses a repository that pins them to different tags. Renovate regenerates no lock file for the custom manager, so the govue-lockfile preset of the shared workflows repository runs one fixed post upgrade command for web/pnpm-lock.yaml. The pnpm constraint equals the pin in mise.toml.",
-      "matchPackageNames": ["github.com/ostendorf-cloud/govue", "ostendorf-cloud/govue"],
+      "description": "A govue release is one tag with a Go module and an npm package. Both halves move in one pull request, because task check:govue-version refuses a repository that pins them to different tags. Renovate regenerates no lock file for the custom manager, so the govue-lockfile preset of the shared workflows repository runs one fixed post upgrade command for web/pnpm-lock.yaml. The pnpm constraint equals the pin in mise.toml. The cv module is in the group too: its go.mod requires govue, so Renovate's go mod tidy raises govue in go.mod to that tag on a cv update, and a cv pull request on its own leaves web/package.json behind.",
+      "matchPackageNames": [
+        "github.com/ostendorf-cloud/govue",
+        "ostendorf-cloud/govue",
+        "github.com/ostendorf-cloud/cv"
+      ],
       "groupName": "govue",
       "constraints": { "pnpm": "12.25.1" }
     },
