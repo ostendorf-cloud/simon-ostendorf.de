@@ -84,7 +84,7 @@ rendered object name use `simon-ostendorf-de`: a literal dot is invalid in a `Se
 - `task test:helm` runs helm-unittest. `helm lint` cannot see a render-time `fail`, so every
   guard has a `failedTemplate` case.
 - `task validate:kubeconform` validates the rendered output. It reads the CRDs catalog over
-  the network for `HTTPRoute`.
+  the network for `HTTPRoute` and `ServiceMonitor`.
 - A change to `values.yaml` changes `values.schema.json` and the values table in the chart
   `README.md` with it. The schema root sets `additionalProperties: false`: a new top level
   key needs its schema entry, and `tests/values_schema_test.yaml` holds the rejection cases.
