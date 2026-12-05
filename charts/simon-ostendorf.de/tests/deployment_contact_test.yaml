@@ -3,6 +3,8 @@ templates:
   - templates/deployment-api.yaml
   - templates/deployment-frontend.yaml
   - templates/networkpolicy-api.yaml
+values:
+  - fixtures/operator.yaml
 tests:
   - it: renders the owner's envelope and the site origin by default
     template: templates/deployment-api.yaml
@@ -436,6 +438,7 @@ tests:
   - it: replaces the mail destination instead of adding to it
     template: templates/networkpolicy-api.yaml
     values:
+      - fixtures/operator.yaml
       - ../ci/egress.yaml
     set:
       networkPolicy:

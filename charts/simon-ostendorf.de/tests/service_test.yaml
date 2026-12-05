@@ -3,6 +3,8 @@ suite: Services
 templates:
   - templates/service-api.yaml
   - templates/service-frontend.yaml
+values:
+  - fixtures/operator.yaml
 tests:
   - it: names the admin port admin on both Services
     asserts:

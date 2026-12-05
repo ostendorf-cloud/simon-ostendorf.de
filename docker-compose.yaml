@@ -30,6 +30,23 @@ services:
       # That is deliberate: private clients are never counted.
       UMAMI_URL: "${UMAMI_URL:-}"
       UMAMI_WEBSITE_ID: "${UMAMI_WEBSITE_ID:-}"
+      # The operator the imprint and the privacy page name. The first five
+      # are required: the frontend refuses to start while one is empty or a
+      # placeholder, so set them in .env, which is not committed. The other
+      # seven are optional, an empty value is an unset one. No fact is
+      # written in this file.
+      OPERATOR_NAME: "${OPERATOR_NAME:-}"
+      OPERATOR_STREET: "${OPERATOR_STREET:-}"
+      OPERATOR_POSTAL_CODE: "${OPERATOR_POSTAL_CODE:-}"
+      OPERATOR_CITY: "${OPERATOR_CITY:-}"
+      OPERATOR_EMAIL: "${OPERATOR_EMAIL:-}"
+      OPERATOR_COUNTRY: "${OPERATOR_COUNTRY:-}"
+      OPERATOR_PHONE: "${OPERATOR_PHONE:-}"
+      OPERATOR_REPRESENTATIVE: "${OPERATOR_REPRESENTATIVE:-}"
+      OPERATOR_REGISTER: "${OPERATOR_REGISTER:-}"
+      OPERATOR_VAT_ID: "${OPERATOR_VAT_ID:-}"
+      OPERATOR_CONTENT_RESPONSIBLE: "${OPERATOR_CONTENT_RESPONSIBLE:-}"
+      OPERATOR_DATA_PROTECTION: "${OPERATOR_DATA_PROTECTION:-}"
     ports:
       - "127.0.0.1:8080:8080"
       - "127.0.0.1:8081:8081"

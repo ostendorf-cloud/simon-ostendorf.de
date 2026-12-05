@@ -79,7 +79,19 @@ The frontend reads these as well.
 | `UMAMI_WEBSITE_ID` | The website's UUID in Umami. Not a secret | unset, counting off | no |
 | `UMAMI_TIMEOUT` | Bound of one post to Umami, 1s to 30s | `5s` | no |
 | `UMAMI_QUEUE_SIZE` | Views waiting to be sent, 1 to 10000. A full queue drops the view | `256` | no |
+| `OPERATOR_NAME` | Name of the operator, shown on the imprint and the privacy page. Not a secret, both pages are public | none | yes |
+| `OPERATOR_STREET`, `OPERATOR_POSTAL_CODE`, `OPERATOR_CITY` | Address of the operator | none | yes |
+| `OPERATOR_EMAIL` | Contact address, one `@` with text on both sides | none | yes |
+| `OPERATOR_PHONE` | Phone number. The imprint and the privacy page show it, and leave the line out when unset | unset | no |
+| `OPERATOR_VAT_ID` | VAT ID. The imprint shows it and leaves the section out when unset | unset | no |
+| `OPERATOR_COUNTRY` | Country. The English imprint and privacy page show it, the German ones do not | unset | no |
+| `OPERATOR_REPRESENTATIVE`, `OPERATOR_REGISTER`, `OPERATOR_CONTENT_RESPONSIBLE`, `OPERATOR_DATA_PROTECTION` | Read and validated, but no page shows them yet | unset | no |
 | `FRONTEND_DEV_API_PROXY` | Development only. URL of the API that the frontend forwards `/api/` to, so a compose stack has one origin. The chart never sets it | unset | no |
+
+The five required `OPERATOR_` variables have no default and name nobody in this repository. The
+frontend refuses to start while one is missing, empty or a placeholder such as `TODO` or
+`[Street]`, and reports every refused variable at once. A value has at most 300 characters, no
+control character and no space at either end. A compose stack takes them from `.env`.
 
 ## Page view counting
 

@@ -1,6 +1,8 @@
 suite: API NetworkPolicy
 templates:
   - templates/networkpolicy-api.yaml
+values:
+  - fixtures/operator.yaml
 tests:
   - it: renders one policy by default, named after the API and selecting only its pods
     asserts:

@@ -2,6 +2,8 @@ suite: ServiceMonitor
 # One object per workload, because the two workloads have different selector labels.
 templates:
   - templates/servicemonitor.yaml
+values:
+  - fixtures/operator.yaml
 tests:
   - it: renders nothing by default
     asserts:
