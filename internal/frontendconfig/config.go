@@ -15,6 +15,7 @@ import (
 	"github.com/ostendorf-cloud/govue/clientip"
 	"github.com/ostendorf-cloud/govue/envconf"
 	"github.com/ostendorf-cloud/govue/logging"
+	"github.com/ostendorf-cloud/govue/operator"
 )
 
 // DefaultSiteURL is this site's own production origin. The frontend reads
@@ -31,7 +32,8 @@ const EnvDevAPIProxy = "FRONTEND_DEV_API_PROXY"
 
 // Config is every setting the frontend reads from the environment. The
 // Umami website id and URL are not secrets: the id is public in Umami's own
-// script snippet and the URL is an endpoint name.
+// script snippet and the URL is an endpoint name. The operator facts are
+// public too, they are the imprint, but they print as a fixed text.
 type Config struct {
 	// Addr is the public HTTP listener's address.
 	Addr string
@@ -55,6 +57,11 @@ type Config struct {
 	Umami analytics.Config
 	// DevAPIProxy is FRONTEND_DEV_API_PROXY, empty in production.
 	DevAPIProxy string
+	// Operator is the person or company the imprint and the privacy page
+	// name, read from the OPERATOR_ variables. Five are required, and a
+	// placeholder is refused, so a frontend never starts with a legal page
+	// that names nobody. newServer writes it into every prerendered page.
+	Operator operator.Operator
 }
 
 // Development reports whether the development switch is set. It is true
@@ -97,6 +104,13 @@ func Load(getenv func(string) string) (Config, error) {
 	// LoadConfig reports every problem with the four UMAMI_ variables at
 	// once, and a half set pair is one of them.
 	cfg.Umami, err = analytics.LoadConfig(getenv)
+	if err != nil {
+		problems = append(problems, err)
+	}
+
+	// Load reports every missing or refused OPERATOR_ variable at once, by
+	// name and never by value.
+	cfg.Operator, err = operator.Load(getenv)
 	if err != nil {
 		problems = append(problems, err)
 	}

@@ -252,7 +252,7 @@ describe('ContactView', () => {
       expect(html).toContain('>Contact</h1>')
       expect(html).toContain('name="message"')
       expect(html).toMatch(
-        /<noscript><p[^>]*>The spam protection of this form needs JavaScript\. Without JavaScript you can reach us by email at simon@simon-ostendorf\.de\./,
+        /<noscript><p[^>]*>The spam protection of this form needs JavaScript\. Please enable JavaScript to send a message\./,
       )
     })
 
@@ -261,7 +261,7 @@ describe('ContactView', () => {
 
       expect(html).toContain('>Kontakt</h1>')
       expect(html).toMatch(
-        /<noscript><p[^>]*>Der Spamschutz dieses Formulars braucht JavaScript\. Ohne JavaScript erreichen Sie uns per E-Mail an simon@simon-ostendorf\.de\./,
+        /<noscript><p[^>]*>Der Spamschutz dieses Formulars braucht JavaScript\. Bitte aktivieren Sie JavaScript, um eine Nachricht zu senden\./,
       )
     })
   })

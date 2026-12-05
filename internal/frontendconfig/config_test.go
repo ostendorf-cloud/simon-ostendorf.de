@@ -6,13 +6,36 @@ import (
 	"testing"
 )
 
-// env builds a getenv function over a fixed map, the shape Load expects. A
-// key absent from the map behaves exactly like an unset environment
-// variable: envconf's own lookup returns "".
-func env(values map[string]string) func(string) string {
+// operatorEnv is a fixture operator, five required variables and nothing
+// real: example.test is reserved for documentation.
+func operatorEnv() map[string]string {
+	return map[string]string{
+		"OPERATOR_NAME":        "Example Operator",
+		"OPERATOR_STREET":      "Example Street 1",
+		"OPERATOR_POSTAL_CODE": "12345",
+		"OPERATOR_CITY":        "Exampletown",
+		"OPERATOR_EMAIL":       "operator@example.test",
+	}
+}
+
+// bareEnv builds a getenv function over a fixed map, the shape Load expects,
+// with no operator unless the map carries one. A key absent from the map
+// behaves exactly like an unset environment variable: envconf's own lookup
+// returns "".
+func bareEnv(values map[string]string) func(string) string {
 	return func(key string) string {
 		return values[key]
 	}
+}
+
+// env is bareEnv over the fixture operator plus values, for the tests that are
+// about another variable and must not fail on the required operator.
+func env(values map[string]string) func(string) string {
+	merged := operatorEnv()
+	for k, v := range values {
+		merged[k] = v
+	}
+	return bareEnv(merged)
 }
 
 func TestLoadAppliesDefaultsWhenEverythingIsUnset(t *testing.T) {

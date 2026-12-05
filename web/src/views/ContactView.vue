@@ -4,7 +4,6 @@ import { useI18n } from 'vue-i18n'
 import { createClient, GovueContactForm, GovuePage, legalPath } from '@ostendorf-cloud/govue'
 
 import { isLocale } from '../i18n'
-import { OPERATOR } from '../legal/operator'
 
 // The contact form is govue's. It asks the site's API for a proof of work
 // challenge, solves it in a worker served from this origin and posts the
@@ -38,7 +37,7 @@ const privacyHref = computed(() =>
            and the note says where to write instead. -->
       <noscript>
         <p class="text-sm text-text-muted">
-          {{ t('contact.noscript', { email: OPERATOR.email }) }}
+          {{ t('contact.noscript') }}
         </p>
       </noscript>
     </div>

@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { OPERATOR, STORAGE } from './operator'
+import { STORAGE, telHref, useOperator } from './operator'
+
+const operator = useOperator()
 </script>
 
 <template>
@@ -140,21 +142,33 @@ import { OPERATOR, STORAGE } from './operator'
           Information about the controller
         </h3>
         <p>The controller responsible for data processing on this website is:</p>
-        <p>
-          {{ OPERATOR.name }}<br />
-          {{ OPERATOR.street }}<br />
-          {{ OPERATOR.postalCode }} {{ OPERATOR.city }}, {{ OPERATOR.country }}
-        </p>
-        <p>
-          Phone:
-          <a class="text-accent-text hover:underline" :href="OPERATOR.phoneHref">{{
-            OPERATOR.phone
-          }}</a><br />
-          Email:
-          <a class="text-accent-text hover:underline" :href="`mailto:${OPERATOR.email}`">{{
-            OPERATOR.email
-          }}</a>
-        </p>
+        <!-- The operator comes from the deployment and is read after the mount,
+             so a visitor without JavaScript sees this note and no address. -->
+        <noscript>
+          <p class="text-text-muted">
+            The details of the controller appear only with JavaScript. Please enable JavaScript.
+          </p>
+        </noscript>
+        <template v-if="operator">
+          <p>
+            {{ operator.name }}<br />
+            {{ operator.street }}<br />
+            {{ operator.postalCode }} {{ operator.city
+            }}<template v-if="operator.country">, {{ operator.country }}</template>
+          </p>
+          <p>
+            <template v-if="operator.phone">
+              Phone:
+              <a class="text-accent-text hover:underline" :href="telHref(operator.phone)">{{
+                operator.phone
+              }}</a><br />
+            </template>
+            Email:
+            <a class="text-accent-text hover:underline" :href="`mailto:${operator.email}`">{{
+              operator.email
+            }}</a>
+          </p>
+        </template>
         <p>
           The controller is the natural or legal person who alone, or jointly with others,
           determines the purposes and means of the processing of personal data (such as names, email

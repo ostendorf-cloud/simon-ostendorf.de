@@ -105,7 +105,7 @@
     "heading": "Contact",
     "formTitle": "Send a message",
     "consent": "I agree that my details are processed under the privacy policy and sent by email to Simon Ostendorf to handle my request.",
-    "noscript": "The spam protection of this form needs JavaScript. Without JavaScript you can reach us by email at {email}."
+    "noscript": "The spam protection of this form needs JavaScript. Please enable JavaScript to send a message."
   },
   "notFound": {
     "title": "Page not found",

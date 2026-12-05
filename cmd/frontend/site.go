@@ -14,6 +14,7 @@ import (
 	"github.com/ostendorf-cloud/govue/middleware"
 
 	"github.com/ostendorf-cloud/simon-ostendorf.de/internal/frontendconfig"
+	"github.com/ostendorf-cloud/simon-ostendorf.de/internal/routes"
 )
 
 // The browser bar colours, the two ends of the theme's --color-bg in
@@ -28,6 +29,33 @@ const (
 // languages are the site's two, English first as the default.
 var languages = []string{"en", "de"}
 
+// operatorPlaceholder is the token every prerendered page carries as the
+// content of <meta name="operator">. newServer replaces it with the operator
+// as escaped JSON. web/src/legal/operator.ts holds the same token, and
+// web/scripts/prerender.ts writes it. govue's Inject refuses a build whose
+// page lacks it, so a drift between the three fails the start.
+const operatorPlaceholder = "__SIMON_OSTENDORF_OPERATOR__"
+
+// operatorFiles are the prerendered pages that carry operatorPlaceholder:
+// every route and the 404 page of every language. Every page carries it, not
+// only the legal pages, because the site is a single page app. A visitor who
+// lands on the home page and follows the footer link to the imprint never
+// loads the imprint document, so the facts must already sit in the first one.
+func operatorFiles() ([]string, error) {
+	table, err := routes.Load()
+	if err != nil {
+		return nil, fmt.Errorf("frontend: %w", err)
+	}
+	var files []string
+	for _, code := range languages {
+		for _, r := range table {
+			files = append(files, code+"/"+r.File)
+		}
+		files = append(files, code+"/404.html")
+	}
+	return files, nil
+}
+
 // options are what a test replaces: the client that reaches Umami and the
 // transport that reaches the API in development.
 type options struct {
@@ -39,8 +67,19 @@ type options struct {
 // page views when Umami is configured and forwards /api/ to the API
 // container only with the development switch, FRONTEND_DEV_API_PROXY. The
 // pages, the sitemap and robots.txt carry the origin the build was made
-// with. cfg.SiteURL only names the host page views are reported under.
+// with. cfg.SiteURL only names the host page views are reported under. The
+// operator of the imprint and the privacy page is written into every
+// prerendered page. A build without the placeholder is refused.
 func newServer(cfg frontendconfig.Config, build fs.FS, logger *slog.Logger, o options) (*frontend.Server, error) {
+	files, err := operatorFiles()
+	if err != nil {
+		return nil, err
+	}
+	build, err = cfg.Operator.Inject(build, operatorPlaceholder, files...)
+	if err != nil {
+		return nil, fmt.Errorf("frontend: %w", err)
+	}
+
 	resolver := clientip.NewResolver(cfg.TrustedProxies)
 
 	security := middleware.DefaultSecurity()

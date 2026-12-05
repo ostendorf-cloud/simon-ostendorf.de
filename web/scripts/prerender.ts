@@ -28,6 +28,7 @@ import {
   type Locale,
 } from '../src/i18n'
 import { pagePath, routeTable, type RouteEntry } from '../src/lib/routeTable'
+import { OPERATOR_META, OPERATOR_PLACEHOLDER } from '../src/legal/operator'
 import {
   canonical,
   SITE_URL,
@@ -160,6 +161,7 @@ function renderHead(locale: Locale, route: PageRoute, assets: Assets): string {
     <title>${escapeHtml(title)}</title>
     <meta name="description" content="${escapeHtml(meta.description)}">
     <meta name="robots" content="index, follow">
+    <meta name="${OPERATOR_META}" content="${OPERATOR_PLACEHOLDER}">
     <link rel="canonical" href="${url}">
     ${alternates}
     <meta property="og:type" content="website">

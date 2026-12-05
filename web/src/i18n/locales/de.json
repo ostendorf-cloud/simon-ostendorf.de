@@ -105,7 +105,7 @@
     "heading": "Kontakt",
     "formTitle": "Nachricht senden",
     "consent": "Ich bin damit einverstanden, dass meine Angaben gemäß der Datenschutzerklärung verarbeitet und zur Bearbeitung meiner Anfrage per E-Mail an Simon Ostendorf übermittelt werden.",
-    "noscript": "Der Spamschutz dieses Formulars braucht JavaScript. Ohne JavaScript erreichen Sie uns per E-Mail an {email}."
+    "noscript": "Der Spamschutz dieses Formulars braucht JavaScript. Bitte aktivieren Sie JavaScript, um eine Nachricht zu senden."
   },
   "notFound": {
     "title": "Seite nicht gefunden",

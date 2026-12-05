@@ -29,9 +29,28 @@ const (
 	visitorAddr = "203.0.113.7:4000"
 )
 
+// operatorEnv is a fixture operator, five required variables and nothing
+// real: example.test is reserved for documentation.
+func operatorEnv() map[string]string {
+	return map[string]string{
+		"OPERATOR_NAME":        "Example Operator",
+		"OPERATOR_STREET":      "Example Street 1",
+		"OPERATOR_POSTAL_CODE": "12345",
+		"OPERATOR_CITY":        "Exampletown",
+		"OPERATOR_EMAIL":       "operator@example.test",
+	}
+}
+
+// loadConfig loads env over the fixture operator, which the frontend requires
+// and most tests are not about. A test about the operator sets its own
+// variables, which win.
 func loadConfig(t *testing.T, env map[string]string) frontendconfig.Config {
 	t.Helper()
-	cfg, err := frontendconfig.Load(func(k string) string { return env[k] })
+	merged := operatorEnv()
+	for k, v := range env {
+		merged[k] = v
+	}
+	cfg, err := frontendconfig.Load(func(k string) string { return merged[k] })
 	if err != nil {
 		t.Fatalf("frontendconfig.Load() error = %v", err)
 	}
