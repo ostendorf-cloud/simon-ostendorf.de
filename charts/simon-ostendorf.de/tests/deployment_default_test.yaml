@@ -6,6 +6,8 @@ templates:
   - templates/serviceaccount-api.yaml
   - templates/ingress.yaml
   - templates/httproute.yaml
+values:
+  - fixtures/operator.yaml
 tests:
   - it: renders a Deployment named after the API with its own selector labels
     template: templates/deployment-api.yaml

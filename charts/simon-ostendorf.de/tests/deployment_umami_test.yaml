@@ -2,6 +2,8 @@ suite: page view counting and trusted proxies
 templates:
   - templates/deployment-frontend.yaml
   - templates/deployment-api.yaml
+values:
+  - fixtures/operator.yaml
 tests:
   - it: sets no Umami and no proxy variable on the frontend by default
     template: templates/deployment-frontend.yaml

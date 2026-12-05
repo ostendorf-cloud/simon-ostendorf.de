@@ -10,6 +10,8 @@ set:
     parentRefs:
       name: shared-gateway
       namespace: gateway-system
+values:
+  - fixtures/operator.yaml
 tests:
   - it: fails the render when httpRoute is enabled and parentRefs.name is left empty
     template: templates/httproute.yaml

@@ -6,6 +6,8 @@ templates:
   - templates/deployment-frontend.yaml
   - templates/networkpolicy-frontend.yaml
   - templates/networkpolicy-api.yaml
+values:
+  - fixtures/operator.yaml
 tests:
   - it: renders with the defaults, which name no route and no proxy
     template: templates/deployment-frontend.yaml

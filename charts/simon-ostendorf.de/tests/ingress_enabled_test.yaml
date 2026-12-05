@@ -6,6 +6,8 @@ set:
   ingress:
     enabled: true
     className: nginx
+values:
+  - fixtures/operator.yaml
 tests:
   - it: renders one Ingress with a rule for the apex and one for its www alias
     template: templates/ingress.yaml

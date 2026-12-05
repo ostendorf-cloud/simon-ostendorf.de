@@ -97,6 +97,9 @@ install_release() {
   if [[ -n $values ]]; then
     args+=(--values "$values")
   fi
+  # The five operator values have no default and the chart fails the render without them. They
+  # are made up. The postal code is set as a string: --set would turn 12345 into a number, which
+  # the schema refuses.
   # The chart creates no Secret. ci/egress.yaml names one for the contact form, so every release
   # gets a throwaway one with random contents, made here and gone with the cluster.
   kubectl create namespace "$namespace"
@@ -114,6 +117,11 @@ install_release() {
     --set "api.image.repository=simon-ostendorf-de-api" \
     --set "api.image.tag=${tag}" \
     --set "api.image.pullPolicy=Never" \
+    --set "operator.name=Fixture Operator GmbH" \
+    --set "operator.street=Fixture Street 1" \
+    --set-string "operator.postalCode=12345" \
+    --set "operator.city=Fixtureville" \
+    --set "operator.email=operator@fixture.test" \
     ${args[@]+"${args[@]}"} \
     --wait \
     --timeout "$install_timeout"

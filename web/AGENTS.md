@@ -20,7 +20,8 @@ The Vue 3 single page application. It consumes govue's Vue package as a pnpm git
 - `src/components` holds `AppHeader.vue`, `AppFooter.vue`, the locale switch and the theme
   toggle. The footer is govue's `GovueFooter` with `legal`.
 - `src/legal` holds the site's own imprint and privacy texts, one component per page and
-  language. `operator.ts` is the one place the operator facts live.
+  language. `operator.ts` reads the operator facts the frontend binary injects as a meta tag.
+  The repository holds none, tests use `operator.fixture.ts`.
 - `scripts/prerender.ts` server renders every route of every locale into `cmd/frontend/dist`,
   plus the 404 page per language and `sitemap.xml`. `pnpm run prerender` ends with
   `govue-check-legal`.

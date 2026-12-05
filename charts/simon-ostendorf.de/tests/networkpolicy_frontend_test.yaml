@@ -1,6 +1,8 @@
 suite: frontend NetworkPolicy
 templates:
   - templates/networkpolicy-frontend.yaml
+values:
+  - fixtures/operator.yaml
 tests:
   - it: renders one policy by default, named after the frontend and selecting only its pods
     asserts:
