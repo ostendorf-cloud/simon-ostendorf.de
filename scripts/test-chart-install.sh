@@ -122,6 +122,7 @@ install_release() {
     --set-string "operator.postalCode=12345" \
     --set "operator.city=Fixtureville" \
     --set "operator.email=operator@fixture.test" \
+    --set "config.contactTo=inbox@example.test" \
     ${args[@]+"${args[@]}"} \
     --wait \
     --timeout "$install_timeout"

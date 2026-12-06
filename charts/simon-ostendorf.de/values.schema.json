@@ -300,6 +300,7 @@
     },
     "config": {
       "type": "object",
+      "required": ["contactTo"],
       "properties": {
         "addr": { "type": "string", "minLength": 1 },
         "adminAddr": { "type": "string", "minLength": 1 },
@@ -326,7 +327,10 @@
           "pattern": "^https?://[^/?#@\\s]+/?$",
           "description": "This site's public origin, read by the API only: the challenge audience and the only origin a submission may come from. No path, query, fragment or credentials."
         },
-        "contactTo": { "type": "string", "minLength": 3, "description": "The recipient of every contact mail." },
+        "contactTo": {
+          "type": "string",
+          "description": "Required. The recipient of every contact mail (CONTACT_TO). The chart ships no default: a template fail guard rejects an empty value, not minLength, so the guard's message is the one an operator sees."
+        },
         "contactFrom": { "type": "string", "minLength": 3, "description": "The sender of every contact mail." },
         "smtpHost": {
           "type": "string",

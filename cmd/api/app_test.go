@@ -14,12 +14,21 @@ import (
 	"github.com/ostendorf-cloud/simon-ostendorf.de/internal/apiconfig"
 )
 
+// testContactTo is the invented recipient of every contact mail a test sends,
+// on the reserved domain example.test. CONTACT_TO has no default.
+const testContactTo = "inbox@example.test"
+
 // withDefaults fills every field of cfg a test left zero from the defaults
-// apiconfig.Load applies to an empty environment, so a test names only what
-// it cares about.
+// apiconfig.Load applies to an environment holding only the required
+// CONTACT_TO, so a test names only what it cares about.
 func withDefaults(t *testing.T, cfg apiconfig.Config) apiconfig.Config {
 	t.Helper()
-	d, err := apiconfig.Load(func(string) string { return "" })
+	d, err := apiconfig.Load(func(key string) string {
+		if key == "CONTACT_TO" {
+			return testContactTo
+		}
+		return ""
+	})
 	if err != nil {
 		t.Fatal(err)
 	}

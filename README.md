@@ -56,7 +56,7 @@ The API reads this as well.
 | `SITE_URL` | This site's own public origin. Its host is the audience of every contact challenge and its origin the only one the contact form accepts | `https://simon-ostendorf.de` | no |
 | `CHALLENGE_KEY` | Hex encoded key of at least 32 random bytes that signs the proof of work challenges. Secret. `CHALLENGE_KEY_FILE` reads it from a file | unset, both contact routes answer 503 `not_configured` | no |
 | `CHALLENGE_KEY_PREVIOUS` | The key a rotation replaces, still accepted for verifying. Needs `CHALLENGE_KEY`. Secret. `CHALLENGE_KEY_PREVIOUS_FILE` reads it from a file | unset | no |
-| `CONTACT_TO` | Recipient of every contact mail | `simon@ostendorf.dev` | no |
+| `CONTACT_TO` | Recipient of every contact mail. The API refuses to start without it | none | yes |
 | `CONTACT_FROM` | Sender of every contact mail, `Name <address>` | `simon-ostendorf.de <no-reply@ostendorf.cloud>` | no |
 | `SMTP_HOST` | Mail server the contact form submits through. Port 587 uses STARTTLS, port 465 starts TLS at connect, a server that offers neither is refused | unset, the submission answers 503 `not_configured` | no |
 | `SMTP_PORT` | Port of the mail server | `587` | no |
@@ -136,6 +136,7 @@ owner. Change the fields and the text together.
 ## Container
 
 ```sh
+cp .env.example .env   # CONTACT_TO is required, the five OPERATOR_ values too
 docker compose up --build
 ```
 
@@ -143,6 +144,9 @@ Builds both images from the one multi-stage `Dockerfile` and serves the site at
 `http://localhost:8080`. The `frontend` stage builds the Vue bundle, then a static Go binary,
 then a minimal non-root runtime stage with no shell. The `api` stage skips the Node stage. In
 the compose stack the frontend forwards `/api/` to the API through `FRONTEND_DEV_API_PROXY`.
+
+The copied `.env` carries a made up `CONTACT_TO` on `example.test`, which the API refuses to
+start without. Replace it for a real run.
 
 ```sh
 docker build --target frontend .

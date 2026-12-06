@@ -444,8 +444,10 @@ config:
   # audience of every proof of work challenge, and its origin the only one a contact form
   # submission may come from. A cross origin POST is refused. No path, query or fragment.
   siteUrl: "https://simon-ostendorf.de"
-  # CONTACT_TO: the one recipient of every contact mail, read by the API only.
-  contactTo: "simon@ostendorf.dev"
+  # Required. CONTACT_TO: the one recipient of every contact mail, read by the API only. The
+  # owner's own address, so the chart ships no default: an empty value fails the render, and the
+  # API refuses to start without it.
+  contactTo: ""
   # CONTACT_FROM: the sender of every contact mail, read by the API only. The visitor's address
   # goes into Reply-To, never into From.
   contactFrom: "simon-ostendorf.de <no-reply@ostendorf.cloud>"

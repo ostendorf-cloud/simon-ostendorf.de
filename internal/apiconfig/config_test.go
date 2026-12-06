@@ -17,15 +17,60 @@ func testKey(digit string) string {
 	return strings.Repeat(digit, 64)
 }
 
+// testContactTo is the invented recipient every test loads with, on the
+// reserved domain example.test. CONTACT_TO has no default, so a test that
+// expects Load to succeed needs one.
+const testContactTo = "inbox@example.test"
+
 // env builds a getenv function over a fixed map. A key absent from the map
-// behaves like an unset environment variable.
+// behaves like an unset environment variable. The one exception is
+// CONTACT_TO, which Load requires: it reads testContactTo unless the map
+// names it, an empty value included. A test of the unset case builds its
+// getenv by hand.
 func env(values map[string]string) func(string) string {
 	return func(key string) string {
-		return values[key]
+		if value, ok := values[key]; ok {
+			return value
+		}
+		if key == "CONTACT_TO" {
+			return testContactTo
+		}
+		return ""
 	}
 }
 
-func TestLoadAppliesDefaultsWhenEverythingIsUnset(t *testing.T) {
+// TestLoadRequiresContactTo proves CONTACT_TO has no default: unset, empty
+// and blank all stop the start with a problem naming it, so no recipient
+// address ever lives in the repository. A value that is no mail address is
+// refused too, once.
+func TestLoadRequiresContactTo(t *testing.T) {
+	t.Parallel()
+
+	cases := map[string]func(string) string{
+		"unset":              func(string) string { return "" },
+		"empty":              env(map[string]string{"CONTACT_TO": ""}),
+		"blank":              env(map[string]string{"CONTACT_TO": "  "}),
+		"not a mail address": env(map[string]string{"CONTACT_TO": "not an address"}),
+	}
+	for name, getenv := range cases {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			cfg, err := Load(getenv)
+			if err == nil || !strings.Contains(err.Error(), "CONTACT_TO") {
+				t.Fatalf("Load() error = %v, want a problem naming CONTACT_TO", err)
+			}
+			if n := strings.Count(err.Error(), "CONTACT_TO"); n != 1 {
+				t.Errorf("Load() error = %q names CONTACT_TO %d times, want once", err.Error(), n)
+			}
+			if cfg.ContactTo != nil {
+				t.Errorf("Load() returned ContactTo %v with an error, want the zero Config", cfg.ContactTo)
+			}
+		})
+	}
+}
+
+func TestLoadAppliesDefaultsWhenOnlyTheRecipientIsSet(t *testing.T) {
 	t.Parallel()
 
 	cfg, err := Load(env(nil))
@@ -53,8 +98,8 @@ func TestLoadAppliesDefaultsWhenEverythingIsUnset(t *testing.T) {
 	if cfg.SiteURL.String() != "https://simon-ostendorf.de" {
 		t.Errorf("SiteURL = %q, want the apex", cfg.SiteURL)
 	}
-	if cfg.ContactTo.Address != "simon@ostendorf.dev" {
-		t.Errorf("ContactTo = %q, want the owner's address", cfg.ContactTo.Address)
+	if cfg.ContactTo == nil || cfg.ContactTo.Address != testContactTo {
+		t.Errorf("ContactTo = %v, want %s", cfg.ContactTo, testContactTo)
 	}
 	if cfg.ContactFrom.Name != "simon-ostendorf.de" || cfg.ContactFrom.Address != "no-reply@ostendorf.cloud" {
 		t.Errorf("ContactFrom = %v, want the site name and no-reply@ostendorf.cloud", cfg.ContactFrom)

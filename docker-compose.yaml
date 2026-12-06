@@ -83,6 +83,8 @@ services:
       SITE_URL: "${SITE_URL:-}"
       CHALLENGE_KEY: "${CHALLENGE_KEY:-}"
       CHALLENGE_KEY_PREVIOUS: "${CHALLENGE_KEY_PREVIOUS:-}"
+      # CONTACT_TO is required: the API refuses to start while it is empty.
+      # Set it in .env, see .env.example.
       CONTACT_TO: "${CONTACT_TO:-}"
       CONTACT_FROM: "${CONTACT_FROM:-}"
       SMTP_HOST: "${SMTP_HOST:-}"

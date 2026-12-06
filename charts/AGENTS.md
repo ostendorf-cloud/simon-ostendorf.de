@@ -77,6 +77,10 @@ rendered object name use `simon-ostendorf-de`: a literal dot is invalid in a `Se
   sets no variable. The schema takes strings of at most 300 characters, no control character,
   no outer space. Every suite takes `tests/fixtures/operator.yaml` as `values`, and so do the
   lint and kubeconform targets. `tests/operator_test.yaml` holds the cases.
+- `config.contactTo` is required too and has no default. `templates/deployment-api.yaml` fails
+  the render naming it when empty, and the schema marks it required without `minLength`, so
+  the guard's message is the one shown. `tests/fixtures/operator.yaml` carries an
+  `example.test` value for it, and `tests/contact_to_test.yaml` holds the cases.
 - A new outbound call of a pod is a new target: a `networkPolicy.<target>` value, its schema
   entry with `$ref` to `#/definitions/target`, a rule in the template and a test case.
 - A values override of a default list is asserted to replace it, not to merge into it.

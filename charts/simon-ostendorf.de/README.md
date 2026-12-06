@@ -43,8 +43,9 @@ helm dependency build charts/simon-ostendorf.de
 helm install simon-ostendorf-de charts/simon-ostendorf.de --values operator.yaml
 ```
 
-`operator.yaml` holds the five required `operator.*` values, see "Operator". The chart ships no
-default for them and the install fails while one is empty.
+`operator.yaml` holds the five required `operator.*` values, see "Operator", and
+`config.contactTo`, the recipient of every contact mail. The chart ships no default for them and
+the install fails while one is empty. An empty `config.contactTo` fails the render naming it.
 
 To serve the CV, point the API at cvd:
 
@@ -125,7 +126,8 @@ challenge route answers 200. The API stays ready either way.
   origin a submission may come from. It defaults to `https://simon-ostendorf.de` and reaches
   the API only.
 - `config.contactTo` and `config.contactFrom` (`CONTACT_TO`, `CONTACT_FROM`) are the recipient
-  and the sender.
+  and the sender. `config.contactTo` is required and has no default: an empty value fails the
+  render, and the API refuses to start without `CONTACT_TO`.
 - `config.smtpHost` and `config.smtpPort` (`SMTP_HOST`, `SMTP_PORT`) name the mail server. The
   host has no default and the port defaults to `587` with STARTTLS. Setting the host also
   renders the SMTP egress rule, see "NetworkPolicy".
@@ -396,7 +398,7 @@ shape. The ones most deployments touch:
 | `config.umami.url` | Base URL of the Umami instance (`UMAMI_URL`), read by the frontend only. Not a secret. Counting is on only when this and `config.umami.websiteId` are both set | `""` |
 | `config.umami.websiteId` | The website's UUID in Umami (`UMAMI_WEBSITE_ID`), read by the frontend only. Not a secret | `""` |
 | `config.siteUrl` | Public origin of the site (`SITE_URL`), read by the API only: the challenge audience and the only origin a submission may come from. No path, query or credentials | `https://simon-ostendorf.de` |
-| `config.contactTo` | Recipient of every contact mail (`CONTACT_TO`) | `simon@ostendorf.dev` |
+| `config.contactTo` | Required. Recipient of every contact mail (`CONTACT_TO`). An empty value fails the render | none |
 | `config.contactFrom` | Sender of every contact mail (`CONTACT_FROM`) | `simon-ostendorf.de <no-reply@ostendorf.cloud>` |
 | `config.smtpHost` | Mail server host (`SMTP_HOST`), no scheme or port. Empty renders no `SMTP_HOST` and no mail egress rule, and the form answers 503 | `""` |
 | `config.smtpPort` | Mail server port (`SMTP_PORT`), STARTTLS on `587` | `587` |
@@ -457,7 +459,8 @@ It is a breaking change for an existing release:
   `networkPolicy.cvd.to`.
 - The contact form adds `config.siteUrl`, `config.contactTo`, `config.contactFrom`,
   `config.smtpHost`, `config.smtpPort`, the limits, `existingSecret` and `networkPolicy.smtp`.
-  Without `config.smtpHost` and a Secret the form answers 503 and nothing else changes.
+  Without `config.smtpHost` and a Secret the form answers 503. `config.contactTo` has no
+  default and is required: set it before the upgrade, or the render fails.
 - The API Deployment now uses the `Recreate` strategy, and `api.replicaCount` above `1` fails
   the render. A values file that sets a higher count needs the change before the upgrade.
 - `umami.url` and `umami.websiteId` moved to `config.umami.url` and `config.umami.websiteId`.

@@ -225,8 +225,8 @@ func TestContactDeliversOneMailWithoutACookie(t *testing.T) {
 		t.Fatalf("sent %d mails, want 1", len(sent))
 	}
 	msg := sent[0]
-	if len(msg.To) != 1 || msg.To[0] != "<simon@ostendorf.dev>" && msg.To[0] != "simon@ostendorf.dev" {
-		t.Errorf("To = %v, want the owner's address", msg.To)
+	if len(msg.To) != 1 || msg.To[0] != "<"+testContactTo+">" && msg.To[0] != testContactTo {
+		t.Errorf("To = %v, want the configured CONTACT_TO", msg.To)
 	}
 	if !strings.Contains(msg.From, "no-reply@ostendorf.cloud") || !strings.Contains(msg.From, "simon-ostendorf.de") {
 		t.Errorf("From = %q, want the site sender", msg.From)
@@ -410,8 +410,11 @@ func (s submission) withoutPoW() submission {
 func withSite(t *testing.T, origin string) apiconfig.Config {
 	t.Helper()
 	d, err := apiconfig.Load(func(key string) string {
-		if key == "SITE_URL" {
+		switch key {
+		case "SITE_URL":
 			return origin
+		case "CONTACT_TO":
+			return testContactTo
 		}
 		return ""
 	})

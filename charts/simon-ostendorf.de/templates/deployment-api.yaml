@@ -9,6 +9,14 @@ The guard is here, not in the schema, so a helm-unittest case can hold it on its
 {{- if gt (int .Values.api.replicaCount) 1 }}
 {{- fail (printf "api.replicaCount is %d, at most 1 is allowed: the contact form keeps its rate limits and solved challenges in the memory of one pod" (int .Values.api.replicaCount)) }}
 {{- end }}
+{{- /*
+The recipient of every contact mail is the owner's own address, and the API refuses to start without
+CONTACT_TO, so an empty value fails here first. The guard is here, not in minLength, because the
+default is the empty string and a schema error would hide this message.
+*/}}
+{{- if not (.Values.config.contactTo | default "" | toString | trim) }}
+{{- fail "config.contactTo must be set: it is the recipient of every contact mail, and the API refuses to start without CONTACT_TO. It is the owner's own address, so the chart ships no default." }}
+{{- end }}
 {{- $secretFiles := include "simon-ostendorf-de.api.secretFiles" . | fromYamlArray }}
 apiVersion: apps/v1
 kind: Deployment
@@ -84,10 +92,10 @@ spec:
             - name: TRUSTED_PROXIES
               value: {{ . | quote }}
             {{- end }}
-            # The contact form. SITE_URL, CONTACT_TO and CONTACT_FROM have a
-            # default in the values. Without SMTP_HOST, or without the
-            # challenge key, the routes answer 503 not_configured and the API
-            # stays ready.
+            # The contact form. SITE_URL and CONTACT_FROM have a default in the
+            # values. CONTACT_TO has none and is required, see the guard at the
+            # top. Without SMTP_HOST, or without the challenge key, the routes
+            # answer 503 not_configured and the API stays ready.
             - name: SITE_URL
               value: {{ .Values.config.siteUrl | quote }}
             - name: CONTACT_TO

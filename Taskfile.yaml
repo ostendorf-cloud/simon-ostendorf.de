@@ -76,7 +76,8 @@ tasks:
       NETWORKPOLICY_EGRESS: charts/simon-ostendorf.de/ci/egress.yaml
       # A route needs trusted proxies and a named ingress controller, or the render fails.
       ROUTE_VALUES: charts/simon-ostendorf.de/ci/route.yaml
-      # The five operator values have no default, so every render needs them. They are made up.
+      # The five operator values and config.contactTo have no default, so every render needs
+      # them. They are made up.
       OPERATOR_VALUES: charts/simon-ostendorf.de/tests/fixtures/operator.yaml
     cmds:
       # config.cvd.url is optional: the default values, which render the
@@ -133,7 +134,8 @@ tasks:
       NETWORKPOLICY_EGRESS: charts/simon-ostendorf.de/ci/egress.yaml
       # A route needs trusted proxies and a named ingress controller, or the render fails.
       ROUTE_VALUES: charts/simon-ostendorf.de/ci/route.yaml
-      # The five operator values have no default, so every render needs them. They are made up.
+      # The five operator values and config.contactTo have no default, so every render needs
+      # them. They are made up.
       OPERATOR_VALUES: charts/simon-ostendorf.de/tests/fixtures/operator.yaml
       GATEWAY_API_SCHEMA_1: 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{"{{"}}.Group{{"}}"}}'
       GATEWAY_API_SCHEMA_2: '/{{"{{"}}.ResourceKind{{"}}"}}_{{"{{"}}.ResourceAPIVersion{{"}}"}}.json'

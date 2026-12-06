@@ -6,7 +6,7 @@ templates:
 values:
   - fixtures/operator.yaml
 tests:
-  - it: renders the owner's envelope and the site origin by default
+  - it: renders the fixture recipient, the sender and the site origin by default
     template: templates/deployment-api.yaml
     asserts:
       - contains:
@@ -18,7 +18,7 @@ tests:
           path: spec.template.spec.containers[0].env
           content:
             name: CONTACT_TO
-            value: "simon@ostendorf.dev"
+            value: "inbox@example.test"
       - contains:
           path: spec.template.spec.containers[0].env
           content:

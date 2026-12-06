@@ -27,6 +27,9 @@ nested `AGENTS.md` files that load when a file below their directory is read.
   start. The chart's `operator` block feeds them and fails the render naming each empty
   required value. Pages show `phone` and `vatId`, and `country` on the English pages only. The
   other four optional values reach the frontend and no page shows them. Tests use a fixture.
+- `CONTACT_TO`, the recipient of every contact mail, has no default either. The API refuses
+  to start without it and the chart fails the render on an empty `config.contactTo`. Tests
+  use an address on the reserved domain `example.test`.
 - `internal/routes` is the one route table, `routes.json`.
 - `internal/depsync` holds the tests behind `task check:govue-version`.
 - `web/` is the Vue SPA.
