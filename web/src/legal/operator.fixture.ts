@@ -1,14 +1,14 @@
 import { OPERATOR_META, type Operator } from './operator'
 
 /** OPERATOR_FIXTURE is the operator of every test. It names nobody: the
- *  repository holds no real operator fact, and example.test is reserved for
+ *  repository holds no real operator fact, and example.org is reserved for
  *  documentation. */
 export const OPERATOR_FIXTURE: Required<Operator> = {
   name: 'Example Operator',
   street: 'Example Street 1',
   postalCode: '12345',
   city: 'Exampletown',
-  email: 'operator@example.test',
+  email: 'contact@example.org',
   country: 'Exampleland',
   phone: '+00 000 0000000',
   vatId: 'XX000000000',

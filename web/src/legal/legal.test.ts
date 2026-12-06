@@ -49,6 +49,12 @@ async function textOf(component: typeof ImprintView, locale: Locale): Promise<st
 
 const locales: Locale[] = ['de', 'en']
 
+// The line both legal pages show while the operator is missing, per language. It names nobody.
+const OPERATOR_FALLBACK: Record<Locale, string> = {
+  de: 'Die Angaben zum Betreiber dieser Website werden beim Laden der Seite eingefügt und sind gerade nicht verfügbar. Bitte laden Sie die Seite mit aktiviertem JavaScript neu.',
+  en: 'The details of the operator of this website are added when the page loads and are not available right now. Please reload the page with JavaScript enabled.',
+}
+
 describe('the imprint', () => {
   it.each([
     ['de', ['Kontakt', 'Umsatzsteuer-ID', 'Redaktionell verantwortlich nach § 18 Abs. 2 MStV']],
@@ -109,17 +115,25 @@ describe('the imprint', () => {
   )
 
   it.each(locales)(
-    'states no operator without the facts from the deployment in %s',
+    'shows a status line and names nobody without the facts from the deployment in %s',
     async (locale) => {
       clearOperatorMeta()
       const root = await renderPage(ImprintView, locale)
       const text = await textOf(ImprintView, locale)
       expect(text).not.toContain(OPERATOR_FIXTURE.name)
       expect(root.querySelector('a[href^="mailto:"]')).toBeNull()
-      // The note for a visitor without JavaScript stays in the markup.
-      expect(root.querySelector('noscript')).not.toBeNull()
+      expect(root.querySelector('a[href^="tel:"]')).toBeNull()
+      const status = root.querySelector('[role="status"]')
+      expect(status?.textContent?.trim()).toBe(OPERATOR_FALLBACK[locale])
+      // The line replaces every operator section, so no empty heading is left.
+      expect(root.querySelectorAll('h2')).toHaveLength(0)
     },
   )
+
+  it.each(locales)('shows no status line when the operator is known in %s', async (locale) => {
+    const root = await renderPage(ImprintView, locale)
+    expect(root.querySelector('[role="status"]')).toBeNull()
+  })
 
   it.each(locales)('renders the operator as text, never as markup, in %s', async (locale) => {
     setOperatorMeta({ ...OPERATOR_FIXTURE, name: '<b id="injected">Example</b>' })
@@ -248,15 +262,23 @@ describe('the privacy policy', () => {
   )
 
   it.each(locales)(
-    'states no controller without the facts from the deployment in %s',
+    'shows a status line and names no controller without the facts from the deployment in %s',
     async (locale) => {
       clearOperatorMeta()
       const root = await renderPage(PrivacyView, locale)
       expect(await textOf(PrivacyView, locale)).not.toContain(OPERATOR_FIXTURE.name)
       expect(root.querySelector('a[href^="mailto:"]')).toBeNull()
-      expect(root.querySelector('noscript')).not.toBeNull()
+      expect(root.querySelector('a[href^="tel:"]')).toBeNull()
+      const status = root.querySelectorAll('[role="status"]')
+      expect(status).toHaveLength(1)
+      expect(status[0]?.textContent?.trim()).toBe(OPERATOR_FALLBACK[locale])
     },
   )
+
+  it.each(locales)('shows no status line when the operator is known in %s', async (locale) => {
+    const root = await renderPage(PrivacyView, locale)
+    expect(root.querySelector('[role="status"]')).toBeNull()
+  })
 
   it('keeps the theme key the one govue stores', () => {
     expect(STORAGE.themeKey).toBe('govue-theme')
