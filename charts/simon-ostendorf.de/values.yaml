@@ -350,8 +350,8 @@ httpRoute:
 # or template render that leaves one empty, and the frontend itself refuses to start without
 # them or with a placeholder such as TODO or [Street]. The other values are optional. The pages
 # show phone and vatId when set and leave the line out when empty. country shows on the English
-# imprint and privacy page only. representative, register, contentResponsible and
-# dataProtection reach the frontend but no page shows them yet. Each is fed into the variable
+# imprint and privacy page only. The imprint also shows representative, register and
+# contentResponsible when set, the privacy page shows dataProtection. Each is fed into the variable
 # OPERATOR_ plus its name in capitals, for example postalCode into OPERATOR_POSTAL_CODE. None
 # is a secret: both pages are public. A value is at most 300 characters, has no control
 # character and no leading or trailing space.
