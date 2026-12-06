@@ -44,6 +44,8 @@ talks to cvd. The Ingress routes `/api` here and every other path to `cmd/fronte
 - The limiters, the mail ceiling and the replay set of the challenge live in the memory of this
   one process. The chart keeps one replica and `Recreate` for that reason. Never add a second
   replica without a shared store, which is out of scope.
+- `CONTACT_TO` is required and has no default: an unset, empty, blank or invalid value stops
+  the start with an error naming it. The tests use `inbox@example.test`.
 - Without `CHALLENGE_KEY` both contact routes answer 503 `not_configured`. Without `SMTP_HOST`
   the challenge route works and only the submission answers 503, which is govue's behaviour.
   The API starts and stays ready either way, and govue logs one warning at start.

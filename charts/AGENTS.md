@@ -71,6 +71,16 @@ rendered object name use `simon-ostendorf-de`: a literal dot is invalid in a `Se
   `tests/route_guards_test.yaml` and `tests/deployment_umami_test.yaml`, with `10.42.1.10/32`
   as the single pod example. No case accepts a prefix length 0. `ci/route.yaml` holds the
   values a route needs for the lint and kubeconform combinations.
+- The `operator` block feeds `OPERATOR_*` into the frontend only. The five required values
+  (`name`, `street`, `postalCode`, `city`, `email`) have no default and the guard in
+  `deployment-frontend.yaml` fails the render naming each empty one. An empty optional value
+  sets no variable. The schema takes strings of at most 300 characters, no control character,
+  no outer space. Every suite takes `tests/fixtures/operator.yaml` as `values`, and so do the
+  lint and kubeconform targets. `tests/operator_test.yaml` holds the cases.
+- `config.contactTo` is required too and has no default. `templates/deployment-api.yaml` fails
+  the render naming it when empty, and the schema marks it required without `minLength`, so
+  the guard's message is the one shown. `tests/fixtures/operator.yaml` carries an
+  `example.test` value for it, and `tests/contact_to_test.yaml` holds the cases.
 - A new outbound call of a pod is a new target: a `networkPolicy.<target>` value, its schema
   entry with `$ref` to `#/definitions/target`, a rule in the template and a test case.
 - A values override of a default list is asserted to replace it, not to merge into it.

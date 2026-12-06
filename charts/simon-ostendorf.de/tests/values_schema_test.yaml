@@ -4,6 +4,8 @@ suite: the values schema rejects unknown top level keys
 # false, so such a release fails at install or upgrade time instead.
 templates:
   - templates/deployment-frontend.yaml
+values:
+  - fixtures/operator.yaml
 tests:
   - it: renders with the default values
     asserts:

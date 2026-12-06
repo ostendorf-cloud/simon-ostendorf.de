@@ -6,6 +6,8 @@ suite: the chart never sets FRONTEND_DEV_API_PROXY
 templates:
   - templates/deployment-frontend.yaml
   - templates/deployment-api.yaml
+values:
+  - fixtures/operator.yaml
 tests:
   - it: is absent with the default values
     asserts:

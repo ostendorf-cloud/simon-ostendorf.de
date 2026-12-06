@@ -40,8 +40,12 @@ network. Without it the chart renders no `CVD_URL` and no cvd egress rule, the A
 
 ```sh
 helm dependency build charts/simon-ostendorf.de
-helm install simon-ostendorf-de charts/simon-ostendorf.de
+helm install simon-ostendorf-de charts/simon-ostendorf.de --values operator.yaml
 ```
+
+`operator.yaml` holds the five required `operator.*` values, see "Operator", and
+`config.contactTo`, the recipient of every contact mail. The chart ships no default for them and
+the install fails while one is empty. An empty `config.contactTo` fails the render naming it.
 
 To serve the CV, point the API at cvd:
 
@@ -83,6 +87,22 @@ parts. `config.umami` reaches the frontend only. `config.cvd` reaches the API on
 The chart never sets `FRONTEND_DEV_API_PROXY`. It points the frontend at a development API and
 belongs on a developer's machine only.
 
+## Operator
+
+The imprint and the privacy page name the person behind the site. The chart passes the facts to
+the frontend as `OPERATOR_*` variables. The API reads none.
+
+- The five required values have no default. The render fails and names each empty one.
+- The schema refuses an unknown key, a value that is not a string, a control character, a space
+  at either end and a value over 300 characters. Quote a numeric looking value such as the
+  postal code, or pass it with `--set-string`.
+- The frontend refuses to start when a required value is missing or a placeholder such as
+  `TODO`, `changeme` or `[Postal address]`. The chart cannot see placeholders, the frontend does.
+- An empty optional value sets no variable. The pages show `phone` when set. The imprint shows
+  `vatId` when set. The English imprint and privacy page show `country`, the German ones do not.
+  The pages do not show `representative`, `register`, `contentResponsible` and `dataProtection`
+  yet, setting one changes no page.
+
 ## Replicas
 
 `frontend.replicaCount` defaults to `1` and has no upper bound. The frontend keeps no
@@ -106,7 +126,8 @@ challenge route answers 200. The API stays ready either way.
   origin a submission may come from. It defaults to `https://simon-ostendorf.de` and reaches
   the API only.
 - `config.contactTo` and `config.contactFrom` (`CONTACT_TO`, `CONTACT_FROM`) are the recipient
-  and the sender.
+  and the sender. `config.contactTo` is required and has no default: an empty value fails the
+  render, and the API refuses to start without `CONTACT_TO`.
 - `config.smtpHost` and `config.smtpPort` (`SMTP_HOST`, `SMTP_PORT`) name the mail server. The
   host has no default and the port defaults to `587` with STARTTLS. Setting the host also
   renders the SMTP egress rule, see "NetworkPolicy".
@@ -357,6 +378,18 @@ shape. The ones most deployments touch:
 | `httpRoute.parentRefs.name` | Name of the `Gateway` to attach to. Required when `httpRoute.enabled` is true | `""` |
 | `httpRoute.parentRefs.namespace` | Namespace the `Gateway` lives in. Required when `httpRoute.enabled` is true; see "External routing" above for why this has no same-namespace fallback | `""` |
 | `httpRoute.parentRefs.sectionName` | Specific listener on the `Gateway` to attach to, when it exposes more than one | `""` |
+| `operator.name` | Name of the operator, wired into `OPERATOR_NAME`. Required | `""` |
+| `operator.street` | Street and number, wired into `OPERATOR_STREET`. Required | `""` |
+| `operator.postalCode` | Postal code, wired into `OPERATOR_POSTAL_CODE`. Required | `""` |
+| `operator.city` | City, wired into `OPERATOR_CITY`. Required | `""` |
+| `operator.email` | Contact address, wired into `OPERATOR_EMAIL`. Required | `""` |
+| `operator.country` | Country, wired into `OPERATOR_COUNTRY`. Optional, shown on the English pages only | `""`, unset |
+| `operator.phone` | Phone number, wired into `OPERATOR_PHONE`. Optional, shown on the imprint and the privacy page | `""`, unset |
+| `operator.vatId` | VAT ID, wired into `OPERATOR_VAT_ID`. Optional, shown on the imprint | `""`, unset |
+| `operator.representative` | Authorised representative, wired into `OPERATOR_REPRESENTATIVE`. Optional, not shown yet | `""`, unset |
+| `operator.register` | Register entry, wired into `OPERATOR_REGISTER`. Optional, not shown yet | `""`, unset |
+| `operator.contentResponsible` | Person responsible for the content, wired into `OPERATOR_CONTENT_RESPONSIBLE`. Optional, not shown yet | `""`, unset |
+| `operator.dataProtection` | Data protection contact, wired into `OPERATOR_DATA_PROTECTION`. Optional, not shown yet | `""`, unset |
 | `config.addr` | Address both parts' public HTTP servers listen on | `:8080` |
 | `config.adminAddr` | Address of both parts' admin listeners (`ADMIN_ADDR`); must match each `adminPort` | `:8081` |
 | `config.logLevel` | `debug`, `info`, `warn` or `error` | `info` |
@@ -365,7 +398,7 @@ shape. The ones most deployments touch:
 | `config.umami.url` | Base URL of the Umami instance (`UMAMI_URL`), read by the frontend only. Not a secret. Counting is on only when this and `config.umami.websiteId` are both set | `""` |
 | `config.umami.websiteId` | The website's UUID in Umami (`UMAMI_WEBSITE_ID`), read by the frontend only. Not a secret | `""` |
 | `config.siteUrl` | Public origin of the site (`SITE_URL`), read by the API only: the challenge audience and the only origin a submission may come from. No path, query or credentials | `https://simon-ostendorf.de` |
-| `config.contactTo` | Recipient of every contact mail (`CONTACT_TO`) | `simon@ostendorf.dev` |
+| `config.contactTo` | Required. Recipient of every contact mail (`CONTACT_TO`). An empty value fails the render | none |
 | `config.contactFrom` | Sender of every contact mail (`CONTACT_FROM`) | `simon-ostendorf.de <no-reply@ostendorf.cloud>` |
 | `config.smtpHost` | Mail server host (`SMTP_HOST`), no scheme or port. Empty renders no `SMTP_HOST` and no mail egress rule, and the form answers 503 | `""` |
 | `config.smtpPort` | Mail server port (`SMTP_PORT`), STARTTLS on `587` | `587` |
@@ -426,7 +459,8 @@ It is a breaking change for an existing release:
   `networkPolicy.cvd.to`.
 - The contact form adds `config.siteUrl`, `config.contactTo`, `config.contactFrom`,
   `config.smtpHost`, `config.smtpPort`, the limits, `existingSecret` and `networkPolicy.smtp`.
-  Without `config.smtpHost` and a Secret the form answers 503 and nothing else changes.
+  Without `config.smtpHost` and a Secret the form answers 503. `config.contactTo` has no
+  default and is required: set it before the upgrade, or the render fails.
 - The API Deployment now uses the `Recreate` strategy, and `api.replicaCount` above `1` fails
   the render. A values file that sets a higher count needs the change before the upgrade.
 - `umami.url` and `umami.websiteId` moved to `config.umami.url` and `config.umami.websiteId`.

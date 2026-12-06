@@ -76,23 +76,34 @@ tasks:
       NETWORKPOLICY_EGRESS: charts/simon-ostendorf.de/ci/egress.yaml
       # A route needs trusted proxies and a named ingress controller, or the render fails.
       ROUTE_VALUES: charts/simon-ostendorf.de/ci/route.yaml
+      # The five operator values and config.contactTo have no default, so every render needs
+      # them. They are made up.
+      OPERATOR_VALUES: charts/simon-ostendorf.de/tests/fixtures/operator.yaml
     cmds:
       # config.cvd.url is optional: the default values, which render the
       # policy without a target, and the policy off lint on their own, the
       # others cover it set.
-      - helm lint charts/simon-ostendorf.de
-      - helm lint charts/simon-ostendorf.de --set {{.CVD_SET}}
+      - helm lint charts/simon-ostendorf.de --values {{.OPERATOR_VALUES}}
+      - helm lint charts/simon-ostendorf.de --values {{.OPERATOR_VALUES}} --set {{.CVD_SET}}
       - >-
         helm lint charts/simon-ostendorf.de
+        --values {{.OPERATOR_VALUES}}
         --values {{.ROUTE_VALUES}}
         --set {{.CVD_SET}},{{.INGRESS_SET1}},{{.INGRESS_SET2}}
       - >-
         helm lint charts/simon-ostendorf.de
+        --values {{.OPERATOR_VALUES}}
         --values {{.ROUTE_VALUES}}
         --set {{.CVD_SET}},{{.HTTPROUTE_SET1}},{{.HTTPROUTE_SET2}}
-      - helm lint charts/simon-ostendorf.de --set {{.NETWORKPOLICY_OFF}}
-      - helm lint charts/simon-ostendorf.de --values {{.NETWORKPOLICY_EGRESS}}
-      - helm lint charts/simon-ostendorf.de --set metrics.serviceMonitor.enabled=true
+      - helm lint charts/simon-ostendorf.de --values {{.OPERATOR_VALUES}} --set {{.NETWORKPOLICY_OFF}}
+      - >-
+        helm lint charts/simon-ostendorf.de
+        --values {{.OPERATOR_VALUES}}
+        --values {{.NETWORKPOLICY_EGRESS}}
+      - >-
+        helm lint charts/simon-ostendorf.de
+        --values {{.OPERATOR_VALUES}}
+        --set metrics.serviceMonitor.enabled=true
 
   # The chart depends on the ostendorf-netpol library chart from ghcr. Every target that reads the
   # chart builds the dependency first. Chart.yaml pins the exact version and no Chart.lock is
@@ -123,6 +134,9 @@ tasks:
       NETWORKPOLICY_EGRESS: charts/simon-ostendorf.de/ci/egress.yaml
       # A route needs trusted proxies and a named ingress controller, or the render fails.
       ROUTE_VALUES: charts/simon-ostendorf.de/ci/route.yaml
+      # The five operator values and config.contactTo have no default, so every render needs
+      # them. They are made up.
+      OPERATOR_VALUES: charts/simon-ostendorf.de/tests/fixtures/operator.yaml
       GATEWAY_API_SCHEMA_1: 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{"{{"}}.Group{{"}}"}}'
       GATEWAY_API_SCHEMA_2: '/{{"{{"}}.ResourceKind{{"}}"}}_{{"{{"}}.ResourceAPIVersion{{"}}"}}.json'
     cmds:
@@ -130,38 +144,58 @@ tasks:
       # it validate on their own, the others cover it set.
       - >-
         helm template charts/simon-ostendorf.de
+        --values {{.OPERATOR_VALUES}}
+        | kubeconform -strict -summary -schema-location default
+        -schema-location '{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}'
+      # The seven optional operator values render their variables.
+      - >-
+        helm template charts/simon-ostendorf.de
+        --values {{.OPERATOR_VALUES}}
+        --set operator.country=Fixtureland
+        --set 'operator.phone=+00 123 456789'
+        --set 'operator.representative=Fixture Representative'
+        --set 'operator.register=Fixture Register 1'
+        --set operator.vatId=XX123456789
+        --set 'operator.contentResponsible=Fixture Editor'
+        --set operator.dataProtection=privacy@fixture.test
         | kubeconform -strict -summary -schema-location default
         -schema-location '{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}'
       - >-
         helm template charts/simon-ostendorf.de
+        --values {{.OPERATOR_VALUES}}
         --set {{.CVD_SET}}
         | kubeconform -strict -summary -schema-location default
         -schema-location '{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}'
       - >-
         helm template charts/simon-ostendorf.de
+        --values {{.OPERATOR_VALUES}}
         --values {{.ROUTE_VALUES}}
         --set {{.CVD_SET}},{{.INGRESS_SET1}},{{.INGRESS_SET2}}
         | kubeconform -strict -summary -schema-location default
         -schema-location '{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}'
       - >-
         helm template charts/simon-ostendorf.de
+        --values {{.OPERATOR_VALUES}}
         --values {{.ROUTE_VALUES}}
         --set {{.CVD_SET}},{{.HTTPROUTE_SET1}},{{.HTTPROUTE_SET2}}
         | kubeconform -strict -summary -schema-location default
         -schema-location '{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}'
       - >-
         helm template charts/simon-ostendorf.de
+        --values {{.OPERATOR_VALUES}}
         --set {{.NETWORKPOLICY_OFF}}
         | kubeconform -strict -summary -schema-location default
         -schema-location '{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}'
       - >-
         helm template charts/simon-ostendorf.de
+        --values {{.OPERATOR_VALUES}}
         --values {{.NETWORKPOLICY_EGRESS}}
         | kubeconform -strict -summary -schema-location default
         -schema-location '{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}'
       # The ServiceMonitor is a Prometheus Operator CRD, found in the same catalog.
       - >-
         helm template charts/simon-ostendorf.de
+        --values {{.OPERATOR_VALUES}}
         --set metrics.serviceMonitor.enabled=true
         | kubeconform -strict -summary -schema-location default
         -schema-location '{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}'

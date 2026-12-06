@@ -3,6 +3,8 @@ suite: config.trustedProxies refuses a range with the prefix length 0
 # renders templates/deployment-frontend.yaml and asserts the schema path in the error.
 templates:
   - templates/deployment-frontend.yaml
+values:
+  - fixtures/operator.yaml
 tests:
   - it: fails schema validation for an IPv4 range with the prefix length 0
     set:

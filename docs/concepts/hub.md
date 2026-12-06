@@ -99,9 +99,9 @@
 - **Contact: govue's contact form, delivered by mail.** The contact page shows govue's
   `GovueContactForm`. The API serves govue's `contact` handlers at `/api/v1/contact/challenge`
   and `/api/v1/contact`. A visitor ticks a consent box, the browser solves a proof of work in a
-  worker from the site's own origin, and the API sends one mail to `simon@ostendorf.dev` from
-  `simon-ostendorf.de <no-reply@ostendorf.cloud>` through `mail.ostendorf.cloud` on port 587
-  with STARTTLS.
+  worker from the site's own origin, and the API sends one mail to the address in the required
+  `CONTACT_TO` from `simon-ostendorf.de <no-reply@ostendorf.cloud>` through
+  `mail.ostendorf.cloud` on port 587 with STARTTLS.
   - The form is stateless: no cookie, no session, no CSRF token. The origin check, a signed
     single use challenge and three rate limits plus a mail ceiling protect it.
   - The limiters and the replay record of solved challenges live in the memory of the API

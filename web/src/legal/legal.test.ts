@@ -1,13 +1,21 @@
 import { render } from '@testing-library/vue'
-import { describe, expect, it } from 'vitest'
-import type { App, Plugin } from 'vue'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { nextTick, type App, type Plugin } from 'vue'
 
 import AppFooter from '../components/AppFooter.vue'
 import { createAppI18n, installI18n, type Locale } from '../i18n'
 import { routeTable } from '../lib/routeTable'
 import ImprintView from '../views/ImprintView.vue'
 import PrivacyView from '../views/PrivacyView.vue'
-import { OPERATOR, STORAGE } from './operator'
+import { clearOperatorMeta, OPERATOR_FIXTURE, setOperatorMeta } from './operator.fixture'
+import { STORAGE, telHref } from './operator'
+
+// The operator is read from the page after the mount, so every test renders with the fixture
+// operator in the document head and waits one tick for it to appear.
+beforeEach(() => {
+  setOperatorMeta(OPERATOR_FIXTURE)
+})
+afterEach(clearOperatorMeta)
 
 // The texts follow the ostendorf.tech texts, adapted to what this site does. These tests pin
 // the structure and the facts the adaptation rests on, so a later edit cannot drop a section
@@ -27,14 +35,16 @@ function appPlugins(locale: Locale): Plugin[] {
   return plugins
 }
 
-function renderPage(component: typeof ImprintView, locale: Locale): HTMLElement {
-  return render(component, { global: { plugins: appPlugins(locale) } }).container as HTMLElement
+async function renderPage(component: typeof ImprintView, locale: Locale): Promise<HTMLElement> {
+  const { container } = render(component, { global: { plugins: appPlugins(locale) } })
+  await nextTick()
+  return container as HTMLElement
 }
 
 /** textOf is the rendered text of a page with its whitespace collapsed, so a
  *  pinned clause does not depend on how the template wraps its lines. */
-function textOf(component: typeof ImprintView, locale: Locale): string {
-  return (renderPage(component, locale).textContent ?? '').replace(/\s+/g, ' ')
+async function textOf(component: typeof ImprintView, locale: Locale): Promise<string> {
+  return ((await renderPage(component, locale)).textContent ?? '').replace(/\s+/g, ' ')
 }
 
 const locales: Locale[] = ['de', 'en']
@@ -43,33 +53,83 @@ describe('the imprint', () => {
   it.each([
     ['de', ['Kontakt', 'Umsatzsteuer-ID', 'Redaktionell verantwortlich nach § 18 Abs. 2 MStV']],
     ['en', ['Contact', 'VAT ID', 'Editorially responsible under Section 18(2)']],
-  ] as const)('has the sections of the ostendorf.tech imprint in %s', (locale, headings) => {
-    const text = textOf(ImprintView, locale)
+  ] as const)('has the sections of the ostendorf.tech imprint in %s', async (locale, headings) => {
+    const text = await textOf(ImprintView, locale)
     for (const heading of headings) {
       expect(text).toContain(heading)
     }
   })
 
-  it.each(locales)('has one h1 and states the operator in %s', (locale) => {
-    const root = renderPage(ImprintView, locale)
+  it.each(locales)('has one h1 and states the operator in %s', async (locale) => {
+    const root = await renderPage(ImprintView, locale)
     expect(root.querySelectorAll('h1')).toHaveLength(1)
-    const text = textOf(ImprintView, locale)
+    const text = await textOf(ImprintView, locale)
     for (const fact of [
-      OPERATOR.name,
-      OPERATOR.street,
-      `${OPERATOR.postalCode} ${OPERATOR.city}`,
-      OPERATOR.phone,
-      OPERATOR.email,
-      OPERATOR.vatId,
+      OPERATOR_FIXTURE.name,
+      OPERATOR_FIXTURE.street,
+      `${OPERATOR_FIXTURE.postalCode} ${OPERATOR_FIXTURE.city}`,
+      OPERATOR_FIXTURE.phone,
+      OPERATOR_FIXTURE.email,
+      OPERATOR_FIXTURE.vatId,
     ]) {
       expect(text).toContain(fact)
     }
-    expect(root.querySelector(`a[href="${OPERATOR.phoneHref}"]`)).not.toBeNull()
-    expect(root.querySelector(`a[href="mailto:${OPERATOR.email}"]`)).not.toBeNull()
+    expect(root.querySelector(`a[href="${telHref(OPERATOR_FIXTURE.phone)}"]`)).not.toBeNull()
+    expect(root.querySelector(`a[href="mailto:${OPERATOR_FIXTURE.email}"]`)).not.toBeNull()
   })
 
-  it.each(locales)('has no dispute resolution section in %s', (locale) => {
-    const text = textOf(ImprintView, locale).toLowerCase()
+  it('shows the country in English only, as the English text always did', async () => {
+    expect(await textOf(ImprintView, 'en')).toContain(
+      `${OPERATOR_FIXTURE.city}, ${OPERATOR_FIXTURE.country}`,
+    )
+    expect(await textOf(ImprintView, 'de')).not.toContain(OPERATOR_FIXTURE.country)
+  })
+
+  it.each(locales)(
+    'leaves out the lines of an optional value the deployment did not set in %s',
+    async (locale) => {
+      setOperatorMeta({
+        name: OPERATOR_FIXTURE.name,
+        street: OPERATOR_FIXTURE.street,
+        postalCode: OPERATOR_FIXTURE.postalCode,
+        city: OPERATOR_FIXTURE.city,
+        email: OPERATOR_FIXTURE.email,
+      })
+      const root = await renderPage(ImprintView, locale)
+      const text = await textOf(ImprintView, locale)
+      expect(text).toContain(OPERATOR_FIXTURE.email)
+      expect(text).not.toContain(OPERATOR_FIXTURE.phone)
+      expect(text).not.toContain(OPERATOR_FIXTURE.vatId)
+      expect(text).not.toContain(OPERATOR_FIXTURE.country)
+      expect(text).not.toMatch(/Umsatzsteuer-ID|VAT ID/)
+      expect(root.querySelector('a[href^="tel:"]')).toBeNull()
+      // No dangling comma after the city when there is no country.
+      expect(text).not.toContain(`${OPERATOR_FIXTURE.city},`)
+    },
+  )
+
+  it.each(locales)(
+    'states no operator without the facts from the deployment in %s',
+    async (locale) => {
+      clearOperatorMeta()
+      const root = await renderPage(ImprintView, locale)
+      const text = await textOf(ImprintView, locale)
+      expect(text).not.toContain(OPERATOR_FIXTURE.name)
+      expect(root.querySelector('a[href^="mailto:"]')).toBeNull()
+      // The note for a visitor without JavaScript stays in the markup.
+      expect(root.querySelector('noscript')).not.toBeNull()
+    },
+  )
+
+  it.each(locales)('renders the operator as text, never as markup, in %s', async (locale) => {
+    setOperatorMeta({ ...OPERATOR_FIXTURE, name: '<b id="injected">Example</b>' })
+    const root = await renderPage(ImprintView, locale)
+    expect(root.querySelector('#injected')).toBeNull()
+    expect(root.textContent).toContain('<b id="injected">Example</b>')
+  })
+
+  it.each(locales)('has no dispute resolution section in %s', async (locale) => {
+    const text = (await textOf(ImprintView, locale)).toLowerCase()
     for (const banned of [
       'streitbeilegung',
       'verbraucherschlichtung',
@@ -81,13 +141,17 @@ describe('the imprint', () => {
     }
   })
 
-  it('says which language is the binding one', () => {
-    expect(textOf(ImprintView, 'de')).toContain('Rechtlich verbindlich ist die deutsche Fassung.')
-    expect(textOf(ImprintView, 'en')).toContain('The German version is the legally binding one.')
+  it('says which language is the binding one', async () => {
+    expect(await textOf(ImprintView, 'de')).toContain(
+      'Rechtlich verbindlich ist die deutsche Fassung.',
+    )
+    expect(await textOf(ImprintView, 'en')).toContain(
+      'The German version is the legally binding one.',
+    )
   })
 
-  it('links the English imprint to the German one', () => {
-    const link = renderPage(ImprintView, 'en').querySelector('a[hreflang="de"]')
+  it('links the English imprint to the German one', async () => {
+    const link = (await renderPage(ImprintView, 'en')).querySelector('a[hreflang="de"]')
     expect(link?.getAttribute('href')).toBe('/de/imprint')
   })
 })
@@ -138,30 +202,61 @@ describe('the privacy policy', () => {
         'Links to other providers',
       ],
     ],
-  ] as const)('has the sections of the ostendorf.tech policy in %s', (locale, headings) => {
-    const root = renderPage(PrivacyView, locale)
+  ] as const)('has the sections of the ostendorf.tech policy in %s', async (locale, headings) => {
+    const root = await renderPage(PrivacyView, locale)
     const found = [...root.querySelectorAll('h2, h3')].map((h) =>
       (h.textContent ?? '').replace(/\s+/g, ' ').trim(),
     )
     expect(headings.filter((heading) => !found.includes(heading))).toEqual([])
   })
 
-  it.each(locales)('has one h1 and names the controller and the storage key in %s', (locale) => {
-    const root = renderPage(PrivacyView, locale)
-    expect(root.querySelectorAll('h1')).toHaveLength(1)
-    const text = textOf(PrivacyView, locale)
-    for (const fact of [
-      OPERATOR.name,
-      OPERATOR.street,
-      `${OPERATOR.postalCode} ${OPERATOR.city}`,
-      OPERATOR.phone,
-      OPERATOR.email,
-      STORAGE.themeKey,
-    ]) {
-      expect(text).toContain(fact)
-    }
-    expect(root.querySelector(`a[href="mailto:${OPERATOR.email}"]`)).not.toBeNull()
-  })
+  it.each(locales)(
+    'has one h1 and names the controller and the storage key in %s',
+    async (locale) => {
+      const root = await renderPage(PrivacyView, locale)
+      expect(root.querySelectorAll('h1')).toHaveLength(1)
+      const text = await textOf(PrivacyView, locale)
+      for (const fact of [
+        OPERATOR_FIXTURE.name,
+        OPERATOR_FIXTURE.street,
+        `${OPERATOR_FIXTURE.postalCode} ${OPERATOR_FIXTURE.city}`,
+        OPERATOR_FIXTURE.phone,
+        OPERATOR_FIXTURE.email,
+        STORAGE.themeKey,
+      ]) {
+        expect(text).toContain(fact)
+      }
+      expect(root.querySelector(`a[href="${telHref(OPERATOR_FIXTURE.phone)}"]`)).not.toBeNull()
+      expect(root.querySelector(`a[href="mailto:${OPERATOR_FIXTURE.email}"]`)).not.toBeNull()
+    },
+  )
+
+  it.each(locales)(
+    'leaves out the phone line when the deployment sets no phone in %s',
+    async (locale) => {
+      setOperatorMeta({
+        name: OPERATOR_FIXTURE.name,
+        street: OPERATOR_FIXTURE.street,
+        postalCode: OPERATOR_FIXTURE.postalCode,
+        city: OPERATOR_FIXTURE.city,
+        email: OPERATOR_FIXTURE.email,
+      })
+      const root = await renderPage(PrivacyView, locale)
+      expect(await textOf(PrivacyView, locale)).toContain(OPERATOR_FIXTURE.email)
+      expect(root.querySelector('a[href^="tel:"]')).toBeNull()
+    },
+  )
+
+  it.each(locales)(
+    'states no controller without the facts from the deployment in %s',
+    async (locale) => {
+      clearOperatorMeta()
+      const root = await renderPage(PrivacyView, locale)
+      expect(await textOf(PrivacyView, locale)).not.toContain(OPERATOR_FIXTURE.name)
+      expect(root.querySelector('a[href^="mailto:"]')).toBeNull()
+      expect(root.querySelector('noscript')).not.toBeNull()
+    },
+  )
 
   it('keeps the theme key the one govue stores', () => {
     expect(STORAGE.themeKey).toBe('govue-theme')
@@ -291,22 +386,25 @@ describe('the privacy policy', () => {
         'The form sets no cookie and stores nothing in your browser.',
       ],
     ],
-  ] as const)('pins the claims about what the site collects and keeps in %s', (locale, clauses) => {
-    const text = textOf(PrivacyView, locale)
-    expect(clauses.filter((clause) => !text.includes(clause))).toEqual([])
-  })
+  ] as const)(
+    'pins the claims about what the site collects and keeps in %s',
+    async (locale, clauses) => {
+      const text = await textOf(PrivacyView, locale)
+      expect(clauses.filter((clause) => !text.includes(clause))).toEqual([])
+    },
+  )
 
   it.each([
     ['de', ['kein Kontaktformular', 'keine Formulare', 'Es gibt kein Formular']],
     ['en', ['no contact form', 'no form', 'There is no form']],
-  ] as const)('does not say the site has no contact form in %s', (locale, phrases) => {
+  ] as const)('does not say the site has no contact form in %s', async (locale, phrases) => {
     // The contact page has a form now, and the text describes it.
-    const text = textOf(PrivacyView, locale)
+    const text = await textOf(PrivacyView, locale)
     expect(phrases.filter((phrase) => text.includes(phrase))).toEqual([])
   })
 
-  it.each(locales)('names every external destination the pages link to in %s', (locale) => {
-    const text = textOf(PrivacyView, locale)
+  it.each(locales)('names every external destination the pages link to in %s', async (locale) => {
+    const text = await textOf(PrivacyView, locale)
     for (const name of ['ostendorf.dev', 'ostendorf.tech', 'GitHub']) {
       expect(text).toContain(name)
     }
@@ -315,10 +413,10 @@ describe('the privacy policy', () => {
   it.each([
     ['de', ['Sprach-Cookie', 'govue-language', 'Kontaktdatei']],
     ['en', ['language cookie', 'govue-language', 'contact file']],
-  ] as const)('does not claim a cookie or a download in %s', (locale, phrases) => {
+  ] as const)('does not claim a cookie or a download in %s', async (locale, phrases) => {
     // The site sets no cookie and offers no file download. The text of the template that
     // says so is dropped.
-    const text = textOf(PrivacyView, locale)
+    const text = await textOf(PrivacyView, locale)
     expect(phrases.filter((phrase) => text.includes(phrase))).toEqual([])
   })
 
@@ -351,8 +449,8 @@ describe('the privacy policy', () => {
     ],
   ] as const)(
     'drops the sections of ostendorf.tech this site has no basis for in %s',
-    (locale, dropped) => {
-      const text = textOf(PrivacyView, locale)
+    async (locale, dropped) => {
+      const text = await textOf(PrivacyView, locale)
       for (const phrase of dropped) {
         expect(text).not.toContain(phrase)
       }
@@ -374,36 +472,39 @@ describe('the privacy policy', () => {
       'en',
       ['business activities', 'customers', 'data processing agreement', 'joint controllership'],
     ],
-  ] as const)('names no business, customers or processing agreements in %s', (locale, phrases) => {
-    // The site sells nothing and has no customers. The recipients passage of
-    // ostendorf.tech that speaks of them is dropped. "Auftragsverarbeiter" alone stays
-    // allowed: the hosting section says there is none.
-    const text = textOf(PrivacyView, locale)
-    expect(phrases.filter((phrase) => text.includes(phrase))).toEqual([])
-  })
+  ] as const)(
+    'names no business, customers or processing agreements in %s',
+    async (locale, phrases) => {
+      // The site sells nothing and has no customers. The recipients passage of
+      // ostendorf.tech that speaks of them is dropped. "Auftragsverarbeiter" alone stays
+      // allowed: the hosting section says there is none.
+      const text = await textOf(PrivacyView, locale)
+      expect(phrases.filter((phrase) => text.includes(phrase))).toEqual([])
+    },
+  )
 
-  it.each(locales)('has no dispute resolution section in %s', (locale) => {
-    const text = textOf(PrivacyView, locale).toLowerCase()
+  it.each(locales)('has no dispute resolution section in %s', async (locale) => {
+    const text = (await textOf(PrivacyView, locale)).toLowerCase()
     expect(text).not.toContain('streitbeilegung')
     expect(text).not.toContain('dispute resolution')
   })
 
-  it.each(locales)('uses the pseudonymous wording, not "anonymous", in %s', (locale) => {
-    const text = textOf(PrivacyView, locale)
+  it.each(locales)('uses the pseudonymous wording, not "anonymous", in %s', async (locale) => {
+    const text = await textOf(PrivacyView, locale)
     expect(text).not.toMatch(/anonym/i)
     expect(text).toContain(locale === 'de' ? 'pseudonyme Kennung' : 'pseudonymous identifier')
   })
 
-  it('names no hosting provider and no home hosting', () => {
+  it('names no hosting provider and no home hosting', async () => {
     for (const locale of locales) {
-      const text = textOf(PrivacyView, locale)
+      const text = await textOf(PrivacyView, locale)
       expect(text).not.toMatch(/zu hause|at home|at my home/i)
       expect(text).not.toMatch(/hetzner|strato|ionos|ovh|aws|amazon/i)
     }
   })
 
-  it('links the English policy to the German one', () => {
-    const link = renderPage(PrivacyView, 'en').querySelector('a[hreflang="de"]')
+  it('links the English policy to the German one', async () => {
+    const link = (await renderPage(PrivacyView, 'en')).querySelector('a[hreflang="de"]')
     expect(link?.getAttribute('href')).toBe('/de/privacy')
   })
 })
@@ -412,24 +513,27 @@ describe('the German and English texts', () => {
   it.each([
     ['imprint', ImprintView],
     ['privacy', PrivacyView],
-  ] as const)('say the same: one heading per chapter in both languages (%s)', (_name, view) => {
-    const headings = (locale: Locale) =>
-      renderPage(view, locale).querySelectorAll('h2, h3, h4').length
-    expect(headings('en')).toBe(headings('de'))
+  ] as const)(
+    'say the same: one heading per chapter in both languages (%s)',
+    async (_name, view) => {
+      const headings = async (locale: Locale) =>
+        (await renderPage(view, locale)).querySelectorAll('h2, h3, h4').length
+      expect(await headings('en')).toBe(await headings('de'))
+    },
+  )
+
+  it('mark the English privacy and imprint pages as a translation of the binding German text', async () => {
+    expect((await renderPage(ImprintView, 'en')).textContent).toContain('legally binding')
+    expect((await renderPage(PrivacyView, 'en')).textContent).toContain('legally binding')
   })
 
-  it('mark the English privacy and imprint pages as a translation of the binding German text', () => {
-    expect(renderPage(ImprintView, 'en').textContent).toContain('legally binding')
-    expect(renderPage(PrivacyView, 'en').textContent).toContain('legally binding')
-  })
-
-  it('link the same external addresses in both languages', () => {
-    const hrefs = (locale: Locale) =>
-      [...renderPage(PrivacyView, locale).querySelectorAll('a')]
+  it('link the same external addresses in both languages', async () => {
+    const hrefs = async (locale: Locale) =>
+      [...(await renderPage(PrivacyView, locale)).querySelectorAll('a')]
         .map((a) => a.getAttribute('href'))
         .filter((href) => href !== null && !href.startsWith('/'))
         .sort()
-    expect(hrefs('en')).toEqual(hrefs('de'))
+    expect(await hrefs('en')).toEqual(await hrefs('de'))
   })
 })
 

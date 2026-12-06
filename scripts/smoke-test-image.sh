@@ -8,8 +8,9 @@
 # endpoint yet. Run by the docker-build job in .github/workflows/checks.yaml
 # right after it builds and loads the image, so this never needs a registry.
 #
-# The container starts with no configuration but ALLOW_PLAIN_HTTP: neither
-# image holds a secret.
+# The container starts with ALLOW_PLAIN_HTTP and the required variables with
+# made up values: the five OPERATOR_ ones for the frontend and CONTACT_TO for
+# the API, without which they refuse to start. Neither image holds a secret.
 set -euo pipefail
 
 if [[ $# -ne 2 || ($2 != "frontend" && $2 != "api") ]]; then
@@ -37,6 +38,27 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# The frontend names the operator on the imprint and the privacy page and
+# refuses to start without the five required facts. They are made up here and
+# name nobody. The API reads no operator fact, but it refuses to start without
+# CONTACT_TO, so it gets an invented recipient on the reserved domain
+# example.test.
+operator_env=()
+case "$kind" in
+  frontend)
+    operator_env=(
+      --env "OPERATOR_NAME=Fixture Operator GmbH"
+      --env "OPERATOR_STREET=Fixture Street 1"
+      --env "OPERATOR_POSTAL_CODE=12345"
+      --env "OPERATOR_CITY=Fixtureville"
+      --env "OPERATOR_EMAIL=operator@fixture.test"
+    )
+    ;;
+  api)
+    operator_env=(--env "CONTACT_TO=inbox@example.test")
+    ;;
+esac
+
 # ALLOW_PLAIN_HTTP matches docker-compose.yaml's own local run: this
 # script talks to the container directly over plain HTTP, with nothing
 # terminating TLS in front of it, unlike the chart's own default.
@@ -46,6 +68,7 @@ docker run \
   --publish "127.0.0.1:8080:8080" \
   --publish "127.0.0.1:8081:8081" \
   --env "ALLOW_PLAIN_HTTP=true" \
+  ${operator_env[@]+"${operator_env[@]}"} \
   "$image" >/dev/null
 
 # wait_for_health polls /healthz on the admin listener for up to

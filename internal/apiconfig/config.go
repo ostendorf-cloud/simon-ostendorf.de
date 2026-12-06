@@ -27,9 +27,9 @@ const (
 	// DefaultSiteURL is this site's own production origin: the challenge is
 	// bound to its host and the contact form trusts its origin.
 	DefaultSiteURL = "https://simon-ostendorf.de"
-	// DefaultContactTo and DefaultContactFrom are the fixed envelope of every
-	// contact mail, the owner's decision of 2026-12-03.
-	DefaultContactTo   = "simon@ostendorf.dev"
+	// DefaultContactFrom is the envelope sender of every contact mail, the
+	// owner's decision of 2026-12-03. The recipient has no default: CONTACT_TO
+	// is required.
 	DefaultContactFrom = "simon-ostendorf.de <no-reply@ostendorf.cloud>"
 
 	// The general limit applies to both contact routes per client address.
@@ -86,6 +86,8 @@ type Config struct {
 	MailRateLimitPer   time.Duration
 
 	// ContactTo and ContactFrom are the fixed addresses of every contact mail.
+	// ContactTo is required (CONTACT_TO, no default), ContactFrom defaults to
+	// DefaultContactFrom.
 	ContactTo   *mail.Address
 	ContactFrom *mail.Address
 	// SMTP is the submission server, read by govue's mail.LoadConfig. Nil
@@ -147,8 +149,14 @@ func Load(getenv func(string) string) (Config, error) {
 		fail(errors.New("ADMIN_ADDR must not be empty, the probes and the metrics live there"))
 	}
 
-	cfg.ContactTo, err = mail.ParseAddress(l.String("CONTACT_TO", DefaultContactTo))
-	fail(wrap("CONTACT_TO", err))
+	// CONTACT_TO has no default: the recipient is the owner's own address, and
+	// none is written into the repository. Required names it when empty or
+	// blank, and an empty value is not parsed on top, which would report it
+	// twice.
+	if contactTo := l.Required("CONTACT_TO"); contactTo != "" {
+		cfg.ContactTo, err = mail.ParseAddress(contactTo)
+		fail(wrap("CONTACT_TO", err))
+	}
 	cfg.ContactFrom, err = mail.ParseAddress(l.String("CONTACT_FROM", DefaultContactFrom))
 	fail(wrap("CONTACT_FROM", err))
 

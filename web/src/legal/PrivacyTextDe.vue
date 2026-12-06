@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { OPERATOR, STORAGE } from './operator'
+import { STORAGE, telHref, useOperator } from './operator'
+
+const operator = useOperator()
 </script>
 
 <template>
@@ -143,21 +145,33 @@ import { OPERATOR, STORAGE } from './operator'
           Hinweis zur verantwortlichen Stelle
         </h3>
         <p>Die verantwortliche Stelle für die Datenverarbeitung auf dieser Website ist:</p>
-        <p>
-          {{ OPERATOR.name }}<br />
-          {{ OPERATOR.street }}<br />
-          {{ OPERATOR.postalCode }} {{ OPERATOR.city }}
-        </p>
-        <p>
-          Telefon:
-          <a class="text-accent-text hover:underline" :href="OPERATOR.phoneHref">{{
-            OPERATOR.phone
-          }}</a><br />
-          E-Mail:
-          <a class="text-accent-text hover:underline" :href="`mailto:${OPERATOR.email}`">{{
-            OPERATOR.email
-          }}</a>
-        </p>
+        <!-- The operator comes from the deployment and is read after the mount,
+             so a visitor without JavaScript sees this note and no address. -->
+        <noscript>
+          <p class="text-text-muted">
+            Die Angaben zur verantwortlichen Stelle erscheinen nur mit JavaScript. Bitte aktivieren
+            Sie JavaScript.
+          </p>
+        </noscript>
+        <template v-if="operator">
+          <p>
+            {{ operator.name }}<br />
+            {{ operator.street }}<br />
+            {{ operator.postalCode }} {{ operator.city }}
+          </p>
+          <p>
+            <template v-if="operator.phone">
+              Telefon:
+              <a class="text-accent-text hover:underline" :href="telHref(operator.phone)">{{
+                operator.phone
+              }}</a><br />
+            </template>
+            E-Mail:
+            <a class="text-accent-text hover:underline" :href="`mailto:${operator.email}`">{{
+              operator.email
+            }}</a>
+          </p>
+        </template>
         <p>
           Verantwortliche Stelle ist die natürliche oder juristische Person, die allein oder
           gemeinsam mit anderen über die Zwecke und Mittel der Verarbeitung von personenbezogenen

@@ -3,6 +3,8 @@ templates:
   - templates/deployment-frontend.yaml
   - templates/service-frontend.yaml
   - templates/serviceaccount-frontend.yaml
+values:
+  - fixtures/operator.yaml
 tests:
   - it: renders a Deployment named after the frontend with its own selector labels
     template: templates/deployment-frontend.yaml
