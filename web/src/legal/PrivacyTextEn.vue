@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { STORAGE, telHref, useOperator } from './operator'
+import { STORAGE, useOperator } from './operator'
+import OperatorLine from './OperatorLine'
+import OperatorLink from './OperatorLink'
 
 const operator = useOperator()
 </script>
@@ -142,9 +144,10 @@ const operator = useOperator()
           Information about the controller
         </h3>
         <p>The controller responsible for data processing on this website is:</p>
-        <!-- The operator comes from the deployment and is read after the mount.
-             The prerendered page, and a page the Go frontend never served,
-             carries the status line and names nobody. -->
+        <!-- The operator comes from the deployment. The prerendered page carries
+             the tokens the Go frontend fills at start, and the browser reads the
+             meta tag. The status line is for a page that has neither, such as
+             one from the Vite dev server, and names nobody. -->
         <p v-if="!operator" role="status">
           The details of the operator of this website are added when the page loads and are not
           available right now. Please reload the page with JavaScript enabled.
@@ -154,23 +157,19 @@ const operator = useOperator()
             {{ operator.name }}<br />
             {{ operator.street }}<br />
             {{ operator.postalCode }} {{ operator.city
-            }}<template v-if="operator.country">, {{ operator.country }}</template>
+            }}<OperatorLine v-slot="{ value }" field="country" :operator="operator"
+              >, {{ value }}</OperatorLine
+            >
           </p>
           <p>
-            <template v-if="operator.phone">
-              Phone:
-              <a class="text-accent-text hover:underline" :href="telHref(operator.phone)">{{
-                operator.phone
-              }}</a><br />
-            </template>
-            Email:
-            <a class="text-accent-text hover:underline" :href="`mailto:${operator.email}`">{{
-              operator.email
-            }}</a>
+            <OperatorLine v-slot="{ value }" field="phone" :operator="operator">
+              Phone: <OperatorLink kind="tel" :value="value" /><br />
+            </OperatorLine>
+            Email: <OperatorLink kind="mail" :value="operator.email" />
           </p>
-          <p v-if="operator.dataProtection">
-            Data protection contact: {{ operator.dataProtection }}
-          </p>
+          <OperatorLine v-slot="{ value }" field="dataProtection" :operator="operator">
+            <p>Data protection contact: {{ value }}</p>
+          </OperatorLine>
         </template>
         <p>
           The controller is the natural or legal person who alone, or jointly with others,

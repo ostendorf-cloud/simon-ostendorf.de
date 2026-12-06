@@ -77,7 +77,10 @@
   proven in this organisation's own govue scaffold family.
 - **Imprint and privacy: this domain's own texts, on govue's legal routes.** Both pages are
   written for what this site does and state only what the code and the repository documents
-  back. The imprint names the operator (name, address, phone, e-mail, VAT ID) and has no
+  back. The operator comes from the deployment: the prerender writes govue's tokens into the
+  text of both pages, the frontend fills them at start, so the facts are in the served HTML
+  without JavaScript, and the same facts sit in a meta tag for the page script. The imprint
+  names the operator (name, address, phone, e-mail, VAT ID) and has no
   dispute resolution section. The privacy page covers the controller, what the site itself
   stores (no cookie, the theme choice in local storage), the server side page view counting
   from the README's section "Page view counting", the contact form, contact by e-mail or

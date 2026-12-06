@@ -1,10 +1,13 @@
 import { render } from '@testing-library/vue'
 import { afterEach, describe, expect, it } from 'vitest'
-import { defineComponent, h, nextTick } from 'vue'
+import { defineComponent, h } from 'vue'
 
 import { clearOperatorMeta, OPERATOR_FIXTURE, setOperatorMeta } from './operator.fixture'
 import {
+  fieldToken,
+  lineTokens,
   OPERATOR_PLACEHOLDER,
+  OPERATOR_TOKENS,
   parseOperator,
   readOperator,
   telHref,
@@ -94,23 +97,51 @@ describe('useOperator', () => {
   const Probe = defineComponent({
     setup() {
       const operator = useOperator()
-      return () => h('p', { 'data-testid': 'probe' }, operator.value?.name ?? 'none')
+      return () => h('p', { 'data-testid': 'probe' }, operator?.name ?? 'none')
     },
   })
 
-  it('is empty in the first render and holds the operator after the mount', async () => {
+  it('holds the operator of the tag in the first render', () => {
+    // The first render is what hydration compares to the filled page, so the
+    // browser reads the tag in the setup, not after the mount.
     setOperatorMeta(OPERATOR_FIXTURE)
     const { container } = render(Probe)
-    // The first render is what hydration compares to the prerendered page.
-    expect(container.textContent).toBe('none')
-    await nextTick()
     expect(container.textContent).toBe(OPERATOR_FIXTURE.name)
   })
 
-  it('stays empty without the tag', async () => {
+  it('finds no operator without the tag', () => {
     const { container } = render(Probe)
-    await nextTick()
     expect(container.textContent).toBe('none')
+  })
+
+  it('finds no operator in the placeholder', () => {
+    setOperatorMeta(OPERATOR_PLACEHOLDER)
+    const { container } = render(Probe)
+    expect(container.textContent).toBe('none')
+  })
+
+  it('holds the token of every field in the prerender, whatever the tag says', () => {
+    setOperatorMeta(OPERATOR_FIXTURE)
+    const { container } = render(Probe, {
+      global: { provide: { [OPERATOR_TOKENS as symbol]: true } },
+    })
+    expect(container.textContent).toBe('__GOVUE_OPERATOR_NAME__')
+  })
+})
+
+describe('the tokens', () => {
+  it('name a field as operator.Fill does', () => {
+    expect(fieldToken('name')).toBe('__GOVUE_OPERATOR_NAME__')
+    expect(fieldToken('postalCode')).toBe('__GOVUE_OPERATOR_POSTAL_CODE__')
+    expect(fieldToken('vatId')).toBe('__GOVUE_OPERATOR_VAT_ID__')
+    expect(fieldToken('contentResponsible')).toBe('__GOVUE_OPERATOR_CONTENT_RESPONSIBLE__')
+  })
+
+  it('name the two ends of an optional line', () => {
+    expect(lineTokens('dataProtection')).toEqual({
+      begin: '__GOVUE_OPERATOR_BEGIN_DATA_PROTECTION__',
+      end: '__GOVUE_OPERATOR_END_DATA_PROTECTION__',
+    })
   })
 })
 

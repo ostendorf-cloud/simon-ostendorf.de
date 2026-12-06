@@ -20,13 +20,24 @@ The Vue 3 single page application. It consumes govue's Vue package as a pnpm git
 - `src/components` holds `AppHeader.vue`, `AppFooter.vue`, the locale switch and the theme
   toggle. The footer is govue's `GovueFooter` with `legal`.
 - `src/legal` holds the site's own imprint and privacy texts, one component per page and
-  language. `operator.ts` reads the operator facts the frontend binary injects as a meta tag.
-  The repository holds none, tests use `operator.fixture.ts` (`Example Operator`,
-  `contact@example.org`). Without an operator the imprint and the controller block of the
-  privacy text show one `role="status"` line and name nobody, in both languages. An optional
+  language. The repository holds no operator fact, tests use `operator.fixture.ts`
+  (`Example Operator`, `contact@example.org`). Two paths carry the operator, see the next item.
+  Without either the imprint and the controller block of the privacy text show one
+  `role="status"` line and name nobody, in both languages. An optional
   field the deployment left empty leaves its line out. `representative`, `register` and
   `contentResponsible` appear on the imprint only, the last in place of the name in the
   editorial block. `dataProtection` appears in the controller block of the privacy text only.
+- The operator reaches the legal pages by token and by meta tag. The prerender provides
+  `OPERATOR_TOKENS`, so `useOperator()` returns the operator with every field set to its
+  `__GOVUE_OPERATOR_<NAME>__` token. `OperatorLine` wraps an optional line in the begin and end
+  tokens. The Go frontend runs govue's `operator.Fill` on both pages at start. There is no
+  switch, every build has the tokens. The browser reads the meta tag in the setup, not after
+  the mount, so the first render is the filled text and hydrates without a mismatch. The status
+  line shows only without either, for example on the Vite dev server, never beside tokens.
+  `OperatorLink` is plain text first and an `a` after the mount, because a token cannot sit in
+  an `href`. The imprint's content responsible falls back to the name in `cmd/frontend/site.go`,
+  as a token has no fallback. A token goes in a text node, never in an attribute. A new line of
+  the operator needs a token, an `OperatorLine` and a case in `operatorPages.test.ts`.
 - `scripts/prerender.ts` server renders every route of every locale into `cmd/frontend/dist`,
   plus the 404 page per language and `sitemap.xml`. `pnpm run prerender` ends with
   `govue-check-legal`.

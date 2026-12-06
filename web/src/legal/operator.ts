@@ -1,10 +1,16 @@
-import { onMounted, ref, type Ref } from 'vue'
+import { inject, type InjectionKey } from 'vue'
 
 /** The operator of the site, the person the imprint names and the controller
  *  the privacy page names. The repository holds none of it. The deployment
- *  sets the OPERATOR_ variables, the frontend binary validates them and writes
- *  them into the content of one meta tag in every page it serves, as escaped
- *  JSON. This is the page's reader for that tag.
+ *  sets the OPERATOR_ variables and the frontend binary validates them. It
+ *  reaches the pages two ways:
+ *
+ *  - The prerender writes the tokens of govue's `operator.Fill` into the text
+ *    of the imprint and the privacy page, and the binary fills them at start.
+ *    A visitor without JavaScript reads the operator in the served HTML.
+ *  - The binary writes the operator into the content of one meta tag in every
+ *    page, as escaped JSON. The browser renders the same text from it. This
+ *    file is the reader for that tag.
  *
  *  The shape is the JSON of govue's Go `operator.Operator`. The five required
  *  fields are always set. An optional field the deployment left empty is
@@ -78,22 +84,56 @@ export function parseOperator(raw: string | null | undefined): Operator | null {
   return operator as Operator
 }
 
-/** readOperator reads the operator out of the document's meta tag. */
-export function readOperator(doc: Document = document): Operator | null {
-  const tag = doc.querySelector(`meta[name="${OPERATOR_META}"]`)
+/** readOperator reads the operator out of the document's meta tag. It finds
+ *  none where there is no document, as in the prerender. */
+export function readOperator(
+  doc: Document | undefined = typeof document === 'undefined' ? undefined : document,
+): Operator | null {
+  const tag = doc?.querySelector(`meta[name="${OPERATOR_META}"]`)
   return parseOperator(tag?.getAttribute('content'))
 }
 
-/** useOperator is the operator of the page, null until the component is
- *  mounted. The prerendered page carries the placeholder and no facts, so the
- *  browser reads the tag after the hydration, never during it: a first render
- *  that differed from the server's would be a hydration mismatch. */
-export function useOperator(): Ref<Operator | null> {
-  const operator = ref<Operator | null>(null)
-  onMounted(() => {
-    operator.value = readOperator()
-  })
-  return operator
+/** OPERATOR_TOKENS is what the prerender provides to the app it renders, as
+ *  `true`. A page rendered with it names the operator through the tokens of
+ *  `operator.Fill`, which the Go frontend replaces at start. The browser never
+ *  provides it. */
+export const OPERATOR_TOKENS: InjectionKey<boolean> = Symbol('operator-tokens')
+
+const TOKEN_PREFIX = '__GOVUE_OPERATOR_'
+
+/** upperSnake turns a JSON name such as vatId into VAT_ID, as `Fill` names it. */
+function upperSnake(name: string): string {
+  return name.replace(/[A-Z]/g, (c) => `_${c}`).toUpperCase()
+}
+
+/** fieldToken is the token `Fill` replaces with the value of a field. */
+export function fieldToken(field: keyof Operator): string {
+  return `${TOKEN_PREFIX}${upperSnake(field)}__`
+}
+
+/** lineTokens are the two tokens `Fill` removes around an optional line, with
+ *  the text between them, when the value is empty. */
+export function lineTokens(field: OptionalField): { begin: string; end: string } {
+  const key = upperSnake(field)
+  return { begin: `${TOKEN_PREFIX}BEGIN_${key}__`, end: `${TOKEN_PREFIX}END_${key}__` }
+}
+
+/** OptionalField is a field of the operator the deployment may leave out. */
+export type OptionalField = (typeof OPTIONAL)[number]
+
+const TOKEN_OPERATOR = Object.fromEntries(
+  [...REQUIRED, ...OPTIONAL].map((field) => [field, fieldToken(field)]),
+) as unknown as Operator
+
+/** useOperator is the operator of the page, or null for a page that has none.
+ *
+ *  In the prerender it is the operator with every field set to its token. In
+ *  the browser it is read from the meta tag in the setup of the component, so
+ *  the first render names the same text `Fill` wrote into the served page and
+ *  hydrates without a mismatch. A page the Go frontend never served, such as
+ *  one from the Vite dev server, has no tag and gets null. */
+export function useOperator(): Operator | null {
+  return inject(OPERATOR_TOKENS, false) ? TOKEN_OPERATOR : readOperator()
 }
 
 /** telHref is the tel: link of a phone number as the deployment wrote it,

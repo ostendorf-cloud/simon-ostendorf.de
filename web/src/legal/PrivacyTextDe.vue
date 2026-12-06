@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { STORAGE, telHref, useOperator } from './operator'
+import { STORAGE, useOperator } from './operator'
+import OperatorLine from './OperatorLine'
+import OperatorLink from './OperatorLink'
 
 const operator = useOperator()
 </script>
@@ -145,9 +147,10 @@ const operator = useOperator()
           Hinweis zur verantwortlichen Stelle
         </h3>
         <p>Die verantwortliche Stelle für die Datenverarbeitung auf dieser Website ist:</p>
-        <!-- The operator comes from the deployment and is read after the mount.
-             The prerendered page, and a page the Go frontend never served,
-             carries the status line and names nobody. -->
+        <!-- The operator comes from the deployment. The prerendered page carries
+             the tokens the Go frontend fills at start, and the browser reads the
+             meta tag. The status line is for a page that has neither, such as
+             one from the Vite dev server, and names nobody. -->
         <p v-if="!operator" role="status">
           Die Angaben zum Betreiber dieser Website werden beim Laden der Seite eingefügt und sind
           gerade nicht verfügbar. Bitte laden Sie die Seite mit aktiviertem JavaScript neu.
@@ -159,20 +162,14 @@ const operator = useOperator()
             {{ operator.postalCode }} {{ operator.city }}
           </p>
           <p>
-            <template v-if="operator.phone">
-              Telefon:
-              <a class="text-accent-text hover:underline" :href="telHref(operator.phone)">{{
-                operator.phone
-              }}</a><br />
-            </template>
-            E-Mail:
-            <a class="text-accent-text hover:underline" :href="`mailto:${operator.email}`">{{
-              operator.email
-            }}</a>
+            <OperatorLine v-slot="{ value }" field="phone" :operator="operator">
+              Telefon: <OperatorLink kind="tel" :value="value" /><br />
+            </OperatorLine>
+            E-Mail: <OperatorLink kind="mail" :value="operator.email" />
           </p>
-          <p v-if="operator.dataProtection">
-            Kontakt für Datenschutzfragen: {{ operator.dataProtection }}
-          </p>
+          <OperatorLine v-slot="{ value }" field="dataProtection" :operator="operator">
+            <p>Kontakt für Datenschutzfragen: {{ value }}</p>
+          </OperatorLine>
         </template>
         <p>
           Verantwortliche Stelle ist die natürliche oder juristische Person, die allein oder

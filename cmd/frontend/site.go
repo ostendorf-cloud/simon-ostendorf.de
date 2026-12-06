@@ -1,11 +1,14 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"io/fs"
 	"log/slog"
 	"net/http"
+	"slices"
+	"strings"
 
 	"github.com/ostendorf-cloud/govue/analytics"
 	"github.com/ostendorf-cloud/govue/clientip"
@@ -56,6 +59,58 @@ func operatorFiles() ([]string, error) {
 	return files, nil
 }
 
+// operatorTokenPrefix starts every token govue's operator.Fill replaces in the
+// text of a page, such as __GOVUE_OPERATOR_NAME__.
+const operatorTokenPrefix = "__GOVUE_OPERATOR_"
+
+// operatorTokenSlugs are the pages whose text carries the tokens of
+// operator.Fill: the imprint and the privacy page. web/scripts/prerender.ts
+// writes them through web/src/legal. Fill refuses a page of this list that
+// carries no token, so a drift fails the start.
+var operatorTokenSlugs = []string{"imprint", "privacy"}
+
+// operatorTokenFiles are the prerendered imprint and privacy page of every
+// language. They name the operator in their text, so a visitor without
+// JavaScript reads it. The same files carry operatorPlaceholder too.
+func operatorTokenFiles() ([]string, error) {
+	table, err := routes.Load()
+	if err != nil {
+		return nil, fmt.Errorf("frontend: %w", err)
+	}
+	var files []string
+	for _, code := range languages {
+		for _, r := range table {
+			if slices.Contains(operatorTokenSlugs, r.Slug) {
+				files = append(files, code+"/"+r.File)
+			}
+		}
+	}
+	return files, nil
+}
+
+// refuseStrayOperatorTokens fails when a page of the build still carries a
+// token after Fill, which a visitor would read raw. It reads every HTML file,
+// so a page that gained tokens without being named in operatorTokenSlugs is
+// caught as well.
+func refuseStrayOperatorTokens(build fs.FS) error {
+	return fs.WalkDir(build, ".", func(name string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() || !strings.HasSuffix(name, ".html") {
+			return nil
+		}
+		raw, err := fs.ReadFile(build, name)
+		if err != nil {
+			return err
+		}
+		if bytes.Contains(raw, []byte(operatorTokenPrefix)) {
+			return fmt.Errorf("frontend: %s carries an operator token the frontend does not fill", name)
+		}
+		return nil
+	})
+}
+
 // options are what a test replaces: the client that reaches Umami and the
 // transport that reaches the API in development.
 type options struct {
@@ -68,8 +123,11 @@ type options struct {
 // container only with the development switch, FRONTEND_DEV_API_PROXY. The
 // pages, the sitemap and robots.txt carry the origin the build was made
 // with. cfg.SiteURL only names the host page views are reported under. The
-// operator of the imprint and the privacy page is written into every
-// prerendered page. A build without the placeholder is refused.
+// operator of the imprint and the privacy page reaches the pages twice: as
+// escaped JSON in the meta tag of every prerendered page, for the page script,
+// and as text in the imprint and the privacy page, for a visitor without
+// JavaScript. A build without the placeholder, without the tokens in those two
+// pages or with a token anywhere else is refused.
 func newServer(cfg frontendconfig.Config, build fs.FS, logger *slog.Logger, o options) (*frontend.Server, error) {
 	files, err := operatorFiles()
 	if err != nil {
@@ -78,6 +136,27 @@ func newServer(cfg frontendconfig.Config, build fs.FS, logger *slog.Logger, o op
 	build, err = cfg.Operator.Inject(build, operatorPlaceholder, files...)
 	if err != nil {
 		return nil, fmt.Errorf("frontend: %w", err)
+	}
+
+	tokenFiles, err := operatorTokenFiles()
+	if err != nil {
+		return nil, err
+	}
+	// The editorial block of the imprint names the content responsible, and
+	// the operator itself when the deployment names nobody. A token has no
+	// fallback, so Fill gets the operator with that fallback applied. The
+	// meta tag above keeps the unset value, and the page script applies the
+	// same fallback.
+	filled := cfg.Operator
+	if filled.ContentResponsible == "" {
+		filled.ContentResponsible = filled.Name
+	}
+	build, err = filled.Fill(build, tokenFiles...)
+	if err != nil {
+		return nil, fmt.Errorf("frontend: %w", err)
+	}
+	if err := refuseStrayOperatorTokens(build); err != nil {
+		return nil, err
 	}
 
 	resolver := clientip.NewResolver(cfg.TrustedProxies)
