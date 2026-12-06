@@ -25,7 +25,10 @@ nested `AGENTS.md` files that load when a file below their directory is read.
   `OPERATOR_CITY` and `OPERATOR_EMAIL` (required) and seven optional `OPERATOR_*` variables
   through govue's `operator` package. A missing, empty or placeholder required value stops the
   start. The chart's `operator` block feeds them and fails the render naming each empty
-  required value. The imprint shows `phone`, `representative`, `register`, `vatId` and
+  required value. The operator reaches the imprint and the privacy page as text, through
+  govue's `Fill` tokens the frontend fills at start, so no script is needed, and as a meta tag
+  through `Inject` for the page script. A build with a token it does not fill is refused. The
+  imprint shows `phone`, `representative`, `register`, `vatId` and
   `contentResponsible`, the privacy page `phone` and `dataProtection`, and `country` stays part
   of the English address only. Tests use a fixture.
 - `CONTACT_TO`, the recipient of every contact mail, has no default either. The API refuses

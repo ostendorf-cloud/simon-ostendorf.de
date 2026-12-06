@@ -90,7 +90,9 @@ belongs on a developer's machine only.
 ## Operator
 
 The imprint and the privacy page name the person behind the site. The chart passes the facts to
-the frontend as `OPERATOR_*` variables. The API reads none.
+the frontend as `OPERATOR_*` variables. The API reads none. The frontend writes them into the
+text of both pages at start, so they show without JavaScript, and into a meta tag for the page
+script. No value is part of the image.
 
 - The five required values have no default. The render fails and names each empty one.
 - The schema refuses an unknown key, a value that is not a string, a control character, a space

@@ -93,6 +93,18 @@ frontend refuses to start while one is missing, empty or a placeholder such as `
 `[Street]`, and reports every refused variable at once. A value has at most 300 characters, no
 control character and no space at either end. A compose stack takes them from `.env`.
 
+The operator reaches the pages in two ways, and no value is part of the image:
+
+- The prerender writes govue's `__GOVUE_OPERATOR_*__` tokens into the text of the imprint and
+  the privacy page. The frontend fills them at start, so a visitor without JavaScript reads the
+  name and address in the served HTML. The email and phone number are plain text there, the
+  links appear once the script runs.
+- The frontend writes the operator as JSON into a `<meta name="operator">` tag of every page.
+  The page script reads it and renders the same text, so hydration finds no difference.
+
+The frontend refuses a build whose imprint or privacy page has no token, or whose other pages
+carry one.
+
 ## Page view counting
 
 Page views are counted by the frontend on the server with [Umami](https://umami.is), through

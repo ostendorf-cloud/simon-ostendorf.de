@@ -8,6 +8,9 @@ reads no data source and serves no API.
 - `main.go` loads `internal/frontendconfig`, opens the embedded build and runs the server.
 - `site.go` builds govue's `frontend.Server`: languages, theme colours, security headers,
   page view counting and the development proxy.
+- `site.go` also writes the operator: `Inject` fills the meta tag of every page, `Fill` the
+  tokens of the imprint and the privacy page. Start fails for a page without them or a token
+  elsewhere. `operator_test.go` reads the served pages without a script.
 - `embed.go` embeds `dist/`, the Vite build with the prerendered pages written into it.
   `go:embed` resolves relative to its file, so `dist/` sits here and not under `internal/`.
 - `build_test.go` runs against the real `dist/`. It needs `task web:build` and `task prerender`.
