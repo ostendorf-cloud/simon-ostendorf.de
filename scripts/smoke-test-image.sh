@@ -47,11 +47,11 @@ operator_env=()
 case "$kind" in
   frontend)
     operator_env=(
-      --env "OPERATOR_NAME=Fixture Operator GmbH"
-      --env "OPERATOR_STREET=Fixture Street 1"
+      --env "OPERATOR_NAME=Example Operator"
+      --env "OPERATOR_STREET=Example Street 1"
       --env "OPERATOR_POSTAL_CODE=12345"
-      --env "OPERATOR_CITY=Fixtureville"
-      --env "OPERATOR_EMAIL=operator@fixture.test"
+      --env "OPERATOR_CITY=Exampletown"
+      --env "OPERATOR_EMAIL=contact@example.org"
     )
     ;;
   api)

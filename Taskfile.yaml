@@ -151,13 +151,13 @@ tasks:
       - >-
         helm template charts/simon-ostendorf.de
         --values {{.OPERATOR_VALUES}}
-        --set operator.country=Fixtureland
+        --set operator.country=Exampleland
         --set 'operator.phone=+00 123 456789'
-        --set 'operator.representative=Fixture Representative'
-        --set 'operator.register=Fixture Register 1'
+        --set 'operator.representative=Example Representative'
+        --set 'operator.register=Example Register 1'
         --set operator.vatId=XX123456789
-        --set 'operator.contentResponsible=Fixture Editor'
-        --set operator.dataProtection=privacy@fixture.test
+        --set 'operator.contentResponsible=Example Editor'
+        --set operator.dataProtection=privacy@example.org
         | kubeconform -strict -summary -schema-location default
         -schema-location '{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}'
       - >-

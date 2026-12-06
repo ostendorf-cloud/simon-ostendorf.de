@@ -37,7 +37,7 @@ func operatorEnv() map[string]string {
 		"OPERATOR_STREET":      "Example Street 1",
 		"OPERATOR_POSTAL_CODE": "12345",
 		"OPERATOR_CITY":        "Exampletown",
-		"OPERATOR_EMAIL":       "operator@example.test",
+		"OPERATOR_EMAIL":       "contact@example.org",
 	}
 }
 

@@ -46,7 +46,7 @@ func TestOperatorIsInjectedIntoEveryPage(t *testing.T) {
 			for _, want := range []string{
 				`name="operator"`,
 				"&#34;name&#34;:&#34;Example Operator&#34;",
-				"&#34;email&#34;:&#34;operator@example.test&#34;",
+				"&#34;email&#34;:&#34;contact@example.org&#34;",
 			} {
 				if !strings.Contains(body, want) {
 					t.Errorf("GET %s lacks %s", path, want)

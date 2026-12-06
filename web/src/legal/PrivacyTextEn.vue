@@ -142,14 +142,14 @@ const operator = useOperator()
           Information about the controller
         </h3>
         <p>The controller responsible for data processing on this website is:</p>
-        <!-- The operator comes from the deployment and is read after the mount,
-             so a visitor without JavaScript sees this note and no address. -->
-        <noscript>
-          <p class="text-text-muted">
-            The details of the controller appear only with JavaScript. Please enable JavaScript.
-          </p>
-        </noscript>
-        <template v-if="operator">
+        <!-- The operator comes from the deployment and is read after the mount.
+             The prerendered page, and a page the Go frontend never served,
+             carries the status line and names nobody. -->
+        <p v-if="!operator" role="status">
+          The details of the operator of this website are added when the page loads and are not
+          available right now. Please reload the page with JavaScript enabled.
+        </p>
+        <template v-else>
           <p>
             {{ operator.name }}<br />
             {{ operator.street }}<br />

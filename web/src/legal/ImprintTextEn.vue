@@ -13,54 +13,56 @@ const operator = useOperator()
       >
     </p>
 
-    <!-- The operator comes from the deployment and is read after the mount, so
-         a visitor without JavaScript sees this note and no address. -->
-    <noscript>
-      <p class="text-text-muted">
-        The details of the provider appear only with JavaScript. Please enable JavaScript.
-      </p>
-    </noscript>
+    <!-- The operator comes from the deployment and is read after the mount. The
+         prerendered page, and a page the Go frontend never served, carries this
+         line and names nobody. -->
+    <p v-if="!operator" role="status">
+      The details of the operator of this website are added when the page loads and are not
+      available right now. Please reload the page with JavaScript enabled.
+    </p>
 
-    <section v-if="operator" class="flex flex-col gap-3">
-      <p>
-        {{ operator.name }}<br />
-        {{ operator.street }}<br />
-        {{ operator.postalCode }} {{ operator.city
-        }}<template v-if="operator.country">, {{ operator.country }}</template>
-      </p>
-    </section>
+    <template v-else>
+      <section class="flex flex-col gap-3">
+        <p>
+          {{ operator.name }}<br />
+          {{ operator.street }}<br />
+          {{ operator.postalCode }} {{ operator.city
+          }}<template v-if="operator.country">, {{ operator.country }}</template>
+        </p>
+      </section>
 
-    <section v-if="operator" class="flex flex-col gap-3">
-      <h2 class="text-xl font-semibold text-text">Contact</h2>
-      <p>
-        <template v-if="operator.phone">
-          Phone:
-          <a class="text-accent-text hover:underline" :href="telHref(operator.phone)">{{
-            operator.phone
-          }}</a><br />
-        </template>
-        Email:
-        <a class="text-accent-text hover:underline" :href="`mailto:${operator.email}`">{{
-          operator.email
-        }}</a>
-      </p>
-    </section>
+      <section class="flex flex-col gap-3">
+        <h2 class="text-xl font-semibold text-text">Contact</h2>
+        <p>
+          <template v-if="operator.phone">
+            Phone:
+            <a class="text-accent-text hover:underline" :href="telHref(operator.phone)">{{
+              operator.phone
+            }}</a><br />
+          </template>
+          Email:
+          <a class="text-accent-text hover:underline" :href="`mailto:${operator.email}`">{{
+            operator.email
+          }}</a>
+        </p>
+      </section>
 
-    <section v-if="operator?.vatId" class="flex flex-col gap-3">
-      <h2 class="text-xl font-semibold text-text">VAT ID</h2>
-      <p>VAT identification number per Section 27a of the German VAT Act: {{ operator.vatId }}</p>
-    </section>
+      <section v-if="operator.vatId" class="flex flex-col gap-3">
+        <h2 class="text-xl font-semibold text-text">VAT ID</h2>
+        <p>VAT identification number per Section 27a of the German VAT Act: {{ operator.vatId }}</p>
+      </section>
 
-    <section v-if="operator" class="flex flex-col gap-3">
-      <h2 class="text-xl font-semibold text-text">
-        Editorially responsible under Section 18(2) of the German Interstate Media Treaty (MStV)
-      </h2>
-      <p>
-        {{ operator.name }}<br />
-        {{ operator.street }}<br />
-        {{ operator.postalCode }} {{ operator.city
-        }}<template v-if="operator.country">, {{ operator.country }}</template>
-      </p>
-    </section>
+      <section class="flex flex-col gap-3">
+        <h2 class="text-xl font-semibold text-text">
+          Editorially responsible under Section 18(2) of the German Interstate Media Treaty (MStV)
+        </h2>
+        <p>
+          {{ operator.name }}<br />
+          {{ operator.street }}<br />
+          {{ operator.postalCode }} {{ operator.city
+          }}<template v-if="operator.country">, {{ operator.country }}</template>
+        </p>
+      </section>
+    </template>
   </div>
 </template>

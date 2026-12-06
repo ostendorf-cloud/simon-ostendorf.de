@@ -145,15 +145,14 @@ const operator = useOperator()
           Hinweis zur verantwortlichen Stelle
         </h3>
         <p>Die verantwortliche Stelle für die Datenverarbeitung auf dieser Website ist:</p>
-        <!-- The operator comes from the deployment and is read after the mount,
-             so a visitor without JavaScript sees this note and no address. -->
-        <noscript>
-          <p class="text-text-muted">
-            Die Angaben zur verantwortlichen Stelle erscheinen nur mit JavaScript. Bitte aktivieren
-            Sie JavaScript.
-          </p>
-        </noscript>
-        <template v-if="operator">
+        <!-- The operator comes from the deployment and is read after the mount.
+             The prerendered page, and a page the Go frontend never served,
+             carries the status line and names nobody. -->
+        <p v-if="!operator" role="status">
+          Die Angaben zum Betreiber dieser Website werden beim Laden der Seite eingefügt und sind
+          gerade nicht verfügbar. Bitte laden Sie die Seite mit aktiviertem JavaScript neu.
+        </p>
+        <template v-else>
           <p>
             {{ operator.name }}<br />
             {{ operator.street }}<br />
