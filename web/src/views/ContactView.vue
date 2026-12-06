@@ -34,7 +34,7 @@ const privacyHref = computed(() =>
       </GovueContactForm>
       <!-- The prerendered page is the form without a solver. The proof of
            work starts on focus, so without JavaScript no message can go out,
-           and the note says where to write instead. -->
+           and the note says that the form needs JavaScript. -->
       <noscript>
         <p class="text-sm text-text-muted">
           {{ t('contact.noscript') }}
