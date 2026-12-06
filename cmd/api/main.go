@@ -43,7 +43,7 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	return httpserver.RunAdmin(ctx, httpserver.Config{
+	return httpserver.RunMetrics(ctx, httpserver.Config{
 		Addr:    cfg.Addr,
 		Handler: a.handler,
 		Logger:  logger,
@@ -52,7 +52,7 @@ func run() error {
 		// stops accepting connections at all. It runs once, for both
 		// listeners.
 		BeforeShutdown: a.health.Drain,
-	}, httpserver.AdminConfig{
+	}, httpserver.MetricsConfig{
 		Addr:    cfg.AdminAddr,
 		Handler: a.admin,
 	})
