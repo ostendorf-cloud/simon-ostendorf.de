@@ -54,7 +54,7 @@ func TestLoadReadsTheOperator(t *testing.T) {
 		Street:     "Example Street 1",
 		PostalCode: "12345",
 		City:       "Exampletown",
-		Email:      "operator@example.test",
+		Email:      "contact@example.org",
 		Country:    "Exampleland",
 		Phone:      "+00 000 0000000",
 		VATID:      "XX000000000",
