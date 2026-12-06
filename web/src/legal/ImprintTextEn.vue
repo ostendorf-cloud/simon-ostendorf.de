@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { telHref, useOperator } from './operator'
+import { useOperator } from './operator'
+import OperatorLine from './OperatorLine'
+import OperatorLink from './OperatorLink'
 
 const operator = useOperator()
 </script>
@@ -13,9 +15,10 @@ const operator = useOperator()
       >
     </p>
 
-    <!-- The operator comes from the deployment and is read after the mount. The
-         prerendered page, and a page the Go frontend never served, carries this
-         line and names nobody. -->
+    <!-- The operator comes from the deployment. The prerendered page carries the
+         tokens the Go frontend fills at start, and the browser reads the meta
+         tag. This line is for a page that has neither, such as one from the Vite
+         dev server, and names nobody. -->
     <p v-if="!operator" role="status">
       The details of the operator of this website are added when the page loads and are not
       available right now. Please reload the page with JavaScript enabled.
@@ -27,36 +30,38 @@ const operator = useOperator()
           {{ operator.name }}<br />
           {{ operator.street }}<br />
           {{ operator.postalCode }} {{ operator.city
-          }}<template v-if="operator.country">, {{ operator.country }}</template>
+          }}<OperatorLine v-slot="{ value }" field="country" :operator="operator"
+            >, {{ value }}</OperatorLine
+          >
         </p>
-        <p v-if="operator.representative">Represented by: {{ operator.representative }}</p>
+        <OperatorLine v-slot="{ value }" field="representative" :operator="operator">
+          <p>Represented by: {{ value }}</p>
+        </OperatorLine>
       </section>
 
       <section class="flex flex-col gap-3">
         <h2 class="text-xl font-semibold text-text">Contact</h2>
         <p>
-          <template v-if="operator.phone">
-            Phone:
-            <a class="text-accent-text hover:underline" :href="telHref(operator.phone)">{{
-              operator.phone
-            }}</a><br />
-          </template>
-          Email:
-          <a class="text-accent-text hover:underline" :href="`mailto:${operator.email}`">{{
-            operator.email
-          }}</a>
+          <OperatorLine v-slot="{ value }" field="phone" :operator="operator">
+            Phone: <OperatorLink kind="tel" :value="value" /><br />
+          </OperatorLine>
+          Email: <OperatorLink kind="mail" :value="operator.email" />
         </p>
       </section>
 
-      <section v-if="operator.register" class="flex flex-col gap-3">
-        <h2 class="text-xl font-semibold text-text">Register entry</h2>
-        <p>{{ operator.register }}</p>
-      </section>
+      <OperatorLine v-slot="{ value }" field="register" :operator="operator">
+        <section class="flex flex-col gap-3">
+          <h2 class="text-xl font-semibold text-text">Register entry</h2>
+          <p>{{ value }}</p>
+        </section>
+      </OperatorLine>
 
-      <section v-if="operator.vatId" class="flex flex-col gap-3">
-        <h2 class="text-xl font-semibold text-text">VAT ID</h2>
-        <p>VAT identification number per Section 27a of the German VAT Act: {{ operator.vatId }}</p>
-      </section>
+      <OperatorLine v-slot="{ value }" field="vatId" :operator="operator">
+        <section class="flex flex-col gap-3">
+          <h2 class="text-xl font-semibold text-text">VAT ID</h2>
+          <p>VAT identification number per Section 27a of the German VAT Act: {{ value }}</p>
+        </section>
+      </OperatorLine>
 
       <section class="flex flex-col gap-3">
         <h2 class="text-xl font-semibold text-text">
@@ -66,7 +71,9 @@ const operator = useOperator()
           {{ operator.contentResponsible ?? operator.name }}<br />
           {{ operator.street }}<br />
           {{ operator.postalCode }} {{ operator.city
-          }}<template v-if="operator.country">, {{ operator.country }}</template>
+          }}<OperatorLine v-slot="{ value }" field="country" :operator="operator"
+            >, {{ value }}</OperatorLine
+          >
         </p>
       </section>
     </template>

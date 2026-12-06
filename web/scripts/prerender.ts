@@ -28,7 +28,7 @@ import {
   type Locale,
 } from '../src/i18n'
 import { pagePath, routeTable, type RouteEntry } from '../src/lib/routeTable'
-import { OPERATOR_META, OPERATOR_PLACEHOLDER } from '../src/legal/operator'
+import { OPERATOR_META, OPERATOR_PLACEHOLDER, OPERATOR_TOKENS } from '../src/legal/operator'
 import {
   canonical,
   SITE_URL,
@@ -132,6 +132,11 @@ async function renderBody(locale: Locale, routerName: string): Promise<string> {
   attachLocaleSync(router, i18n.global.locale)
 
   const app = createSSRApp(App)
+  // The imprint and the privacy page write the tokens of govue's
+  // operator.Fill, which cmd/frontend replaces at start. Every build has
+  // them, so there is no switch: the frontend requires the operator anyway
+  // and refuses a build whose tokens it does not fill.
+  app.provide(OPERATOR_TOKENS, true)
   app.use(router)
   installI18n(app, i18n)
 
