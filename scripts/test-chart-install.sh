@@ -117,11 +117,11 @@ install_release() {
     --set "api.image.repository=simon-ostendorf-de-api" \
     --set "api.image.tag=${tag}" \
     --set "api.image.pullPolicy=Never" \
-    --set "operator.name=Fixture Operator GmbH" \
-    --set "operator.street=Fixture Street 1" \
+    --set "operator.name=Example Operator" \
+    --set "operator.street=Example Street 1" \
     --set-string "operator.postalCode=12345" \
-    --set "operator.city=Fixtureville" \
-    --set "operator.email=operator@fixture.test" \
+    --set "operator.city=Exampletown" \
+    --set "operator.email=contact@example.org" \
     --set "config.contactTo=inbox@example.test" \
     ${args[@]+"${args[@]}"} \
     --wait \
