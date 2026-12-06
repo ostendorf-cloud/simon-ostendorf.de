@@ -43,8 +43,9 @@ type contactRoutes struct {
 // the key both routes answer 503 not_configured. Without the SMTP host the
 // challenge route answers 200 and only the submission answers 503
 // not_configured. sender, when not nil, replaces the SMTP sender, and now
-// replaces the clock, both for a test.
-func buildContact(cfg apiconfig.Config, resolver *clientip.Resolver, logger *slog.Logger, sender mail.Sender, now func() time.Time) (*contactRoutes, error) {
+// replaces the clock, both for a test. count wraps the sender, whichever it
+// is, so it counts into mail_messages_total{result}. It never sees a nil.
+func buildContact(cfg apiconfig.Config, resolver *clientip.Resolver, logger *slog.Logger, count func(mail.Sender) mail.Sender, sender mail.Sender, now func() time.Time) (*contactRoutes, error) {
 	var service *pow.Service
 	if len(cfg.ChallengeKey) > 0 {
 		// The first key signs, every key verifies: a challenge issued just
@@ -69,6 +70,11 @@ func buildContact(cfg apiconfig.Config, resolver *clientip.Resolver, logger *slo
 			return nil, fmt.Errorf("contact smtp: %w", err)
 		}
 		sender = smtp
+	}
+	// Wrap only a real sender: a wrapped nil would look configured to govue
+	// and the 503 not_configured answer would turn into a panic.
+	if sender != nil {
+		sender = count(sender)
 	}
 
 	handlers, err := contact.New(contact.Config{

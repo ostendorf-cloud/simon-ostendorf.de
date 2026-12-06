@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -474,6 +476,83 @@ func TestContactTellsTheVisitorWhenTheSendFails(t *testing.T) {
 	}
 	if got.status != http.StatusServiceUnavailable || got.code != contact.CodeSendFailed {
 		t.Errorf("answer = %d %q, want 503 %q", got.status, got.code, contact.CodeSendFailed)
+	}
+}
+
+// mailCounts reads mail_messages_total from the admin listener, by result. It
+// fails the test when a series carries a label other than result.
+func (c contactApp) mailCounts(t *testing.T) map[string]string {
+	t.Helper()
+	rec := get(t, c.app.admin, http.MethodGet, "/metrics")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET /metrics = %d, want 200", rec.Code)
+	}
+	counts := map[string]string{}
+	for line := range strings.SplitSeq(rec.Body.String(), "\n") {
+		if !strings.HasPrefix(line, "mail_messages_total{") {
+			continue
+		}
+		labels, value, ok := strings.Cut(strings.TrimPrefix(line, "mail_messages_total{"), "} ")
+		if !ok {
+			t.Fatalf("unexpected series line %q", line)
+		}
+		result, ok := strings.CutPrefix(labels, `result="`)
+		if !ok || strings.ContainsAny(result, ",") || !strings.HasSuffix(result, `"`) {
+			t.Fatalf("series %q carries a label other than result", line)
+		}
+		counts[strings.TrimSuffix(result, `"`)] = value
+	}
+	return counts
+}
+
+func TestContactCountsEveryMailResult(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name string
+		err  error
+		want map[string]string
+	}{
+		{
+			name: "accepted mail",
+			want: map[string]string{"ok": "1", "error": "0", "refused": "0"},
+		},
+		{
+			name: "server failure",
+			err:  errors.New("connection refused"),
+			want: map[string]string{"ok": "0", "error": "1", "refused": "0"},
+		},
+		{
+			name: "refused message",
+			err:  fmt.Errorf("subject has a line break: %w", mail.ErrInvalid),
+			want: map[string]string{"ok": "0", "error": "0", "refused": "1"},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			c := newContactApp(t, apiconfig.Config{}, newTestClock())
+			c.sender.err = tc.err
+
+			c.submit(t, validSubmission(c.solved(t)))
+
+			if got := c.mailCounts(t); !maps.Equal(got, tc.want) {
+				t.Errorf("mail_messages_total = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestContactMailCounterStartsAtZero(t *testing.T) {
+	t.Parallel()
+
+	c := newContactApp(t, apiconfig.Config{}, newTestClock())
+
+	want := map[string]string{"ok": "0", "error": "0", "refused": "0"}
+	if got := c.mailCounts(t); !maps.Equal(got, want) {
+		t.Errorf("mail_messages_total = %v, want %v", got, want)
 	}
 }
 

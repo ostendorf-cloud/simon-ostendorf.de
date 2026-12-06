@@ -41,6 +41,10 @@ talks to cvd. The Ingress routes `/api` here and every other path to `cmd/fronte
   govue's JSON 405. The form is stateless: no session, no cookie, no CSRF token. The origin
   check, a strict JSON content type, a signed single use challenge bound to the site host and
   the rate limits protect it.
+- The contact sender is wrapped with govue's `metrics.WrapSender` in `app.go`, so the admin
+  port serves `mail_messages_total{result}` with `ok`, `error` and `refused`. No label carries
+  an address, a path or an error text. A sender that is nil stays nil and is not wrapped, so
+  without `SMTP_HOST` the series is absent and the 503 `not_configured` answer holds.
 - The limiters, the mail ceiling and the replay set of the challenge live in the memory of this
   one process. The chart keeps one replica and `Recreate` for that reason. Never add a second
   replica without a shared store, which is out of scope.

@@ -63,12 +63,16 @@ func newApp(cfg apiconfig.Config, logger *slog.Logger, opts ...appOption) (*app,
 
 	resolver := clientip.NewResolver(cfg.TrustedProxies)
 
-	contactRoutes, err := buildContact(cfg, resolver, logger, o.sender, o.now)
+	registry := metrics.NewRegistry()
+
+	// WrapSender registers mail_messages_total once, into the registry the
+	// admin listener serves.
+	count := func(s mail.Sender) mail.Sender { return metrics.WrapSender(registry, s) }
+	contactRoutes, err := buildContact(cfg, resolver, logger, count, o.sender, o.now)
 	if err != nil {
 		return nil, fmt.Errorf("build the contact routes: %w", err)
 	}
 
-	registry := metrics.NewRegistry()
 	httpMetrics := metrics.NewHTTP(registry)
 
 	security := middleware.DefaultSecurity()
