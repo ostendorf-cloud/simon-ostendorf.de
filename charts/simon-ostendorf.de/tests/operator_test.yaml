@@ -152,7 +152,8 @@ tests:
       operator:
         fax: "+00 1"
     asserts:
-      - failedTemplate: {}
+      - failedTemplate:
+          errorPattern: "at '/operator': additional properties 'fax' not allowed"
 
   - it: rejects a number where a string is required
     template: templates/deployment-frontend.yaml
@@ -160,7 +161,8 @@ tests:
       operator:
         postalCode: 12345
     asserts:
-      - failedTemplate: {}
+      - failedTemplate:
+          errorPattern: "at '/operator/postalCode': got number, want string"
 
   - it: rejects a value with a control character
     template: templates/deployment-frontend.yaml
@@ -168,7 +170,8 @@ tests:
       operator:
         name: "Fixture\nOperator"
     asserts:
-      - failedTemplate: {}
+      - failedTemplate:
+          errorPattern: "at '/operator/name': .* does not match pattern"
 
   - it: rejects a value with a space at either end
     template: templates/deployment-frontend.yaml
@@ -176,7 +179,8 @@ tests:
       operator:
         city: " Fixtureville"
     asserts:
-      - failedTemplate: {}
+      - failedTemplate:
+          errorPattern: "at '/operator/city': .* does not match pattern"
 
   - it: rejects a value longer than 300 characters
     template: templates/deployment-frontend.yaml
@@ -187,4 +191,5 @@ tests:
           aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\
           aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
     asserts:
-      - failedTemplate: {}
+      - failedTemplate:
+          errorPattern: "at '/operator/name': maxLength: got [0-9]+, want 300"
