@@ -17,17 +17,23 @@ func refused(err error) map[string]error {
 	return got
 }
 
+// collect records the first FieldError on err's chain with errors.As, then
+// descends into every child. A join holds many, so the descent reaches each one
+// and records it in turn. Recording the same variable twice is harmless.
 func collect(err error, got map[string]error) {
-	switch e := err.(type) {
-	case nil:
-	case *operator.FieldError:
-		got[e.Variable] = e.Err
-	case interface{ Unwrap() []error }:
-		for _, child := range e.Unwrap() {
+	if err == nil {
+		return
+	}
+	var fe *operator.FieldError
+	if errors.As(err, &fe) {
+		got[fe.Variable] = fe.Err
+	}
+	if joined, ok := err.(interface{ Unwrap() []error }); ok {
+		for _, child := range joined.Unwrap() {
 			collect(child, got)
 		}
-	case interface{ Unwrap() error }:
-		collect(e.Unwrap(), got)
+	} else if wrapped, ok := err.(interface{ Unwrap() error }); ok {
+		collect(wrapped.Unwrap(), got)
 	}
 }
 
