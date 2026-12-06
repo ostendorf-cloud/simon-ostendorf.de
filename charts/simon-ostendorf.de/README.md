@@ -99,9 +99,9 @@ the frontend as `OPERATOR_*` variables. The API reads none.
 - The frontend refuses to start when a required value is missing or a placeholder such as
   `TODO`, `changeme` or `[Postal address]`. The chart cannot see placeholders, the frontend does.
 - An empty optional value sets no variable. The pages show `phone` when set. The imprint shows
-  `vatId` when set. The English imprint and privacy page show `country`, the German ones do not.
-  The pages do not show `representative`, `register`, `contentResponsible` and `dataProtection`
-  yet, setting one changes no page.
+  `vatId`, `representative`, `register` and `contentResponsible` when set. The privacy page
+  shows `dataProtection` in the controller block when set. The English imprint and privacy
+  page show `country`, the German ones do not.
 
 ## Replicas
 
@@ -386,10 +386,10 @@ shape. The ones most deployments touch:
 | `operator.country` | Country, wired into `OPERATOR_COUNTRY`. Optional, shown on the English pages only | `""`, unset |
 | `operator.phone` | Phone number, wired into `OPERATOR_PHONE`. Optional, shown on the imprint and the privacy page | `""`, unset |
 | `operator.vatId` | VAT ID, wired into `OPERATOR_VAT_ID`. Optional, shown on the imprint | `""`, unset |
-| `operator.representative` | Authorised representative, wired into `OPERATOR_REPRESENTATIVE`. Optional, not shown yet | `""`, unset |
-| `operator.register` | Register entry, wired into `OPERATOR_REGISTER`. Optional, not shown yet | `""`, unset |
-| `operator.contentResponsible` | Person responsible for the content, wired into `OPERATOR_CONTENT_RESPONSIBLE`. Optional, not shown yet | `""`, unset |
-| `operator.dataProtection` | Data protection contact, wired into `OPERATOR_DATA_PROTECTION`. Optional, not shown yet | `""`, unset |
+| `operator.representative` | Authorised representative, wired into `OPERATOR_REPRESENTATIVE`. Optional, shown in the imprint | `""`, unset |
+| `operator.register` | Register entry, wired into `OPERATOR_REGISTER`. Optional, shown in the imprint | `""`, unset |
+| `operator.contentResponsible` | Person responsible for the content, wired into `OPERATOR_CONTENT_RESPONSIBLE`. Optional, shown in the imprint | `""`, unset |
+| `operator.dataProtection` | Data protection contact, wired into `OPERATOR_DATA_PROTECTION`. Optional, shown in the privacy page | `""`, unset |
 | `config.addr` | Address both parts' public HTTP servers listen on | `:8080` |
 | `config.adminAddr` | Address of both parts' admin listeners (`ADMIN_ADDR`); must match each `adminPort` | `:8081` |
 | `config.logLevel` | `debug`, `info`, `warn` or `error` | `info` |

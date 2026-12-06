@@ -17,7 +17,11 @@ export interface Operator {
   email: string
   country?: string
   phone?: string
+  representative?: string
+  register?: string
   vatId?: string
+  contentResponsible?: string
+  dataProtection?: string
 }
 
 /** OPERATOR_META is the name of the meta tag that carries the operator. */
@@ -30,7 +34,15 @@ export const OPERATOR_META = 'operator'
 export const OPERATOR_PLACEHOLDER = '__SIMON_OSTENDORF_OPERATOR__'
 
 const REQUIRED = ['name', 'street', 'postalCode', 'city', 'email'] as const
-const OPTIONAL = ['country', 'phone', 'vatId'] as const
+const OPTIONAL = [
+  'country',
+  'phone',
+  'representative',
+  'register',
+  'vatId',
+  'contentResponsible',
+  'dataProtection',
+] as const
 
 /** parseOperator reads the content of the meta tag. It returns null for a
  *  missing tag, the placeholder, text that is not JSON and an object without

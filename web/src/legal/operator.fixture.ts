@@ -11,7 +11,11 @@ export const OPERATOR_FIXTURE: Required<Operator> = {
   email: 'contact@example.org',
   country: 'Exampleland',
   phone: '+00 000 0000000',
+  representative: 'Example Representative',
+  register: 'Example Register, EX 000000',
   vatId: 'XX000000000',
+  contentResponsible: 'Example Editor',
+  dataProtection: 'privacy@example.org',
 }
 
 /** setOperatorMeta puts the meta tag the Go frontend writes into the document

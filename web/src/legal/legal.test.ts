@@ -107,12 +107,50 @@ describe('the imprint', () => {
       expect(text).not.toContain(OPERATOR_FIXTURE.phone)
       expect(text).not.toContain(OPERATOR_FIXTURE.vatId)
       expect(text).not.toContain(OPERATOR_FIXTURE.country)
+      expect(text).not.toContain(OPERATOR_FIXTURE.representative)
+      expect(text).not.toContain(OPERATOR_FIXTURE.register)
+      expect(text).not.toContain(OPERATOR_FIXTURE.contentResponsible)
       expect(text).not.toMatch(/Umsatzsteuer-ID|VAT ID/)
+      expect(text).not.toMatch(/Vertreten durch|Represented by|Registereintrag|Register entry/)
       expect(root.querySelector('a[href^="tel:"]')).toBeNull()
       // No dangling comma after the city when there is no country.
       expect(text).not.toContain(`${OPERATOR_FIXTURE.city},`)
     },
   )
+
+  it.each([
+    ['de', 'Vertreten durch: ', 'Registereintrag'],
+    ['en', 'Represented by: ', 'Register entry'],
+  ] as const)(
+    'shows the representative, the register and the content responsible in %s',
+    async (locale, representativeLabel, registerHeading) => {
+      const root = await renderPage(ImprintView, locale)
+      const text = await textOf(ImprintView, locale)
+      expect(text).toContain(`${representativeLabel}${OPERATOR_FIXTURE.representative}`)
+      const headings = [...root.querySelectorAll('h2')].map((h) => h.textContent?.trim())
+      expect(headings).toContain(registerHeading)
+      expect(text).toContain(OPERATOR_FIXTURE.register)
+      // The content responsible takes the place of the operator's name in that block.
+      const blocks = [...root.querySelectorAll('section')]
+      const editorial = blocks[blocks.length - 1]?.textContent ?? ''
+      expect(editorial).toContain(OPERATOR_FIXTURE.contentResponsible)
+      expect(editorial).not.toContain(OPERATOR_FIXTURE.name)
+    },
+  )
+
+  it.each(locales)(
+    'names the operator in the editorial block without a content responsible in %s',
+    async (locale) => {
+      setOperatorMeta({ ...OPERATOR_FIXTURE, contentResponsible: undefined })
+      const root = await renderPage(ImprintView, locale)
+      const blocks = [...root.querySelectorAll('section')]
+      expect(blocks[blocks.length - 1]?.textContent).toContain(OPERATOR_FIXTURE.name)
+    },
+  )
+
+  it.each(locales)('does not show the data protection contact in %s', async (locale) => {
+    expect(await textOf(ImprintView, locale)).not.toContain(OPERATOR_FIXTURE.dataProtection)
+  })
 
   it.each(locales)(
     'shows a status line and names nobody without the facts from the deployment in %s',
@@ -260,6 +298,39 @@ describe('the privacy policy', () => {
       expect(root.querySelector('a[href^="tel:"]')).toBeNull()
     },
   )
+
+  it.each([
+    ['de', 'Kontakt für Datenschutzfragen: '],
+    ['en', 'Data protection contact: '],
+  ] as const)(
+    'names the data protection contact in the controller block in %s',
+    async (locale, label) => {
+      expect(await textOf(PrivacyView, locale)).toContain(
+        `${label}${OPERATOR_FIXTURE.dataProtection}`,
+      )
+    },
+  )
+
+  it.each(locales)(
+    'leaves out the data protection line when the deployment sets none in %s',
+    async (locale) => {
+      setOperatorMeta({ ...OPERATOR_FIXTURE, dataProtection: undefined })
+      const text = await textOf(PrivacyView, locale)
+      expect(text).not.toContain(OPERATOR_FIXTURE.dataProtection)
+      expect(text).not.toMatch(/Kontakt für Datenschutzfragen|Data protection contact/)
+    },
+  )
+
+  it.each(locales)('shows no imprint-only field on the privacy page in %s', async (locale) => {
+    const text = await textOf(PrivacyView, locale)
+    for (const value of [
+      OPERATOR_FIXTURE.representative,
+      OPERATOR_FIXTURE.register,
+      OPERATOR_FIXTURE.contentResponsible,
+    ]) {
+      expect(text).not.toContain(value)
+    }
+  })
 
   it.each(locales)(
     'shows a status line and names no controller without the facts from the deployment in %s',

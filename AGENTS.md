@@ -25,8 +25,9 @@ nested `AGENTS.md` files that load when a file below their directory is read.
   `OPERATOR_CITY` and `OPERATOR_EMAIL` (required) and seven optional `OPERATOR_*` variables
   through govue's `operator` package. A missing, empty or placeholder required value stops the
   start. The chart's `operator` block feeds them and fails the render naming each empty
-  required value. Pages show `phone` and `vatId`, and `country` on the English pages only. The
-  other four optional values reach the frontend and no page shows them. Tests use a fixture.
+  required value. The imprint shows `phone`, `representative`, `register`, `vatId` and
+  `contentResponsible`, the privacy page `phone` and `dataProtection`, and `country` stays part
+  of the English address only. Tests use a fixture.
 - `CONTACT_TO`, the recipient of every contact mail, has no default either. The API refuses
   to start without it and the chart fails the render on an empty `config.contactTo`. Tests
   use an address on the reserved domain `example.test`.
