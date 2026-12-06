@@ -29,6 +29,7 @@ const operator = useOperator()
           {{ operator.postalCode }} {{ operator.city
           }}<template v-if="operator.country">, {{ operator.country }}</template>
         </p>
+        <p v-if="operator.representative">Represented by: {{ operator.representative }}</p>
       </section>
 
       <section class="flex flex-col gap-3">
@@ -47,6 +48,11 @@ const operator = useOperator()
         </p>
       </section>
 
+      <section v-if="operator.register" class="flex flex-col gap-3">
+        <h2 class="text-xl font-semibold text-text">Register entry</h2>
+        <p>{{ operator.register }}</p>
+      </section>
+
       <section v-if="operator.vatId" class="flex flex-col gap-3">
         <h2 class="text-xl font-semibold text-text">VAT ID</h2>
         <p>VAT identification number per Section 27a of the German VAT Act: {{ operator.vatId }}</p>
@@ -57,7 +63,7 @@ const operator = useOperator()
           Editorially responsible under Section 18(2) of the German Interstate Media Treaty (MStV)
         </h2>
         <p>
-          {{ operator.name }}<br />
+          {{ operator.contentResponsible ?? operator.name }}<br />
           {{ operator.street }}<br />
           {{ operator.postalCode }} {{ operator.city
           }}<template v-if="operator.country">, {{ operator.country }}</template>

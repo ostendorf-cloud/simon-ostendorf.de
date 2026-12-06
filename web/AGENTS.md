@@ -23,7 +23,10 @@ The Vue 3 single page application. It consumes govue's Vue package as a pnpm git
   language. `operator.ts` reads the operator facts the frontend binary injects as a meta tag.
   The repository holds none, tests use `operator.fixture.ts` (`Example Operator`,
   `contact@example.org`). Without an operator the imprint and the controller block of the
-  privacy text show one `role="status"` line and name nobody, in both languages.
+  privacy text show one `role="status"` line and name nobody, in both languages. An optional
+  field the deployment left empty leaves its line out. `representative`, `register` and
+  `contentResponsible` appear on the imprint only, the last in place of the name in the
+  editorial block. `dataProtection` appears in the controller block of the privacy text only.
 - `scripts/prerender.ts` server renders every route of every locale into `cmd/frontend/dist`,
   plus the 404 page per language and `sitemap.xml`. `pnpm run prerender` ends with
   `govue-check-legal`.

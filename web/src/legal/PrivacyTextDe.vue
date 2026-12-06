@@ -170,6 +170,9 @@ const operator = useOperator()
               operator.email
             }}</a>
           </p>
+          <p v-if="operator.dataProtection">
+            Kontakt für Datenschutzfragen: {{ operator.dataProtection }}
+          </p>
         </template>
         <p>
           Verantwortliche Stelle ist die natürliche oder juristische Person, die allein oder

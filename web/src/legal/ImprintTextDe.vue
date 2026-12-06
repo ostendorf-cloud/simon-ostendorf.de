@@ -23,6 +23,7 @@ const operator = useOperator()
           {{ operator.street }}<br />
           {{ operator.postalCode }} {{ operator.city }}
         </p>
+        <p v-if="operator.representative">Vertreten durch: {{ operator.representative }}</p>
       </section>
 
       <section class="flex flex-col gap-3">
@@ -41,6 +42,11 @@ const operator = useOperator()
         </p>
       </section>
 
+      <section v-if="operator.register" class="flex flex-col gap-3">
+        <h2 class="text-xl font-semibold text-text">Registereintrag</h2>
+        <p>{{ operator.register }}</p>
+      </section>
+
       <section v-if="operator.vatId" class="flex flex-col gap-3">
         <h2 class="text-xl font-semibold text-text">Umsatzsteuer-ID</h2>
         <p>
@@ -53,7 +59,7 @@ const operator = useOperator()
           Redaktionell verantwortlich nach § 18 Abs. 2 MStV
         </h2>
         <p>
-          {{ operator.name }}<br />
+          {{ operator.contentResponsible ?? operator.name }}<br />
           {{ operator.street }}<br />
           {{ operator.postalCode }} {{ operator.city }}
         </p>
