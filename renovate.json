@@ -33,7 +33,7 @@
         "github.com/ostendorf-cloud/cv"
       ],
       "groupName": "govue",
-      "constraints": { "pnpm": "12.26.0" }
+      "constraints": { "pnpm": "12.28.0" }
     },
     {
       "description": "pnpm is pinned in mise.toml (mise manager), in the Dockerfile's PNPM_VERSION (the regex manager above) and in the govue rule's constraints.pnpm, which Renovate reads itself as a tool constraint (renovate-config manager). All three move in one pull request: internal/depsync's TestDockerfilePnpmMatchesMise and TestRenovateGovueConstraintMatchesMise fail when they differ, because the lock file must be written by the pnpm the repository pins.",
