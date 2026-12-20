@@ -22,6 +22,21 @@ task               # list every task
 - The hook `hooks/git/commit-msg` checks the subject. Install it with `git config core.hooksPath hooks/git`.
 - Release notes come from the commits. There is no hand-written changelog.
 
+## Update the CV
+
+The CV page shows `apps/site/data/cv/cv.de.json` and `cv.en.json`. They are a copy of the website data of `ostendorf-cloud/cv`, made by `scripts/cv_import.py`. The script keeps the sections the page shows and drops the contact data and the references. Do not edit the files by hand.
+
+```sh
+git clone https://github.com/ostendorf-cloud/cv.git && cd cv
+mise install
+task build:cv
+bin/cv render json --dir data --out /tmp/cv-json
+cd ../simon-ostendorf.de
+task cv:import -- /tmp/cv-json
+```
+
+Name the commit of `cv` in the commit message. A change of the data is its own pull request.
+
 ## The legal text
 
 The text of the imprint and the privacy policy is German and English, in `apps/site/app/components/privacy/` and `apps/site/shared/operator.ts`. The German text is binding.

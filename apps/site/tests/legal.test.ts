@@ -55,7 +55,7 @@ describe('legal-change markers', () => {
       'server-logs-retention',
       'umami-removed',
       'contact-form-removed',
-      'cv-removed',
+      'cv-page',
     ]) {
       expect(all.has(id), id).toBe(true)
     }
