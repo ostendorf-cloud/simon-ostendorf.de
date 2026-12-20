@@ -1,0 +1,102 @@
+# SPDX-License-Identifier: LicenseRef-Proprietary
+suite: the settings of the file server
+templates:
+  - deployment.yaml
+values:
+  - ../ci/minimal-values.yaml
+tests:
+  - it: names the addresses of the legal pages and the repository
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: STATIC_SERVER_VAR_IMPRINT_URL, value: https://simon-ostendorf.de/imprint}
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: STATIC_SERVER_VAR_PRIVACY_URL, value: https://simon-ostendorf.de/privacy}
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: STATIC_SERVER_VAR_REPOSITORY_URL, value: https://github.com/ostendorf-cloud/simon-ostendorf.de}
+
+  - it: sets an empty address, so the link is removed
+    set:
+      imprintUrl: ""
+      privacyUrl: ""
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: STATIC_SERVER_VAR_IMPRINT_URL, value: ""}
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: STATIC_SERVER_VAR_PRIVACY_URL, value: ""}
+
+  - it: has no public address and no TLS by default
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: {name: STATIC_SERVER_PUBLIC_URL, value: ""}
+      - notExists:
+          path: spec.template.spec.volumes
+
+  - it: builds the public address from the host and the TLS secret
+    set:
+      ingressHost: example.test
+      ingressTlsSecret: example-tls
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: STATIC_SERVER_PUBLIC_URL, value: https://example.test}
+
+  - it: takes the public address as it is, without a trailing slash
+    set:
+      publicUrl: https://example.test/
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: STATIC_SERVER_PUBLIC_URL, value: https://example.test}
+
+  - it: mounts the certificate and probes with HTTPS
+    set:
+      tlsSecretName: pod-tls
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.httpGet.scheme
+          value: HTTPS
+      - equal:
+          path: spec.template.spec.volumes[0].secret.secretName
+          value: pod-tls
+
+  - it: opens the metrics port only when it is on
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].ports
+          content: {name: metrics, containerPort: 9091, protocol: TCP}
+  - it: opens the metrics port
+    set:
+      metricsEnabled: true
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].ports
+          content: {name: metrics, containerPort: 9091, protocol: TCP}
+
+  - it: rejects a setting of the server in extraEnv
+    set:
+      extraEnv:
+        - name: STATIC_SERVER_LISTEN_ADDR
+          value: ":4000"
+    asserts:
+      - failedTemplate: {}
+
+  - it: takes the image from the chart version
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: ghcr.io/ostendorf-cloud/simon-ostendorf-site:0.1.0
+
+  - it: lets a digest win over a tag
+    set:
+      imageTag: "9.9.9"
+      imageDigest: sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: ghcr.io/ostendorf-cloud/simon-ostendorf-site@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa

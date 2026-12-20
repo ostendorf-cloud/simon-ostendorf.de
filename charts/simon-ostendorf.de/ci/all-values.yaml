@@ -1,0 +1,53 @@
+# SPDX-License-Identifier: LicenseRef-Proprietary
+# Every option on: the optional operator values, metrics, TLS, the network policy and both routes.
+operator:
+  name: Test Person
+  street: Teststrasse 1
+  postalCode: "12345"
+  city: Teststadt
+  email: kontakt@example.test
+  country: Germany
+  phone: "+49 30 1234567"
+  representative: Vertretung Beispiel
+  register: Testregister HRA 123
+  vatId: DE123456789
+  contentResponsible: Inhalt Beispiel
+imprintUrl: https://example.test/imprint
+privacyUrl: https://example.test/privacy
+repositoryUrl: https://git.example.test/org/site
+ingressEnabled: true
+ingressClassName: nginx
+ingressAnnotations:
+  example.test/annotation: value
+ingressHost: example.test
+ingressTlsSecret: example-tls
+httpRouteEnabled: true
+httpRouteParentRefs:
+  - name: gateway
+    namespace: infra
+networkPolicyEnabled: true
+networkPolicyIngressFrom:
+  - namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: kube-system
+networkPolicyMetricsFrom:
+  - namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: monitoring
+metricsEnabled: true
+behindTlsProxy: true
+logLevel: debug
+replicaCount: 2
+resources:
+  requests:
+    cpu: 10m
+    memory: 16Mi
+  limits:
+    memory: 64Mi
+podAnnotations:
+  example.test/pod: value
+podLabels:
+  example: label
+extraEnv:
+  - name: STATIC_SERVER_VAR_EXAMPLE
+    value: x

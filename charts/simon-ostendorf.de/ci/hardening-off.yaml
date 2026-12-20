@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: LicenseRef-Proprietary
+# For a platform that assigns the user itself. Put it after another values file.
+hardeningEnabled: false
+podSecurityContext:
+  runAsNonRoot: true
+securityContext:
+  readOnlyRootFilesystem: true

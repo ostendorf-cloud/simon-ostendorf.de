@@ -1,0 +1,16 @@
+{{- /* SPDX-License-Identifier: LicenseRef-Proprietary */ -}}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "site.fullname" . }}
+  labels:
+    {{- include "site.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.serviceType }}
+  selector:
+    {{- include "site.selectorLabels" . | nindent 4 }}
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http
+      protocol: TCP
