@@ -11,6 +11,10 @@ on:
 permissions:
   contents: read
 
+env:
+  # The runners have Docker. The default of the Taskfile is Podman.
+  COMPOSE: docker compose
+
 concurrency:
   group: check-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -43,8 +47,6 @@ jobs:
   chart-install:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      ENGINE: docker
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -145,8 +147,6 @@ jobs:
   image-build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      ENGINE: docker
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -157,8 +157,6 @@ jobs:
   image-run:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      ENGINE: docker
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
