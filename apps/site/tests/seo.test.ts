@@ -73,9 +73,20 @@ describe('sitemapXml', () => {
     expect(locs).toHaveLength(pagePaths.length * 2)
     expect(locs).toContain('https://simon-ostendorf.de/de-DE')
     expect(locs).toContain('https://simon-ostendorf.de/en-US/privacy')
+    expect(locs).toContain('https://simon-ostendorf.de/de-DE/cv')
+    expect(locs).toContain('https://simon-ostendorf.de/en-US/cv')
     expect(
-      locs.some((loc) => /\/(imprint|privacy)$/.test(loc ?? '') && !/\/(de-DE|en-US)\//.test(loc ?? '')),
+      locs.some((loc) => /\/(cv|imprint|privacy)$/.test(loc ?? '') && !/\/(de-DE|en-US)\//.test(loc ?? '')),
     ).toBe(false)
+  })
+
+  it('gives each CV page its alternates', () => {
+    const entry = xml
+      .split('<url>')
+      .find((part) => part.includes('<loc>https://simon-ostendorf.de/en-US/cv</loc>'))
+    expect(entry).toContain('hreflang="de-DE" href="https://simon-ostendorf.de/de-DE/cv"')
+    expect(entry).toContain('hreflang="en-US" href="https://simon-ostendorf.de/en-US/cv"')
+    expect(entry).toContain('hreflang="x-default" href="https://simon-ostendorf.de/de-DE/cv"')
   })
 
   it('gives each entry the alternates and x-default', () => {

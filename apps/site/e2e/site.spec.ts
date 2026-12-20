@@ -10,7 +10,7 @@ const locales = [
   { code: 'de-DE', home: 'Simon Ostendorf', imprint: 'Impressum', privacy: 'Datenschutzerklärung' },
   { code: 'en-US', home: 'Simon Ostendorf', imprint: 'Imprint', privacy: 'Privacy policy' },
 ] as const
-const paths = ['', '/imprint', '/privacy'] as const
+const paths = ['', '/cv', '/imprint', '/privacy'] as const
 const themes = ['light', 'dark'] as const
 
 async function useTheme(page: Page, theme: (typeof themes)[number]) {
@@ -85,6 +85,23 @@ test('the footer links the imprint and the privacy policy from the settings', as
   )
 })
 
+test('the footer leads from the home page to the CV, which shows the experience', async ({ page }) => {
+  await page.goto('/en-US')
+  await page.locator('footer').getByRole('link', { name: 'CV' }).click()
+  await expect(page).toHaveURL(/\/en-US\/cv$/)
+  await expect(page.locator('#experience')).toBeVisible()
+  await expect(page.locator('#experience h2')).toHaveText('Experience')
+})
+
+test('the language menu keeps the CV page', async ({ page }) => {
+  await page.goto('/de-DE/cv')
+  await expect(page.locator('#experience h2')).toHaveText('Berufserfahrung')
+  await page.getByRole('button', { name: /Sprache|Language/ }).click()
+  await page.getByRole('menuitemradio', { name: 'English' }).click()
+  await expect(page).toHaveURL(/\/en-US\/cv$/)
+  await expect(page.locator('#experience h2')).toHaveText('Experience')
+})
+
 test('the theme menu switches the mode and keeps it after a reload', async ({ page }) => {
   await page.goto('/en-US')
   await page.getByRole('button', { name: /^Theme: / }).click()
@@ -94,7 +111,7 @@ test('the theme menu switches the mode and keeps it after a reload', async ({ pa
   await expect(page.locator('html')).toHaveClass(/dark/)
 })
 
-for (const path of ['/', '/imprint', '/privacy']) {
+for (const path of ['/', '/cv', '/imprint', '/privacy']) {
   test(`${path} offers both languages without a script`, async ({ browser }) => {
     const context = await browser.newContext({ javaScriptEnabled: false })
     const page = await context.newPage()

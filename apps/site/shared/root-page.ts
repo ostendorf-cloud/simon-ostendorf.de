@@ -2,17 +2,18 @@
 
 import { defaultLocale, locales, pageUrl, type Settings } from './settings'
 
-// The pages at the stable addresses /, /imprint and /privacy. Every page of the site lives under a
+// The pages at the stable addresses /, /cv, /imprint and /privacy. Every page of the site lives under a
 // locale, so these only send a visitor on: a script reads the stored choice and the language of the
 // browser, and a link for each language works without a script. They are written once at build time.
 // The script is a file of its own (public/choose-language.js), so the pages have no inline code.
 
-export type RootTarget = '' | 'imprint' | 'privacy'
+export type RootTarget = '' | 'cv' | 'imprint' | 'privacy'
 
 const names: Record<(typeof locales)[number], string> = { 'de-DE': 'Deutsch', 'en-US': 'English' }
 
 const titles: Record<RootTarget, string> = {
   '': 'Simon Ostendorf',
+  cv: 'Lebenslauf / Curriculum vitae',
   imprint: 'Impressum / Imprint',
   privacy: 'Datenschutzerklärung / Privacy policy',
 }

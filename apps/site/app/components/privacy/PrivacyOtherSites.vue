@@ -22,7 +22,13 @@ const { locale } = useI18n()
         Der Link zur E-Mail-Adresse öffnet die Mailanwendung Ihres Geräts. Dabei werden von dieser Website
         keine Daten übermittelt.
       </p>
-      <!-- legal-change: cv-removed -->
+      <!-- legal-change: cv-page -->
+      <p>
+        Der Lebenslauf auf dieser Website ist Teil der Seiten, die wir beim Erstellen der Website schreiben.
+        Beim Aufruf lädt Ihr Browser keine Daten von einem anderen Dienst nach; es gelten die Angaben zu den
+        Server-Log-Dateien. Die Links zu Projekten im Lebenslauf, etwa zu GitHub, sind einfache Links wie oben
+        beschrieben.
+      </p>
     </section>
   </div>
   <div v-else lang="en-US" class="flex flex-col gap-8">
@@ -40,7 +46,12 @@ const { locale } = useI18n()
         The link to the email address opens the mail application of your device. This website transmits no
         data in the process.
       </p>
-      <!-- legal-change: cv-removed -->
+      <!-- legal-change: cv-page -->
+      <p>
+        The CV on this website is part of the pages we write when the website is built. When you open it, your
+        browser loads no data from any other service; the information on server log files applies. The links
+        to projects in the CV, for example to GitHub, are simple links as described above.
+      </p>
     </section>
   </div>
 </template>

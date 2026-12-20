@@ -9,7 +9,7 @@ server does:
   x-default, and the Open Graph and Twitter card data;
 - the sitemap lists exactly the indexable pages, in every language, and each of them exists;
 - robots.txt names the sitemap;
-- the root pages (/, /imprint and /privacy) say noindex and link to every language.
+- the root pages (/, /cv, /imprint and /privacy) say noindex and link to every language.
 
 It runs for two layouts: the site at the root of a host, and below a path.
 
@@ -33,8 +33,8 @@ LAYOUTS = {
     "path": ("https://site.example", "/site"),
 }
 LOCALES = ("de-DE", "en-US")
-PAGE_PATHS = ("", "/imprint", "/privacy")
-ROOT_PAGES = ("index.html", "imprint/index.html", "privacy/index.html")
+PAGE_PATHS = ("", "/cv", "/imprint", "/privacy")
+ROOT_PAGES = ("index.html", "cv/index.html", "imprint/index.html", "privacy/index.html")
 
 
 @dataclass
