@@ -1,0 +1,8 @@
+{
+  "name": "simon-ostendorf.de",
+  "private": true,
+  "license": "SEE LICENSE IN LICENSE",
+  "engines": {
+    "node": "26.15.0"
+  }
+}
