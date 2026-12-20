@@ -38,7 +38,12 @@ try {
     problems.push(`console error: ${message.text()}`)
   })
   page.on('pageerror', (error) => problems.push(`page error: ${error.message}`))
-  page.on('requestfailed', (request) => problems.push(`request failed: ${request.url()}`))
+  page.on('requestfailed', (request) => {
+    // The browser cancels a request that the page does not need any more, for example the prefetch
+    // of the data of the other language when the check opens the next page. That is no failure.
+    if (request.failure()?.errorText === 'net::ERR_ABORTED') return
+    problems.push(`request failed: ${request.url()}`)
+  })
   page.on('request', (request) => {
     const url = request.url()
     if (!url.startsWith('data:') && !url.startsWith('blob:') && new URL(url).origin !== origin) {
@@ -122,6 +127,7 @@ try {
     await page.getByRole('menuitemradio', { name }).click()
     await page.waitForURL(`**${base}/${to}/${kind}`)
     await page.locator('main h1').waitFor({ timeout: 10_000 })
+    await page.waitForLoadState('networkidle')
     const text = await page.locator('main').innerText()
     const where = `${from} to ${to} on /${kind}`
     if (text.includes('__ss_')) problems.push(`${where}: a placeholder is shown`)
