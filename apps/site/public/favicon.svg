@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <style>
+    .tile { fill: oklch(0.43 0.12 258); }
+    @media (prefers-color-scheme: dark) { .tile { fill: oklch(0.72 0.1 258); } }
+  </style>
+  <rect class="tile" width="32" height="32" rx="7"/>
+  <path d="M21.5 11C21.5 8.2 10.5 8 10.5 12.4C10.5 17 21.5 15 21.5 19.6C21.5 24 10.5 23.8 10.5 21" fill="none" stroke="oklch(1 0 0)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

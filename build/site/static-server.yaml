@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: LicenseRef-Proprietary
+mode: site
+
+variables:
+  repository_url: {type: url}
+  imprint_url: {type: url}
+  privacy_url: {type: url}
+  # The operator of the site: the person the imprint names and the controller of the privacy policy.
+  # The repository holds none of it. The deployment sets it. The required values stop the start when
+  # they are missing, and an empty optional value removes its line from the pages.
+  operator_name: {type: text, required: true}
+  operator_street: {type: text, required: true}
+  operator_postal_code: {type: text, required: true}
+  operator_city: {type: text, required: true}
+  operator_email: {type: text, required: true}
+  operator_country: {type: text}
+  operator_phone: {type: text}
+  operator_representative: {type: text}
+  operator_register: {type: text}
+  operator_vat_id: {type: text}
+  operator_content_responsible: {type: text}
+
+csp:
+  # The pages of the build hold a few style attributes.
+  style_attributes: true
+
+cache:
+  immutable: [_nuxt/]
+  revalidate: [_nuxt/builds/]
