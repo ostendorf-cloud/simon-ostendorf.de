@@ -74,11 +74,12 @@ class Step:
 
 # The install loads each page through the Service, because the cluster has no ingress controller.
 # The first column is the path, the second text that proves the page carries the operator values.
+# The install has no TLS secret, so the site address of the chart is http.
 ADDRESSES = (
     ("/en-US/imprint", "Testperson Beispiel"),
     ("/de-DE/imprint", "Teststrasse 42"),
     ("/de-DE/privacy", "Testburg"),
-    ("/robots.txt", "Sitemap: https://example.test/sitemap.xml"),
+    ("/robots.txt", "Sitemap: http://example.test/sitemap.xml"),
 )
 
 
