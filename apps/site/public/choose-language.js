@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
-// The root addresses (/, /imprint and /privacy) have no content. This script sends the visitor to a
+// The root addresses (/, /cv, /imprint and /privacy) have no content. This script sends the visitor to a
 // language: the choice stored by the language switch first, then the language of the browser, then
 // German. Without a script the page shows a link for each language. Keep the codes in step with
 // shared/settings.ts and the key with app/components/LanguageMenu.vue.
@@ -29,10 +29,10 @@
       }
     }
     // The site may live below a path: the script sits at the root of the site. The rest of the
-    // path is the page: '', 'imprint' or 'privacy'.
+    // path is the page: '', 'cv', 'imprint' or 'privacy'.
     var base = new URL(document.currentScript.src).pathname.replace(/choose-language\.js$/, '')
     var rest = window.location.pathname.slice(base.length).replace(/\/+$/, '')
-    var page = rest === 'imprint' || rest === 'privacy' ? '/' + rest : ''
+    var page = rest === 'cv' || rest === 'imprint' || rest === 'privacy' ? '/' + rest : ''
     window.location.replace(base + target + page + window.location.search + window.location.hash)
   } catch (error) {
     // The links on the page still work.

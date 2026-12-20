@@ -49,7 +49,7 @@ def write_site(site: Path, mutate: dict[str, str] | None = None) -> None:
     urls = []
     for locale in seo_pages.LOCALES:
         for path in seo_pages.PAGE_PATHS:
-            title = {"": "Home", "/imprint": "Imprint", "/privacy": "Privacy"}[path]
+            title = {"": "Home", "/cv": "CV", "/imprint": "Imprint", "/privacy": "Privacy"}[path]
             files[f"{locale}{path}/index.html"] = page(locale, path, title)
             urls.append(f"{ORIGIN}/{locale}{path}")
     for name in seo_pages.ROOT_PAGES:

@@ -24,7 +24,8 @@
     "repository": "Source code",
     "legalLabel": "Legal",
     "imprint": "Imprint",
-    "privacy": "Privacy"
+    "privacy": "Privacy",
+    "cv": "CV"
   },
   "home": {
     "meta": {
@@ -46,6 +47,43 @@
       }
     },
     "contact": "Contact by email"
+  },
+  "cv": {
+    "meta": {
+      "title": "CV | Simon Ostendorf",
+      "description": "The curriculum vitae of Simon Ostendorf: experience, education, certificates, skills, projects and languages."
+    },
+    "heading": "CV",
+    "sections": {
+      "experience": "Experience",
+      "education": "Education",
+      "certificates": "Certificates",
+      "skills": "Skills",
+      "skillsOther": "Other",
+      "projects": "Projects",
+      "languages": "Languages"
+    },
+    "present": "present",
+    "issued": "Issued {date}",
+    "validUntil": "valid until {date}",
+    "expired": "Expired",
+    "grade": "Grade: {grade}",
+    "level": {
+      "familiar": "Familiar",
+      "working": "Working knowledge",
+      "proficient": "Proficient",
+      "expert": "Expert"
+    },
+    "state": {
+      "active": "Active",
+      "maintained": "Maintained",
+      "archived": "Archived"
+    },
+    "link": {
+      "repository": "Repository",
+      "demo": "Demo",
+      "docs": "Documentation"
+    }
   },
   "legal": {
     "eyebrow": "Legal",

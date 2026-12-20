@@ -33,10 +33,13 @@ export default defineNuxtConfig({
       // an unknown address. The pages of the languages are found through their links.
       routes: [
         '/index.html',
+        '/cv/index.html',
         '/imprint/index.html',
         '/privacy/index.html',
         '/de-DE',
         '/en-US',
+        '/de-DE/cv',
+        '/en-US/cv',
         '/de-DE/imprint',
         '/en-US/imprint',
         '/de-DE/privacy',

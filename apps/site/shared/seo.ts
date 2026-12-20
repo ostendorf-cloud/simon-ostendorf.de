@@ -5,7 +5,7 @@ import { defaultLocale, locales, pageUrl, type Settings } from './settings'
 // The head of a page and the two files for search engines. Pure functions, so tests can read them.
 
 // The pages of the site below a locale: the path after the locale. The home page has none.
-export const pagePaths = ['', '/imprint', '/privacy'] as const
+export const pagePaths = ['', '/cv', '/imprint', '/privacy'] as const
 export type PagePath = (typeof pagePaths)[number]
 
 export interface HeadInput {

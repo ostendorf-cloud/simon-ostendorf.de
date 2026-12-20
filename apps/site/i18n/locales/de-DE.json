@@ -24,7 +24,8 @@
     "repository": "Quellcode",
     "legalLabel": "Rechtliches",
     "imprint": "Impressum",
-    "privacy": "Datenschutz"
+    "privacy": "Datenschutz",
+    "cv": "Lebenslauf"
   },
   "home": {
     "meta": {
@@ -46,6 +47,43 @@
       }
     },
     "contact": "Kontakt per E-Mail"
+  },
+  "cv": {
+    "meta": {
+      "title": "Lebenslauf | Simon Ostendorf",
+      "description": "Der Lebenslauf von Simon Ostendorf: Berufserfahrung, Ausbildung, Zertifikate, Kenntnisse, Projekte und Sprachen."
+    },
+    "heading": "Lebenslauf",
+    "sections": {
+      "experience": "Berufserfahrung",
+      "education": "Ausbildung",
+      "certificates": "Zertifikate",
+      "skills": "Kenntnisse",
+      "skillsOther": "Weitere",
+      "projects": "Projekte",
+      "languages": "Sprachen"
+    },
+    "present": "heute",
+    "issued": "Ausgestellt {date}",
+    "validUntil": "gültig bis {date}",
+    "expired": "Abgelaufen",
+    "grade": "Note: {grade}",
+    "level": {
+      "familiar": "Grundkenntnisse",
+      "working": "Gute Kenntnisse",
+      "proficient": "Fortgeschritten",
+      "expert": "Experte"
+    },
+    "state": {
+      "active": "Aktiv",
+      "maintained": "Gepflegt",
+      "archived": "Archiviert"
+    },
+    "link": {
+      "repository": "Repository",
+      "demo": "Demo",
+      "docs": "Dokumentation"
+    }
   },
   "legal": {
     "eyebrow": "Rechtliches",

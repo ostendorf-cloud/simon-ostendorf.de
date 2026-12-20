@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { rootPage, type RootTarget } from '../shared/root-page'
 import { readSettings, variables } from '../shared/settings'
 
-const targets: RootTarget[] = ['', 'imprint', 'privacy']
+const targets: RootTarget[] = ['', 'cv', 'imprint', 'privacy']
 
 describe('rootPage', () => {
   it.each(targets)('keeps the root page %j out of the index and loads the script from a file', (target) => {

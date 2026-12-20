@@ -2,6 +2,7 @@
 <script setup lang="ts">
 const { t } = useI18n()
 const links = useSiteLinks()
+const localePath = useLocalePath()
 const year = new Date().getFullYear()
 
 const linkClass =
@@ -26,6 +27,9 @@ const legalSettings = computed(() => legal.value.map((item) => item.href).join('
       <p class="text-sm text-muted-foreground">{{ t('footer.copyright', { year }) }}</p>
       <div class="flex flex-col gap-3 sm:items-end">
         <ul class="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+          <li>
+            <NuxtLink :class="linkClass" :to="localePath('/cv')">{{ t('footer.cv') }}</NuxtLink>
+          </li>
           <li v-if="links.repository" :data-ss-any="links.repository">
             <a :class="linkClass" :href="links.repository">{{ t('footer.repository') }}</a>
           </li>
