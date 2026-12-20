@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: LicenseRef-Proprietary
+# A host with an Ingress and a TLS secret, and the pod itself speaks TLS.
+operator:
+  name: Test Person
+  street: Teststrasse 1
+  postalCode: "12345"
+  city: Teststadt
+  email: kontakt@example.test
+ingressEnabled: true
+ingressHost: example.test
+ingressTlsSecret: example-tls
+tlsSecretName: pod-tls

@@ -1,0 +1,11 @@
+simon-ostendorf.de is installed.
+{{- if not (or .Values.ingressEnabled .Values.httpRouteEnabled) }}
+
+No Ingress and no HTTPRoute were created. To reach the site from your machine:
+
+  kubectl --namespace {{ .Release.Namespace }} port-forward service/{{ include "site.fullname" . }} 8080:3000
+{{- end }}
+{{- if not (include "site.publicUrl" .) }}
+
+No public address is set. Set publicUrl or ingressHost, or the pages carry the default address of the image.
+{{- end }}

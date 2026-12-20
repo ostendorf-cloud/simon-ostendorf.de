@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: LicenseRef-Proprietary
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!.npmrc
+!apps
+!build/*/static-server.yaml
+**/.env*
+**/dist
+**/e2e
+**/tests
+**/test-results
+**/playwright-report
+**/.nuxt
+**/.output
+**/.data
+**/.nitro
+**/node_modules

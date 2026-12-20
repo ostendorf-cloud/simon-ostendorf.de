@@ -1,0 +1,49 @@
+<div align="center">
+
+<h1>simon-ostendorf.de</h1>
+
+**The personal site of Simon Ostendorf, and the one place for the imprint and the privacy policy of all his sites.**
+
+[![license](https://img.shields.io/badge/license-All_rights_reserved-00656e?style=flat-square&labelColor=24292f)](LICENSE)
+[![CI](https://img.shields.io/github/actions/workflow/status/ostendorf-cloud/simon-ostendorf.de/check.yaml?label=CI&style=flat-square&labelColor=24292f)](https://github.com/ostendorf-cloud/simon-ostendorf.de/actions/workflows/check.yaml)
+[![scorecard](https://img.shields.io/ossf-scorecard/github.com/ostendorf-cloud/simon-ostendorf.de?label=scorecard&style=flat-square&labelColor=24292f&color=00656e)](https://scorecard.dev/viewer/?uri=github.com/ostendorf-cloud/simon-ostendorf.de)
+
+**[🌐 simon-ostendorf.de](https://simon-ostendorf.de)** · **[🛠️ Contributing](CONTRIBUTING.md)**
+
+</div>
+
+---
+
+## ✨ What it is
+
+A static site in German and English with three pages: a home page with links to ostendorf.dev and ostendorf.tech, the imprint and the privacy policy. The other sites of the owner link their footers here, so the legal text exists once.
+
+- The German text of the legal pages is binding. The English text is a translation.
+- The privacy policy has one section for each other site. A new site is one file and one line (see [CONTRIBUTING](CONTRIBUTING.md)).
+- The addresses `/imprint` and `/privacy` never change. They lead to the page in the language of the visitor, from the stored choice or the language of the browser, and offer both languages without a script.
+- The site sets no cookie and uses no tracking. It stores the color mode and the language in the local storage of the browser. `privacy.yaml` lists both keys.
+- The name and address of the operator are not in this repository. The deployment sets them when the container starts.
+
+## 🚀 Quick start
+
+The image is `ghcr.io/ostendorf-cloud/simon-ostendorf-site`. It starts only when the five required operator values are set:
+
+```sh
+docker run --rm -p 3000:3000 --read-only \
+  -e STATIC_SERVER_VAR_OPERATOR_NAME="Max Mustermann" \
+  -e STATIC_SERVER_VAR_OPERATOR_STREET="Musterstrasse 1" \
+  -e STATIC_SERVER_VAR_OPERATOR_POSTAL_CODE=12345 \
+  -e STATIC_SERVER_VAR_OPERATOR_CITY=Musterstadt \
+  -e STATIC_SERVER_VAR_OPERATOR_EMAIL=kontakt@example.test \
+  ghcr.io/ostendorf-cloud/simon-ostendorf-site
+```
+
+The optional values are `OPERATOR_COUNTRY`, `OPERATOR_PHONE`, `OPERATOR_REPRESENTATIVE`, `OPERATOR_REGISTER`, `OPERATOR_VAT_ID`, `OPERATOR_CONTENT_RESPONSIBLE` and `OPERATOR_DATA_PROTECTION`. An empty value removes its line from the pages. A value is plain ASCII text of at most 200 characters, so write `ae` for an umlaut. The same values are the `operator` block of the Helm chart in [charts/simon-ostendorf.de](charts/simon-ostendorf.de/README.md).
+
+## 🔒 Security
+
+Report a vulnerability as described in [SECURITY.md](SECURITY.md).
+
+## 📄 License
+
+All rights reserved, see [LICENSE](LICENSE). Third-party components are listed in [NOTICE](NOTICE).

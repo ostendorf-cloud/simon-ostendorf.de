@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: LicenseRef-Proprietary
+suite: the hardening
+templates:
+  - deployment.yaml
+values:
+  - ../ci/minimal-values.yaml
+tests:
+  - it: renders the fixed security context of the container and the pod
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.privileged
+          value: false
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem
+          value: true
+      - equal:
+          path: spec.template.spec.securityContext.runAsNonRoot
+          value: true
+      - equal:
+          path: spec.template.spec.automountServiceAccountToken
+          value: false
+
+  - it: rejects a privileged container while the hardening is on
+    set:
+      securityContext.privileged: true
+    asserts:
+      - failedTemplate: {}
+
+  - it: rejects a security context of the pod while the hardening is on
+    set:
+      podSecurityContext.runAsNonRoot: false
+    asserts:
+      - failedTemplate: {}
+
+  - it: sets the own security contexts when the hardening is off
+    values:
+      - ../ci/hardening-off.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.securityContext.runAsNonRoot
+          value: true
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem
+          value: true
+      - equal:
+          path: spec.template.spec.securityContext.runAsUser
+          value: 65532
+      - notExists:
+          path: spec.template.spec.securityContext.runAsGroup
+      - notExists:
+          path: spec.template.spec.securityContext.seccompProfile

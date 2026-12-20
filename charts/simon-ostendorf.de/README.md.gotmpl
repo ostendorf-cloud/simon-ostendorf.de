@@ -1,0 +1,12 @@
+# simon-ostendorf.de chart
+
+{{ template "chart.description" . }}
+
+The chart deploys one image that starts from the static-server base image, so it runs read-only as user 65532 and needs no volume. The operator of the site, the person the imprint names, is set with the `operator` block. The five required values stop the install when they are empty. An empty optional value removes its line from the pages. Neither routing resource is created by default: turn on `ingressEnabled` or `httpRouteEnabled` and set `ingressHost`.
+
+```sh
+helm install simon-ostendorf oci://ghcr.io/ostendorf-cloud/charts/simon-ostendorf.de \
+  --version <version> --values values.yaml
+```
+
+{{ template "chart.valuesSection" . }}

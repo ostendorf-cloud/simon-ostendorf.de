@@ -1,0 +1,34 @@
+{{- /* SPDX-License-Identifier: LicenseRef-Proprietary */ -}}
+{{- if and .Values.ingressEnabled .Values.ingressHost }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "site.fullname" . }}
+  labels:
+    {{- include "site.labels" . | nindent 4 }}
+  {{- with .Values.ingressAnnotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  {{- with .Values.ingressClassName }}
+  ingressClassName: {{ . }}
+  {{- end }}
+  {{- with .Values.ingressTlsSecret }}
+  tls:
+    - hosts:
+        - {{ $.Values.ingressHost | quote }}
+      secretName: {{ . }}
+  {{- end }}
+  rules:
+    - host: {{ .Values.ingressHost | quote }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "site.fullname" . }}
+                port:
+                  name: http
+{{- end }}

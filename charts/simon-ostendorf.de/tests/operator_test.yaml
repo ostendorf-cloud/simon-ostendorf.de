@@ -1,0 +1,82 @@
+# SPDX-License-Identifier: LicenseRef-Proprietary
+suite: the operator block
+templates:
+  - deployment.yaml
+values:
+  - ../ci/minimal-values.yaml
+tests:
+  - it: sets the five required values as variables of the file server
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: STATIC_SERVER_VAR_OPERATOR_NAME, value: Test Person}
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: STATIC_SERVER_VAR_OPERATOR_POSTAL_CODE, value: "12345"}
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: STATIC_SERVER_VAR_OPERATOR_EMAIL, value: kontakt@example.test}
+
+  - it: sets an optional value that is empty to an empty value, so its line is removed
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: STATIC_SERVER_VAR_OPERATOR_PHONE, value: ""}
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: STATIC_SERVER_VAR_OPERATOR_VAT_ID, value: ""}
+
+  - it: names an optional value that is set
+    set:
+      operator.phone: "+49 30 1234567"
+      operator.vatId: DE123456789
+      operator.contentResponsible: Inhalt Beispiel
+      operator.dataProtection: datenschutz@example.test
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: STATIC_SERVER_VAR_OPERATOR_PHONE, value: "+49 30 1234567"}
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: STATIC_SERVER_VAR_OPERATOR_VAT_ID, value: DE123456789}
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: STATIC_SERVER_VAR_OPERATOR_CONTENT_RESPONSIBLE, value: Inhalt Beispiel}
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: STATIC_SERVER_VAR_OPERATOR_DATA_PROTECTION, value: datenschutz@example.test}
+
+  - it: fails without the name
+    set:
+      operator.name: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: operator.name is required
+
+  - it: fails without the email
+    set:
+      operator.email: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: operator.email is required
+
+  - it: fails without any operator value
+    values:
+      - ../values.yaml
+    asserts:
+      - failedTemplate: {}
+
+  - it: rejects a character that the file server does not allow
+    set:
+      operator.city: "Köln"
+    asserts:
+      - failedTemplate: {}
+
+  - it: rejects an operator variable in extraEnv
+    set:
+      extraEnv:
+        - name: STATIC_SERVER_VAR_OPERATOR_NAME
+          value: other
+    asserts:
+      - failedTemplate:
+          errorPattern: STATIC_SERVER_VAR_OPERATOR_NAME

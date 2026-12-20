@@ -1,0 +1,79 @@
+{
+  "app": {
+    "name": "Simon Ostendorf"
+  },
+  "a11y": {
+    "skip": "Skip to the content"
+  },
+  "preferences": {
+    "languageCurrent": "Language: {name}",
+    "theme": "Theme",
+    "themeCurrent": "Theme: {name}"
+  },
+  "theme": {
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark"
+  },
+  "nav": {
+    "label": "Main",
+    "home": "Simon Ostendorf, to the home page"
+  },
+  "footer": {
+    "copyright": "© {year} Simon Ostendorf",
+    "repository": "Source code",
+    "legalLabel": "Legal",
+    "imprint": "Imprint",
+    "privacy": "Privacy"
+  },
+  "home": {
+    "meta": {
+      "title": "Simon Ostendorf",
+      "description": "The personal site of Simon Ostendorf, with links to the development work on ostendorf.dev and the event technology on ostendorf.tech."
+    },
+    "heading": "Simon Ostendorf",
+    "lead": "This is the personal site of Simon Ostendorf. From here you can go on to two other sites.",
+    "ways": {
+      "dev": {
+        "title": "Development",
+        "text": "You can find the development work on ostendorf.dev.",
+        "link": "Go to ostendorf.dev"
+      },
+      "tech": {
+        "title": "Event technology",
+        "text": "You can find the event technology on ostendorf.tech.",
+        "link": "Go to ostendorf.tech"
+      }
+    },
+    "contact": "Contact by email"
+  },
+  "legal": {
+    "eyebrow": "Legal",
+    "binding": "The German version is the legally binding one.",
+    "translation": "This English text is a convenience translation. The German version is the legally binding one.",
+    "viewGerman": "View the German version"
+  },
+  "imprint": {
+    "title": "Imprint",
+    "meta": {
+      "title": "Imprint | Simon Ostendorf",
+      "description": "The imprint of Simon Ostendorf."
+    }
+  },
+  "privacy": {
+    "title": "Privacy policy",
+    "meta": {
+      "title": "Privacy policy | Simon Ostendorf",
+      "description": "The privacy policy of Simon Ostendorf and of his websites."
+    },
+    "sites": {
+      "title": "Other websites and services",
+      "intro": "This privacy policy also covers the following websites and services. Each section names what is processed there in addition."
+    }
+  },
+  "error": {
+    "title": "Page not found",
+    "text": "This page does not exist.",
+    "home": "Back to the home page"
+  }
+}

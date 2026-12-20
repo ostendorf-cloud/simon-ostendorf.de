@@ -1,0 +1,46 @@
+# SPDX-License-Identifier: LicenseRef-Proprietary
+#
+# The local environment: the built image of the site, as it ships. `task up` starts it.
+# The port is bound to 127.0.0.1: site 3300. Open http://localhost:3300/imprint.
+#
+# The operator values below are made up for local use. The real ones are set by the deployment and
+# are never in this repository. Set OPERATOR_* in your environment to see other values. An empty
+# optional value removes its line from the imprint.
+services:
+  site:
+    profiles: [app]
+    image: simon-ostendorf-site:local
+    build:
+      context: .
+      dockerfile: build/site/Containerfile
+      args:
+        VERSION: ${VERSION:-dev}
+        REVISION: ${REVISION:-unknown}
+    environment:
+      STATIC_SERVER_LISTEN_ADDR: ":3000"
+      # The addresses of the site are settings of the running image. Locally they name the published port.
+      STATIC_SERVER_PUBLIC_URL: http://localhost:${SITE_PORT:-3300}
+      STATIC_SERVER_VAR_REPOSITORY_URL: ${REPOSITORY_URL:-https://github.com/ostendorf-cloud/simon-ostendorf.de}
+      STATIC_SERVER_VAR_IMPRINT_URL: ${IMPRINT_URL-http://localhost:${SITE_PORT:-3300}/imprint}
+      STATIC_SERVER_VAR_PRIVACY_URL: ${PRIVACY_URL-http://localhost:${SITE_PORT:-3300}/privacy}
+      STATIC_SERVER_VAR_OPERATOR_NAME: ${OPERATOR_NAME-Max Mustermann}
+      STATIC_SERVER_VAR_OPERATOR_STREET: ${OPERATOR_STREET-Musterstrasse 1}
+      STATIC_SERVER_VAR_OPERATOR_POSTAL_CODE: ${OPERATOR_POSTAL_CODE-12345}
+      STATIC_SERVER_VAR_OPERATOR_CITY: ${OPERATOR_CITY-Musterstadt}
+      STATIC_SERVER_VAR_OPERATOR_EMAIL: ${OPERATOR_EMAIL-mail@example.com}
+      STATIC_SERVER_VAR_OPERATOR_COUNTRY: ${OPERATOR_COUNTRY-Germany}
+      STATIC_SERVER_VAR_OPERATOR_PHONE: ${OPERATOR_PHONE-+49 123 456789}
+      STATIC_SERVER_VAR_OPERATOR_REPRESENTATIVE: ${OPERATOR_REPRESENTATIVE-}
+      STATIC_SERVER_VAR_OPERATOR_REGISTER: ${OPERATOR_REGISTER-}
+      STATIC_SERVER_VAR_OPERATOR_VAT_ID: ${OPERATOR_VAT_ID-}
+      STATIC_SERVER_VAR_OPERATOR_CONTENT_RESPONSIBLE: ${OPERATOR_CONTENT_RESPONSIBLE-}
+      STATIC_SERVER_VAR_OPERATOR_DATA_PROTECTION: ${OPERATOR_DATA_PROTECTION-}
+      STATIC_SERVER_LOG_LEVEL: info
+    read_only: true
+    ports:
+      - "127.0.0.1:${SITE_PORT:-3300}:3000"
+    healthcheck:
+      test: ["CMD", "/static-server", "healthcheck"]
+      interval: 5s
+      timeout: 3s
+      retries: 10

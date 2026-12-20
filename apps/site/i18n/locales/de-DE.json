@@ -1,0 +1,79 @@
+{
+  "app": {
+    "name": "Simon Ostendorf"
+  },
+  "a11y": {
+    "skip": "Zum Inhalt springen"
+  },
+  "preferences": {
+    "languageCurrent": "Sprache: {name}",
+    "theme": "Farbdarstellung",
+    "themeCurrent": "Farbdarstellung: {name}"
+  },
+  "theme": {
+    "system": "System",
+    "light": "Hell",
+    "dark": "Dunkel"
+  },
+  "nav": {
+    "label": "Hauptmenü",
+    "home": "Simon Ostendorf, zur Startseite"
+  },
+  "footer": {
+    "copyright": "© {year} Simon Ostendorf",
+    "repository": "Quellcode",
+    "legalLabel": "Rechtliches",
+    "imprint": "Impressum",
+    "privacy": "Datenschutz"
+  },
+  "home": {
+    "meta": {
+      "title": "Simon Ostendorf",
+      "description": "Die persönliche Seite von Simon Ostendorf, mit Verweisen auf die Entwicklungsarbeit auf ostendorf.dev und die Veranstaltungstechnik auf ostendorf.tech."
+    },
+    "heading": "Simon Ostendorf",
+    "lead": "Das ist die persönliche Seite von Simon Ostendorf. Von hier aus geht es zu zwei weiteren Seiten.",
+    "ways": {
+      "dev": {
+        "title": "Entwicklung",
+        "text": "Die Entwicklungsarbeit findest du auf ostendorf.dev.",
+        "link": "Zu ostendorf.dev"
+      },
+      "tech": {
+        "title": "Veranstaltungstechnik",
+        "text": "Die Veranstaltungstechnik findest du auf ostendorf.tech.",
+        "link": "Zu ostendorf.tech"
+      }
+    },
+    "contact": "Kontakt per E-Mail"
+  },
+  "legal": {
+    "eyebrow": "Rechtliches",
+    "binding": "Rechtlich verbindlich ist die deutsche Fassung.",
+    "translation": "This English text is a convenience translation. The German version is the legally binding one.",
+    "viewGerman": "Zur deutschen Fassung"
+  },
+  "imprint": {
+    "title": "Impressum",
+    "meta": {
+      "title": "Impressum | Simon Ostendorf",
+      "description": "Impressum von Simon Ostendorf."
+    }
+  },
+  "privacy": {
+    "title": "Datenschutzerklärung",
+    "meta": {
+      "title": "Datenschutzerklärung | Simon Ostendorf",
+      "description": "Datenschutzerklärung von Simon Ostendorf und für seine Websites."
+    },
+    "sites": {
+      "title": "Weitere Websites und Dienste",
+      "intro": "Diese Datenschutzerklärung gilt auch für die folgenden Websites und Dienste. Jeder Abschnitt nennt, was dort zusätzlich verarbeitet wird."
+    }
+  },
+  "error": {
+    "title": "Seite nicht gefunden",
+    "text": "Diese Seite gibt es nicht.",
+    "home": "Zur Startseite"
+  }
+}

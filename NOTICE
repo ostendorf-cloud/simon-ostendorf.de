@@ -1,0 +1,23 @@
+Notice
+
+LICENSE covers the software in this repository. This file covers the third
+party components that software depends on and that LICENSE does not cover.
+
+## Third party components
+
+The software depends on components that are not covered by LICENSE and that
+carry their own terms. Nothing in LICENSE restricts them, and nothing here
+grants anything beyond what their own licenses grant.
+
+The direct dependencies, and the license each one carries:
+
+- `@ostendorf-cloud/ui`, the shared UI library: Apache License 2.0
+- Nuxt, `@nuxtjs/i18n` and Vue: MIT License
+- Tailwind CSS: MIT License
+- Lucide icons (`@lucide/vue`): ISC License
+
+Each dependency's full license text ships with the dependency itself, in
+`node_modules`, and is not reproduced here. The complete set, including
+transitive dependencies, is whatever `package.json` and `pnpm-lock.yaml`
+resolve to at a given commit; those files are the authoritative list, not
+this one.
