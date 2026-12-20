@@ -17,6 +17,7 @@ Usage:
 
 from __future__ import annotations
 
+import json
 import os
 import shlex
 import socket
@@ -48,6 +49,7 @@ OPERATOR: dict[str, str] = {
     "OPERATOR_REGISTER": "Testregister HRA 123",
     "OPERATOR_VAT_ID": "DE123456789",
     "OPERATOR_CONTENT_RESPONSIBLE": "Inhalt Beispiel",
+    "OPERATOR_DATA_PROTECTION": "datenschutz@example.test",
 }
 # The optional values that the second run empties, with the text of the line that must go.
 EMPTIED: dict[str, tuple[str, str]] = {
@@ -56,7 +58,10 @@ EMPTIED: dict[str, tuple[str, str]] = {
     "OPERATOR_REGISTER": ("Registereintrag", "Register entry"),
     "OPERATOR_VAT_ID": ("Umsatzsteuer-ID", "VAT ID"),
     "OPERATOR_CONTENT_RESPONSIBLE": ("Inhaltlich verantwortlich:", "Content responsible:"),
+    "OPERATOR_DATA_PROTECTION": ("Kontakt für Datenschutzfragen:", "Data protection contact:"),
 }
+# The line of these values is in the privacy policy only. The others are in the imprint.
+PRIVACY_ONLY = ("OPERATOR_DATA_PROTECTION",)
 SETTINGS = {
     "IMPRINT_URL": "https://legal.example.test/imprint",
     "PRIVACY_URL": "https://legal.example.test/privacy",
@@ -159,14 +164,19 @@ REQUIRED = (
 
 
 def expected_in(path: str, values: Mapping[str, str], emptied: tuple[str, ...]) -> dict[str, str]:
-    """The values a legal page has to hold. The imprint holds all of them, but the German imprint
-    has no country line. The privacy policy names the controller: the address and the contact."""
+    """The values a legal page has to hold. The imprint holds all of them except the line of the
+    data protection contact. The privacy policy names the controller: the address, the contact and
+    the data protection contact. The German pages have no country, as in the old text."""
     wanted = {name: value for name, value in values.items() if name not in emptied}
     if "/imprint" in path:
         if "de-DE" in path:
             wanted.pop("OPERATOR_COUNTRY", None)
+        for name in PRIVACY_ONLY:
+            wanted.pop(name, None)
         return wanted
-    keep = (*REQUIRED, "OPERATOR_COUNTRY", "OPERATOR_PHONE")
+    if "de-DE" in path:
+        wanted.pop("OPERATOR_COUNTRY", None)
+    keep = (*REQUIRED, "OPERATOR_COUNTRY", "OPERATOR_PHONE", *PRIVACY_ONLY)
     return {name: value for name, value in wanted.items() if name in keep}
 
 
@@ -192,8 +202,8 @@ def legal_problems(
         for name, value in expected_in(path, values, emptied).items():
             if value not in body:
                 problems.append(f"{path}: the body lacks {name} = {value}")
-        if "/imprint" in path:
-            for name in emptied:
+        for name in emptied:
+            if (name in PRIVACY_ONLY) == ("/privacy" in path):
                 german, english = EMPTIED[name]
                 words = german if "de-DE" in path else english
                 if words in body:
@@ -208,7 +218,7 @@ class Steps:
     up: Callable[[dict[str, str]], int]
     ready: Callable[[], bool]
     legal: Callable[[tuple[str, ...]], list[str]]
-    browser: Callable[[], bool]
+    browser: Callable[[tuple[str, ...]], bool]
     refuses: Callable[[dict[str, str]], bool]
     logs: Callable[[], object]
     down: Callable[[], object]
@@ -236,7 +246,7 @@ def check_image(steps: Steps, sleep: Callable[[float], None] = time.sleep) -> in
                 print(f"image_run: {label}: {problem}", file=sys.stderr)
             if problems:
                 return 1
-            if not gone and not steps.browser():
+            if not steps.browser(gone):
                 print("image_run: the browser check failed", file=sys.stderr)
                 steps.logs()
                 return 1
@@ -283,12 +293,15 @@ def real_steps(compose: str) -> Steps:
     def legal(emptied: tuple[str, ...]) -> list[str]:
         return legal_problems(fetch, OPERATOR, emptied)
 
-    def browser() -> bool:
+    def browser(emptied: tuple[str, ...]) -> bool:
         command = [
             "pnpm", "--filter", "@simon-ostendorf/site", "exec",
             "node", "scripts/image-csp.ts", f"http://localhost:{port}",
         ]  # fmt: skip
-        env = {**process_env(OPERATOR), **SETTINGS}
+        # The words of the lines that are gone. After the language switch the browser check must
+        # not see them, and it must not see a label without its value.
+        gone = [words for name in emptied for words in EMPTIED[name]]
+        env = {**process_env(OPERATOR), **SETTINGS, "GONE_LABELS": json.dumps(gone)}
         return subprocess.run(command, check=False, env=env).returncode == 0
 
     def refuses(env: dict[str, str]) -> bool:

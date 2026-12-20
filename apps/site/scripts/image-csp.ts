@@ -24,6 +24,7 @@ const problems: string[] = []
 const browser = await chromium.launch()
 try {
   const page = await browser.newPage()
+  const openPage = (path: string) => page.goto(at(path), { waitUntil: 'networkidle' })
   let expectNotFound = false
   await page.addInitScript(() => {
     document.addEventListener('securitypolicyviolation', (event) => {
@@ -94,6 +95,44 @@ try {
   await page.getByRole('button', { name: /^Theme/ }).click()
   await page.getByRole('menuitemradio', { name: 'Dark' }).click()
   await page.locator('html.dark').waitFor({ timeout: 5_000 })
+
+  // The legal pages are written again by the browser when the language changes. The file server has
+  // written the values into the script as well, and "" for an empty value. After the switch the page
+  // must hold no placeholder, no line of an emptied value and no label without its value.
+  // GONE_LABELS is a JSON list of the words of the lines of the emptied values, in both languages.
+  const gone: string[] = JSON.parse(process.env.GONE_LABELS ?? '[]')
+  const labels = [
+    'Telefon:',
+    'Phone:',
+    'Vertreten durch:',
+    'Represented by:',
+    'Inhaltlich verantwortlich:',
+    'Content responsible:',
+    'Kontakt für Datenschutzfragen:',
+    'Data protection contact:',
+  ]
+  for (const [from, to, name, fromName, kind] of [
+    ['de-DE', 'en-US', 'English', 'Sprache: Deutsch', 'imprint'],
+    ['de-DE', 'en-US', 'English', 'Sprache: Deutsch', 'privacy'],
+    ['en-US', 'de-DE', 'Deutsch', 'Language: English', 'imprint'],
+    ['en-US', 'de-DE', 'Deutsch', 'Language: English', 'privacy'],
+  ] as const) {
+    await openPage(`/${from}/${kind}`)
+    await page.getByRole('button', { name: fromName }).click()
+    await page.getByRole('menuitemradio', { name }).click()
+    await page.waitForURL(`**${base}/${to}/${kind}`)
+    await page.locator('main h1').waitFor({ timeout: 10_000 })
+    const text = await page.locator('main').innerText()
+    const where = `${from} to ${to} on /${kind}`
+    if (text.includes('__ss_')) problems.push(`${where}: a placeholder is shown`)
+    for (const word of gone) {
+      if (text.includes(word)) problems.push(`${where}: the line "${word}" is shown, its value is empty`)
+    }
+    for (const label of labels) {
+      if (new RegExp(`${label}\\s*(\\n|$)`).test(text)) problems.push(`${where}: "${label}" has no value`)
+    }
+    if (/\bundefined\b|\bnull\b/.test(text)) problems.push(`${where}: the text shows undefined or null`)
+  }
 
   expectNotFound = true
   const missing = await page.goto(at('/no-such-page'), { waitUntil: 'networkidle' })

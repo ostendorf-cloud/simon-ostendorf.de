@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   operatorHtml,
   optionalFields,
+  type OperatorField,
   placeholder,
   requiredFields,
   type Kind,
@@ -33,7 +36,11 @@ describe('operatorHtml', () => {
     // An element with data-ss-any="<placeholder>" goes when the variable is empty. A value that
     // is set outside such an element would leave its label behind.
     for (const field of optionalFields) {
-      if (kind === 'controller' && !['country', 'phone'].includes(field)) continue
+      if (kind === 'controller' && !['country', 'phone', 'data_protection'].includes(field)) continue
+      // The German controller block has no country, as in the old text.
+      if (kind === 'controller' && language === 'de-DE' && field === 'country') continue
+      // The data protection contact is a line of the controller block only.
+      if (kind === 'imprint' && field === 'data_protection') continue
       // The German imprint names no country: the old text had none.
       if (kind === 'imprint' && language === 'de-DE' && field === 'country') continue
       const value = placeholder(field)
@@ -63,5 +70,61 @@ describe('operatorHtml', () => {
 
   it('links the email address with mailto', () => {
     expect(operatorHtml('controller', 'en-US')).toContain(`href="mailto:${placeholder('email')}"`)
+  })
+
+  it('writes every placeholder as a whole string in the source, so the bundler keeps the whole marker', () => {
+    const source = readFileSync(join(__dirname, '..', 'shared', 'operator.ts'), 'utf8')
+    for (const field of [...requiredFields, ...optionalFields]) {
+      expect(source).toContain(`'https://__ss_operator_${field}__.invalid'`)
+    }
+    // A template that builds the marker from a field name is not found by the file server.
+    expect(source).not.toMatch(/__ss_operator_\$\{/)
+  })
+
+  describe('with empty values, as the file server writes them into the script', () => {
+    const empty = (...fields: OperatorField[]): ((field: OperatorField) => string) => {
+      return (field) => (fields.includes(field) ? '' : placeholder(field))
+    }
+    const all = [...optionalFields] as OperatorField[]
+
+    it.each(cases)('leaves out every optional element of the %s block in %s', (kind, language) => {
+      const html = operatorHtml(kind, language, empty(...all))
+      expect(html).not.toContain('data-ss-any')
+      for (const words of [
+        'Telefon:',
+        'Phone:',
+        'Vertreten durch',
+        'Represented by',
+        'Registereintrag',
+        'Register entry',
+        'VAT ID',
+        'Umsatzsteuer-ID',
+        'Inhaltlich',
+        'Content responsible',
+        'Datenschutzfragen',
+        'Data protection',
+      ]) {
+        expect(html).not.toContain(words)
+      }
+      expect(html).toContain(placeholder('name'))
+    })
+
+    it('leaves out only the element of the emptied value', () => {
+      const html = operatorHtml('imprint', 'en-US', empty('phone'))
+      expect(html).not.toContain('Phone:')
+      expect(html).toContain('Represented by:')
+      expect(html).toContain('VAT ID')
+    })
+  })
+
+  it('has the data protection contact in the controller block, in both languages, and not in the imprint', () => {
+    expect(operatorHtml('controller', 'de-DE')).toContain('Kontakt für Datenschutzfragen:')
+    expect(operatorHtml('controller', 'en-US')).toContain('Data protection contact:')
+    expect(operatorHtml('imprint', 'de-DE')).not.toContain('Datenschutzfragen')
+  })
+
+  it('shows the country in the English controller block and not in the German one, as the old text did', () => {
+    expect(operatorHtml('controller', 'en-US')).toContain(placeholder('country'))
+    expect(operatorHtml('controller', 'de-DE')).not.toContain(placeholder('country'))
   })
 })

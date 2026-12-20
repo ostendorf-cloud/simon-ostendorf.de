@@ -116,8 +116,13 @@ describe('the legal changes of the imprint', () => {
   })
 
   it('has the German and the English words for the changed lines', () => {
-    for (const key of ['phone', 'responsibleName']) {
-      expect(source.match(new RegExp(`${key}: '`, 'g'))).toHaveLength(2)
+    for (const words of [
+      "phone: 'Telefon:'",
+      "phone: 'Phone:'",
+      "responsibleName: 'Inhaltlich verantwortlich:'",
+      "responsibleName: 'Content responsible:'",
+    ]) {
+      expect(source).toContain(words)
     }
   })
 })

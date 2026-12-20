@@ -28,18 +28,22 @@ def imprint(language: str, emptied: tuple[str, ...] = ()) -> str:
     if language == "en-US" and "OPERATOR_COUNTRY" in values:
         lines.append(values["OPERATOR_COUNTRY"])
     for name in image_run.EMPTIED:
-        if name in values:
+        if name in values and name not in image_run.PRIVACY_ONLY:
             lines.append(f"{image_run.EMPTIED[name][words]} {values[name]}")
     return " ".join(lines)
 
 
-def privacy(emptied: tuple[str, ...] = ()) -> str:
+def privacy(language: str, emptied: tuple[str, ...] = ()) -> str:
     values = {name: value for name, value in image_run.OPERATOR.items() if name not in emptied}
-    return " ".join(
-        values[name]
-        for name in (*image_run.REQUIRED, "OPERATOR_COUNTRY", "OPERATOR_PHONE")
-        if name in values
-    )
+    words = 0 if language == "de-DE" else 1
+    names = [*image_run.REQUIRED, "OPERATOR_PHONE"]
+    if language == "en-US":
+        names.append("OPERATOR_COUNTRY")
+    lines = [values[name] for name in names if name in values]
+    for name in image_run.PRIVACY_ONLY:
+        if name in values:
+            lines.append(f"{image_run.EMPTIED[name][words]} {values[name]}")
+    return " ".join(lines)
 
 
 def fake_fetch(emptied: tuple[str, ...] = (), placeholder: bool = False):
@@ -47,7 +51,7 @@ def fake_fetch(emptied: tuple[str, ...] = (), placeholder: bool = False):
         if path.endswith("/imprint") and path != "/imprint":
             body = imprint(path[1:6], emptied)
         elif path.endswith("/privacy") and path != "/privacy":
-            body = privacy(emptied)
+            body = privacy(path[1:6], emptied)
         else:
             body = "choose-language.js Simon Ostendorf Sitemap: <urlset"
         if path == "/healthz":
@@ -76,6 +80,17 @@ class LegalProblemsTest(unittest.TestCase):
         self.assertEqual(
             image_run.legal_problems(fake_fetch(emptied), image_run.OPERATOR, emptied), []
         )
+
+    def test_the_data_protection_line_is_looked_for_in_the_privacy_policy(self) -> None:
+        emptied = ("OPERATOR_DATA_PROTECTION",)
+
+        def fetch(path: str):
+            status, headers, body = fake_fetch()(path)
+            return status, headers, body
+
+        problems = image_run.legal_problems(fetch, image_run.OPERATOR, emptied)
+        self.assertTrue(any("/privacy" in p and "OPERATOR_DATA_PROTECTION" in p for p in problems))
+        self.assertFalse(any("/imprint" in p for p in problems))
 
     def test_a_line_that_stays_after_it_was_emptied_is_reported(self) -> None:
         emptied = ("OPERATOR_PHONE",)
@@ -158,7 +173,7 @@ class Fake:
             up=lambda env: self.record("up", env) or 0,
             ready=lambda: self.is_ready,
             legal=lambda emptied: self.record("legal", emptied) or self.legal_problems,
-            browser=lambda: self.record("browser") or True,
+            browser=lambda gone: self.record("browser") or True,
             refuses=lambda env: self.record("refuses", env) or self.does_refuse,
             logs=lambda: self.record("logs"),
             down=lambda: self.record("down"),
@@ -177,7 +192,7 @@ class CheckImageTest(unittest.TestCase):
         self.assertEqual(self.run_check(fake), 0)
         self.assertEqual(sum(call.startswith("up") for call in fake.calls), 2)
         self.assertEqual(sum(call.startswith("refuses") for call in fake.calls), 1)
-        self.assertEqual(sum(call == "browser" for call in fake.calls), 1)
+        self.assertEqual(sum(call == "browser" for call in fake.calls), 2)
 
     def test_an_image_that_starts_without_a_required_value_fails(self) -> None:
         self.assertEqual(self.run_check(Fake(refuses=False)), 1)
