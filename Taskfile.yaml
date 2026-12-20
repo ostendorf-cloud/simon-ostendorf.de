@@ -1,0 +1,344 @@
+# SPDX-License-Identifier: LicenseRef-Proprietary
+version: "3"
+
+vars:
+  # The Compose command. Override it from the environment, for example COMPOSE="docker compose".
+  COMPOSE: '{{.COMPOSE | default "podman compose"}}'
+  VERSION: '{{.VERSION | default "dev"}}'
+  REVISION:
+    sh: git rev-parse --short=12 HEAD 2>/dev/null || echo unknown
+
+env:
+  VERSION: "{{.VERSION}}"
+  REVISION: "{{.REVISION}}"
+
+tasks:
+  check:
+    desc: Every check, in parallel
+    deps:
+      - check:chart-docs
+      - check:chart-install
+      - check:chart-kubeconform
+      - check:chart-lint
+      - check:chart-unittest
+      - check:commit-signatures
+      - check:commit-signoff
+      - check:commit-subjects
+      - check:gitignore
+      - check:image-build
+      - check:image-run
+      - check:license-headers
+      - check:license-spdx
+      - check:privacy
+      - check:scripts-lint
+      - check:scripts-test
+      - check:seo
+      - check:site-build
+      - check:site-e2e
+      - check:site-format
+      - check:site-i18n
+      - check:site-lint
+      - check:site-test
+      - check:site-typecheck
+      - check:spelling
+      - check:wording
+
+  check:chart-docs:
+    desc: Fails when the README of the chart is not the one helm-docs writes
+    vars:
+      TMP:
+        sh: mktemp -d
+    cmds:
+      - defer: rm -rf "{{.TMP}}"
+      - helm-docs --chart-search-root charts --log-level error --dry-run > "{{.TMP}}/README.md"
+      - git diff --no-index --exit-code -- charts/simon-ostendorf.de/README.md "{{.TMP}}/README.md"
+
+  check:chart-install:
+    desc: Installs the chart into a throwaway k3s cluster that enforces NetworkPolicy, with the image built from this tree, then upgrades it and runs helm test. Needs a container engine that may run a privileged container.
+    cmds:
+      - task: image
+      - python scripts/chart_install.py "{{.COMPOSE}}"
+
+  check:chart-kubeconform:
+    desc: The rendered chart is valid Kubernetes, with the minimal values, with every option on, with one host and paths and with the hardening off
+    vars:
+      SCHEMAS: "https://raw.githubusercontent.com/datreeio/CRDs-catalog/3b743852b824013b4c6f16fbe7668882adb3e9af/{{`{{.Group}}`}}/{{`{{.ResourceKind}}`}}_{{`{{.ResourceAPIVersion}}`}}.json"
+    cmds:
+      - for: [minimal-values.yaml, all-values.yaml, route-values.yaml]
+        cmd: helm template simon-ostendorf charts/simon-ostendorf.de --values charts/simon-ostendorf.de/ci/{{.ITEM}} | kubeconform -strict -summary -kubernetes-version 1.33.0 -schema-location default -schema-location "{{.SCHEMAS}}" -
+      - cmd: helm template simon-ostendorf charts/simon-ostendorf.de --values charts/simon-ostendorf.de/ci/minimal-values.yaml --values charts/simon-ostendorf.de/ci/hardening-off.yaml | kubeconform -strict -summary -kubernetes-version 1.33.0 -schema-location default -schema-location "{{.SCHEMAS}}" -
+
+  check:chart-lint:
+    desc: Lint of the chart with every values file in ci/
+    cmds:
+      - ct lint --charts charts/simon-ostendorf.de --check-version-increment=false --validate-maintainers=false --validate-chart-schema=false --validate-yaml=false
+
+  check:chart-unittest:
+    desc: Unit tests of the chart templates
+    deps: [install:helm-unittest]
+    env:
+      HELM_PLUGINS: "{{.ROOT_DIR}}/.task/helm-plugins"
+    cmds:
+      - helm unittest charts/simon-ostendorf.de
+
+  check:commit-signatures:
+    desc: GitHub reports every commit of the pull request as verified. Skipped outside a pull request
+    cmds:
+      - python scripts/check_commit_signatures.py
+
+  check:commit-signoff:
+    desc: Every commit of a range has a Signed-off-by line, by default origin/main to HEAD
+    vars:
+      BASE: '{{.BASE | default "origin/main"}}'
+      HEAD: '{{.HEAD | default "HEAD"}}'
+    cmds:
+      - python scripts/check_commits.py signoff "{{.BASE}}" "{{.HEAD}}"
+
+  check:commit-subjects:
+    desc: Every commit of a range has a Conventional Commit subject, by default origin/main to HEAD
+    vars:
+      BASE: '{{.BASE | default "origin/main"}}'
+      HEAD: '{{.HEAD | default "HEAD"}}'
+    cmds:
+      - python scripts/check_commits.py subjects "{{.BASE}}" "{{.HEAD}}"
+
+  check:gitignore:
+    desc: The .gitignore matches the stacks of its managed region
+    cmds:
+      - gitignore-sync check
+
+  check:license-headers:
+    desc: Every source file starts with an SPDX line. The file set is scripts/license_files.py
+    cmds:
+      - python scripts/check_license_headers.py
+
+  check:license-spdx:
+    desc: The SPDX identifier of every source file is the license in LICENSE
+    cmds:
+      - python scripts/check_license_spdx.py
+
+  check:image-build:
+    desc: Builds the container image
+    cmds:
+      - task: image
+
+  check:image-run:
+    desc: Starts the built image as it ships with test operator values, checks the imprint, the privacy policy and the headers, that an empty optional value removes its line and that a missing required value stops the start, then loads the site in Chromium. Uses free ports and its own project, so it runs next to task up.
+    deps: [install:site-browsers]
+    cmds:
+      - python scripts/image_run.py "{{.COMPOSE}}"
+
+  check:privacy:
+    desc: privacy.yaml has every key of the schema, every origin of the content security policy and every stored key of the site has an entry
+    cmds:
+      - python scripts/check_privacy.py
+
+  check:scripts-lint:
+    desc: Lint and format check of the Python scripts
+    cmds:
+      - ruff check .
+      - ruff format --check .
+
+  check:scripts-test:
+    desc: Unit tests of the Python scripts
+    cmds:
+      - python -m unittest discover -s tests -p "test_*.py"
+
+  check:seo:
+    desc: Search engine data of the built site. Every indexable page has one h1, a unique title, a description, one absolute canonical link and alternate links for every language and x-default. The sitemap lists exactly the indexable pages, robots.txt names it, the root pages say noindex
+    deps: [build:seo-site]
+    cmds:
+      - python scripts/seo_pages.py
+
+  check:site-build:
+    desc: The site builds as static files
+    cmds:
+      - task: build:site
+
+  check:site-e2e:
+    desc: Browser tests of the static site, in both languages, both themes and at 360 pixels, with an accessibility scan
+    deps: [build:site, install:site-browsers]
+    cmds:
+      - pnpm --filter @simon-ostendorf/site exec playwright test
+
+  check:site-format:
+    desc: Prettier check of the web workspace
+    deps: [install:web]
+    cmds:
+      - pnpm --filter @simon-ostendorf/site exec prettier --check ../../apps --ignore-path ../../.prettierignore
+
+  check:site-i18n:
+    desc: Both languages have the same keys, no key is unused and no template holds fixed text. The legal text is exempt, see apps/site/scripts/check-i18n.ts
+    deps: [install:web]
+    cmds:
+      - pnpm --filter @simon-ostendorf/site exec node scripts/check-i18n.ts
+
+  check:site-lint:
+    desc: ESLint of the site
+    deps: [prepare:site]
+    cmds:
+      - pnpm --filter @simon-ostendorf/site exec eslint .
+
+  check:site-test:
+    desc: Vitest tests of the settings, the head, the root pages, the operator block and the legal text
+    deps: [install:web]
+    cmds:
+      - pnpm --filter @simon-ostendorf/site exec vitest run
+
+  check:site-typecheck:
+    desc: Type check of the site
+    deps: [prepare:site]
+    cmds:
+      - pnpm --filter @simon-ostendorf/site exec vue-tsc --noEmit
+
+  check:spelling:
+    desc: English text uses American spelling. A line marked spelling-ok with a reason is exempt
+    cmds:
+      - python scripts/check_spelling.py
+
+  check:wording:
+    desc: Markdown and locale files have none of the patterns of generated prose that a script finds, in English and German. A line with wording-ok and a reason is exempt, the paths in scripts/check_wording.py are not read
+    cmds:
+      - python scripts/check_wording.py
+
+  build:
+    desc: Build every component
+    deps: [build:site]
+
+  build:site:
+    desc: Build the site as static files in apps/site/.output/public
+    run: once
+    deps: [prepare:site]
+    cmds:
+      - pnpm --filter @simon-ostendorf/site exec nuxt generate
+
+  build:seo-site:
+    desc: Builds the site with the placeholders of the image into .task/seo-site, for the search engine checks
+    run: once
+    deps: [prepare:site]
+    cmds:
+      - python scripts/seo_site.py build
+
+  clean:
+    desc: Remove build output
+    cmds:
+      - rm -rf apps/site/.output apps/site/.nuxt apps/site/test-results apps/site/playwright-report .task dist
+
+  dev:
+    desc: Start the site with reload on 127.0.0.1. The operator values are the placeholders of the file server, so a page shows no address. Use task up for the filled pages
+    deps: [prepare:site]
+    vars:
+      SITE_PORT: '{{.SITE_PORT | default "3300"}}'
+    cmds:
+      - pnpm --filter @simon-ostendorf/site exec nuxt dev --host 127.0.0.1 --port {{.SITE_PORT}}
+
+  down:
+    desc: Stop the Compose services
+    cmds:
+      - "{{.COMPOSE}} --profile app down"
+
+  fix:license-headers:
+    desc: Add the missing SPDX line to every source file, in the comment style of its type
+    cmds:
+      - python scripts/check_license_headers.py --fix
+
+  fmt:
+    desc: Format the Python scripts and the web workspace
+    deps: [install:web]
+    cmds:
+      - ruff format .
+      - ruff check --fix .
+      - pnpm --filter @simon-ostendorf/site exec prettier --write ../../apps --ignore-path ../../.prettierignore
+
+  generate:
+    desc: Run every generator
+    cmds:
+      - helm-docs --chart-search-root charts --log-level error
+
+  gitignore:sync:
+    desc: Render the managed region of the .gitignore again
+    cmds:
+      - gitignore-sync sync
+
+  image:
+    desc: Build every container image through Compose
+    deps: [image:site]
+
+  image:site:
+    desc: Build the image of the site on static-server
+    cmds:
+      - "{{.COMPOSE}} --profile app build site"
+
+  install:helm-unittest:
+    desc: Install the helm-unittest plugin at a pinned version into .task/helm-plugins, after a checksum check
+    run: once
+    env:
+      HELM_PLUGINS: "{{.ROOT_DIR}}/.task/helm-plugins"
+    cmds:
+      - python scripts/install_helm_plugin.py
+
+  install:site-browsers:
+    desc: Install the browser of the end to end tests, with its system packages in CI
+    run: once
+    deps: [install:web]
+    cmds:
+      - pnpm --filter @simon-ostendorf/site exec playwright install {{if .CI}}--with-deps {{end}}chromium
+
+  install:web:
+    desc: Install the packages of the web workspace from the lockfile
+    run: once
+    cmds:
+      - pnpm install --frozen-lockfile
+
+  prepare:site:
+    desc: Generate the types and the ESLint config of the site
+    run: once
+    deps: [install:web]
+    cmds:
+      - pnpm --filter @simon-ostendorf/site exec nuxt prepare
+
+  release:chart:
+    desc: Package the chart into dist/. With PUBLISH=true push it as OCI and sign it. Needs RELEASE_TAG and REPO_OWNER.
+    vars:
+      PUBLISH: '{{.PUBLISH | default "false"}}'
+    cmds:
+      - python scripts/release.py {{if eq .PUBLISH "true"}}--publish {{end}}chart
+
+  release:image:
+    desc: Build the release image for amd64 and arm64. With PUBLISH=true push it with its SBOM and sign it. Needs RELEASE_TAG and REPO_OWNER.
+    vars:
+      IMAGE: '{{.IMAGE | default "site"}}'
+      PUBLISH: '{{.PUBLISH | default "false"}}'
+    cmds:
+      - python scripts/release.py {{if eq .PUBLISH "true"}}--publish {{end}}image {{.IMAGE}}
+
+  release:next:
+    desc: Show the next version and the changelog that the commits since the last tag demand. Writes nothing.
+    cmds:
+      - release-me next
+      - release-me changelog
+
+  release:publish:
+    desc: Make the draft release public once its assets are attached. Runs only in the release workflow.
+    cmds:
+      - python scripts/release.py publish
+
+  release:verify:
+    desc: Check that RELEASE_TAG is on main and matches the version of the chart. Runs only in the release workflow.
+    cmds:
+      - python scripts/release.py verify
+
+  release:verify-release:
+    desc: The same as release:verify, and the tag must have a GitHub release, draft or not. For a manual run, with a token that has push access.
+    cmds:
+      - python scripts/release.py verify-release
+
+  reset:
+    desc: Stop the Compose services and remove their volumes
+    cmds:
+      - "{{.COMPOSE}} --profile app down --volumes"
+
+  up:
+    desc: Build the image and run the site through Compose, with test operator values. The site is on http://localhost:3300
+    cmds:
+      - "{{.COMPOSE}} --profile app up --build --detach"

@@ -1,0 +1,327 @@
+# SPDX-License-Identifier: LicenseRef-Proprietary
+"""Starts the built image of the site the way it ships and checks what the file server writes.
+
+Three runs, each in a project of its own on a free port:
+
+1. Test operator values for every field. The imprint and the privacy policy hold them, no
+   placeholder is left, the headers of the file server are there, and Chromium loads the site
+   without a policy violation.
+2. The same values with optional ones empty. Their lines are gone from the pages.
+3. A required value missing. The server refuses to start.
+
+It stops everything afterwards and runs next to `task up`.
+
+Usage:
+    python scripts/image_run.py "<compose command>"
+"""
+
+from __future__ import annotations
+
+import os
+import shlex
+import socket
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
+
+TIMEOUT_SECONDS = 120.0
+INTERVAL_SECONDS = 2.0
+REFUSAL_SECONDS = 60
+
+Fetch = Callable[[str], tuple[int, dict[str, str], str]]
+
+# The test values of the operator. They are made up. The image gets them as OPERATOR_* variables
+# through compose.yaml.
+OPERATOR: dict[str, str] = {
+    "OPERATOR_NAME": "Testperson Beispiel",
+    "OPERATOR_STREET": "Teststrasse 42",
+    "OPERATOR_POSTAL_CODE": "10115",
+    "OPERATOR_CITY": "Testburg",
+    "OPERATOR_EMAIL": "kontakt@example.test",
+    "OPERATOR_COUNTRY": "Germany",
+    "OPERATOR_PHONE": "+49 30 1234567",
+    "OPERATOR_REPRESENTATIVE": "Vertretung Beispiel",
+    "OPERATOR_REGISTER": "Testregister HRA 123",
+    "OPERATOR_VAT_ID": "DE123456789",
+    "OPERATOR_CONTENT_RESPONSIBLE": "Inhalt Beispiel",
+}
+# The optional values that the second run empties, with the text of the line that must go.
+EMPTIED: dict[str, tuple[str, str]] = {
+    "OPERATOR_PHONE": ("Telefon:", "Phone:"),
+    "OPERATOR_REPRESENTATIVE": ("Vertreten durch:", "Represented by:"),
+    "OPERATOR_REGISTER": ("Registereintrag", "Register entry"),
+    "OPERATOR_VAT_ID": ("Umsatzsteuer-ID", "VAT ID"),
+    "OPERATOR_CONTENT_RESPONSIBLE": ("Inhaltlich verantwortlich:", "Content responsible:"),
+}
+SETTINGS = {
+    "IMPRINT_URL": "https://legal.example.test/imprint",
+    "PRIVACY_URL": "https://legal.example.test/privacy",
+    "REPOSITORY_URL": "https://git.example.test/org/site",
+}
+HEADERS = (
+    ("Content-Security-Policy", "script-src 'self'"),
+    ("Content-Security-Policy", "frame-ancestors 'none'"),
+    ("X-Content-Type-Options", "nosniff"),
+    ("Referrer-Policy", "same-origin"),
+    ("Cross-Origin-Opener-Policy", "same-origin"),
+)
+# What an answer of the site has to show: (path, status, a part of the body).
+PAGES = (
+    ("/healthz", 200, '"ok"'),
+    ("/", 200, "choose-language.js"),
+    ("/imprint", 200, "choose-language.js"),
+    ("/privacy", 200, "choose-language.js"),
+    ("/de-DE", 200, "Simon Ostendorf"),
+    ("/en-US", 200, "Simon Ostendorf"),
+    ("/robots.txt", 200, "Sitemap:"),
+    ("/sitemap.xml", 200, "<urlset"),
+    ("/no-such-page", 404, ""),
+)
+
+
+def compose_command(compose: str, project: str) -> list[str]:
+    """Returns the Compose command with the project and the profile of the check."""
+    return [*shlex.split(compose), "--project-name", project, "--profile", "app"]
+
+
+def free_port() -> int:
+    """Asks the system for a port nothing listens on."""
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.bind(("127.0.0.1", 0))
+        return int(sock.getsockname()[1])
+
+
+def wait_until(
+    check: Callable[[], bool],
+    timeout: float,
+    interval: float,
+    clock: Callable[[], float] = time.monotonic,
+    sleep: Callable[[float], None] = time.sleep,
+) -> bool:
+    """Calls check until it returns True or the timeout passed."""
+    deadline = clock() + timeout
+    while True:
+        if check():
+            return True
+        if clock() >= deadline:
+            return False
+        sleep(interval)
+
+
+def environment(
+    values: Mapping[str, str], emptied: tuple[str, ...] = (), port: int = 0
+) -> dict[str, str]:
+    """The variables of one run: the operator values, the settings and the port."""
+    env = {**values, **SETTINGS}
+    for name in emptied:
+        env[name] = ""
+    if port:
+        env["SITE_PORT"] = str(port)
+    return env
+
+
+def site_problems(fetch: Fetch) -> list[str]:
+    """Calls the pages of the site and returns what is wrong with the answers."""
+    problems: list[str] = []
+    for path, status, part in PAGES:
+        try:
+            got, headers, body = fetch(path)
+        except OSError as error:
+            problems.append(f"{path}: {error}")
+            continue
+        if got != status:
+            problems.append(f"{path}: status {got}, want {status}")
+        if part not in body:
+            problems.append(f"{path}: the body lacks {part}")
+        if "__ss_" in body:
+            problems.append(f"{path}: a placeholder is left in the body")
+        lowered = {key.lower(): value for key, value in headers.items()}
+        for name, wanted in HEADERS:
+            if wanted not in lowered.get(name.lower(), ""):
+                problems.append(f"{path}: the header {name} lacks {wanted}")
+        csp = lowered.get("content-security-policy", "")
+        if "unsafe-inline" in csp or "unsafe-eval" in csp:
+            problems.append(f"{path}: the policy allows unsafe code")
+    return problems
+
+
+REQUIRED = (
+    "OPERATOR_NAME",
+    "OPERATOR_STREET",
+    "OPERATOR_POSTAL_CODE",
+    "OPERATOR_CITY",
+    "OPERATOR_EMAIL",
+)
+
+
+def expected_in(path: str, values: Mapping[str, str], emptied: tuple[str, ...]) -> dict[str, str]:
+    """The values a legal page has to hold. The imprint holds all of them, but the German imprint
+    has no country line. The privacy policy names the controller: the address and the contact."""
+    wanted = {name: value for name, value in values.items() if name not in emptied}
+    if "/imprint" in path:
+        if "de-DE" in path:
+            wanted.pop("OPERATOR_COUNTRY", None)
+        return wanted
+    keep = (*REQUIRED, "OPERATOR_COUNTRY", "OPERATOR_PHONE")
+    return {name: value for name, value in wanted.items() if name in keep}
+
+
+def legal_problems(
+    fetch: Fetch, values: Mapping[str, str], emptied: tuple[str, ...] = ()
+) -> list[str]:
+    """Reads the imprint and the privacy policy in both languages and compares them with the values.
+
+    A value that is set is in the page. A value that is emptied has no line: the words of its line
+    are not in the imprint, and no placeholder is left anywhere.
+    """
+    problems: list[str] = []
+    for path in ("/de-DE/imprint", "/en-US/imprint", "/de-DE/privacy", "/en-US/privacy"):
+        try:
+            status, _headers, body = fetch(path)
+        except OSError as error:
+            problems.append(f"{path}: {error}")
+            continue
+        if status != 200:
+            problems.append(f"{path}: status {status}")
+        if "__ss_" in body:
+            problems.append(f"{path}: a placeholder is left in the body")
+        for name, value in expected_in(path, values, emptied).items():
+            if value not in body:
+                problems.append(f"{path}: the body lacks {name} = {value}")
+        if "/imprint" in path:
+            for name in emptied:
+                german, english = EMPTIED[name]
+                words = german if "de-DE" in path else english
+                if words in body:
+                    problems.append(f"{path}: the line of {name} is still there: {words}")
+    return problems
+
+
+@dataclass
+class Steps:
+    """What a run does against a container engine. Tests replace them with fakes."""
+
+    up: Callable[[dict[str, str]], int]
+    ready: Callable[[], bool]
+    legal: Callable[[tuple[str, ...]], list[str]]
+    browser: Callable[[], bool]
+    refuses: Callable[[dict[str, str]], bool]
+    logs: Callable[[], object]
+    down: Callable[[], object]
+    problems: list[str] = field(default_factory=list)
+
+
+def check_image(steps: Steps, sleep: Callable[[float], None] = time.sleep) -> int:
+    """Runs the three runs and returns the exit code."""
+    emptied = tuple(EMPTIED)
+    try:
+        for label, values, gone in (
+            ("with every value", OPERATOR, ()),
+            ("with optional values empty", OPERATOR, emptied),
+        ):
+            env = environment(values, gone)
+            if steps.up(env) != 0:
+                print(f"image_run: the image did not start {label}", file=sys.stderr)
+                return 1
+            if not wait_until(steps.ready, TIMEOUT_SECONDS, INTERVAL_SECONDS, sleep=sleep):
+                print(f"image_run: the site was not ready {label}", file=sys.stderr)
+                steps.logs()
+                return 1
+            problems = steps.legal(gone)
+            for problem in problems:
+                print(f"image_run: {label}: {problem}", file=sys.stderr)
+            if problems:
+                return 1
+            if not gone and not steps.browser():
+                print("image_run: the browser check failed", file=sys.stderr)
+                steps.logs()
+                return 1
+            steps.down()
+        missing = {**OPERATOR, "OPERATOR_NAME": ""}
+        if not steps.refuses(environment(missing)):
+            print("image_run: the image started without a required operator value", file=sys.stderr)
+            return 1
+    finally:
+        steps.logs()
+        steps.down()
+    print("image_run: the image holds the operator values and refuses to start without them")
+    return 0
+
+
+def real_steps(compose: str) -> Steps:
+    """The steps against a real container engine, on a free port."""
+    base = compose_command(compose, f"simon-ostendorf-image-run-{os.getpid()}")
+    port = free_port()
+
+    def process_env(values: Mapping[str, str]) -> dict[str, str]:
+        return {**os.environ, **environment(values, (), port), **values}
+
+    def fetch(path: str) -> tuple[int, dict[str, str], str]:
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}{path}", timeout=3) as response:  # noqa: S310
+                return response.status, dict(response.headers), response.read().decode()
+        except urllib.error.HTTPError as error:
+            return error.code, dict(error.headers), error.read().decode()
+
+    def up(env: dict[str, str]) -> int:
+        return subprocess.run(
+            [*base, "up", "--build", "--detach"],
+            check=False,
+            env={**os.environ, **env, "SITE_PORT": str(port)},
+        ).returncode
+
+    def ready() -> bool:
+        problems = site_problems(fetch)
+        for problem in problems:
+            print(f"image_run: {problem}", file=sys.stderr)
+        return not problems
+
+    def legal(emptied: tuple[str, ...]) -> list[str]:
+        return legal_problems(fetch, OPERATOR, emptied)
+
+    def browser() -> bool:
+        command = [
+            "pnpm", "--filter", "@simon-ostendorf/site", "exec",
+            "node", "scripts/image-csp.ts", f"http://localhost:{port}",
+        ]  # fmt: skip
+        env = {**process_env(OPERATOR), **SETTINGS}
+        return subprocess.run(command, check=False, env=env).returncode == 0
+
+    def refuses(env: dict[str, str]) -> bool:
+        """True when a run of the image without a required value ends with an error."""
+        try:
+            result = subprocess.run(
+                [*base, "run", "--rm", "--no-deps", "--service-ports", "site"],
+                check=False,
+                capture_output=True,
+                env={**os.environ, **env, "SITE_PORT": str(free_port())},
+                timeout=REFUSAL_SECONDS,
+            )
+        except subprocess.TimeoutExpired:
+            return False
+        return result.returncode != 0
+
+    return Steps(
+        up=up,
+        ready=ready,
+        legal=legal,
+        browser=browser,
+        refuses=refuses,
+        logs=lambda: subprocess.run([*base, "logs"], check=False, env=os.environ),
+        down=lambda: subprocess.run([*base, "down", "--volumes"], check=False, env=os.environ),
+    )
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) != 2:
+        print("usage: image_run.py <compose command>", file=sys.stderr)
+        return 2
+    return check_image(real_steps(argv[1]))
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
