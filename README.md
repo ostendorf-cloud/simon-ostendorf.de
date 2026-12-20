@@ -38,7 +38,7 @@ docker run --rm -p 3000:3000 --read-only \
   ghcr.io/ostendorf-cloud/simon-ostendorf-site
 ```
 
-The optional values are `OPERATOR_COUNTRY`, `OPERATOR_PHONE`, `OPERATOR_REPRESENTATIVE`, `OPERATOR_REGISTER`, `OPERATOR_VAT_ID` and `OPERATOR_CONTENT_RESPONSIBLE`. An empty value removes its line from the pages. A value is plain ASCII text of at most 200 characters, so write `ae` for an umlaut. The same values are the `operator` block of the Helm chart in [charts/simon-ostendorf.de](charts/simon-ostendorf.de/README.md).
+The optional values are `OPERATOR_COUNTRY`, `OPERATOR_PHONE`, `OPERATOR_REPRESENTATIVE`, `OPERATOR_REGISTER`, `OPERATOR_VAT_ID`, `OPERATOR_CONTENT_RESPONSIBLE` and `OPERATOR_DATA_PROTECTION`. An empty value removes its line from the pages. A value is plain ASCII text of at most 200 characters, so write `ae` for an umlaut. The same values are the `operator` block of the Helm chart in [charts/simon-ostendorf.de](charts/simon-ostendorf.de/README.md).
 
 ## 🔒 Security
 

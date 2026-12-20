@@ -41,6 +41,7 @@ helm install simon-ostendorf oci://ghcr.io/ostendorf-cloud/charts/simon-ostendor
 | operator.city | string | `""` | City. Required. |
 | operator.contentResponsible | string | `""` | Person responsible for the content in the sense of Section 18(2) MStV, when it is not the operator. Optional: an empty value removes the line. |
 | operator.country | string | `""` | Country. Optional: an empty value removes the line. |
+| operator.dataProtection | string | `""` | Contact for questions about data protection, shown in the privacy policy. Optional: an empty value removes the line. |
 | operator.email | string | `""` | Email address. Required. The imprint links it, and so does the home page. |
 | operator.name | string | `""` | Name of the operator. Required. |
 | operator.phone | string | `""` | Phone number. Optional: an empty value removes the line. |

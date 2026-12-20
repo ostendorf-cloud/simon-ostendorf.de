@@ -111,7 +111,7 @@ the pages. The values are made into the variables STATIC_SERVER_VAR_OPERATOR_*. 
 {{- fail (printf "operator.%s is required: the imprint names the operator, and the server does not start without it" $field) }}
 {{- end }}
 {{- end }}
-{{- range $field := list "name" "street" "postalCode" "city" "email" "country" "phone" "representative" "register" "vatId" "contentResponsible" }}
+{{- range $field := list "name" "street" "postalCode" "city" "email" "country" "phone" "representative" "register" "vatId" "contentResponsible" "dataProtection" }}
 - name: STATIC_SERVER_VAR_OPERATOR_{{ $field | snakecase | upper }}
   value: {{ index $operator $field | toString | quote }}
 {{- end }}

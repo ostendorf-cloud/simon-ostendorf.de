@@ -12,6 +12,7 @@ operator:
   register: Testregister HRA 123
   vatId: DE123456789
   contentResponsible: Inhalt Beispiel
+  dataProtection: datenschutz@example.test
 imprintUrl: https://example.test/imprint
 privacyUrl: https://example.test/privacy
 repositoryUrl: https://git.example.test/org/site

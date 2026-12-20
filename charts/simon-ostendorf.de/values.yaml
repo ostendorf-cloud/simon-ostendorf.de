@@ -50,6 +50,8 @@ operator:
   vatId: ""
   # -- Person responsible for the content in the sense of Section 18(2) MStV, when it is not the operator. Optional: an empty value removes the line.
   contentResponsible: ""
+  # -- Contact for questions about data protection, shown in the privacy policy. Optional: an empty value removes the line.
+  dataProtection: ""
 
 # -- Create an Ingress when `ingressHost` is set.
 ingressEnabled: false

@@ -19,6 +19,7 @@ variables:
   operator_register: {type: text}
   operator_vat_id: {type: text}
   operator_content_responsible: {type: text}
+  operator_data_protection: {type: text}
 
 csp:
   # The pages of the build hold a few style attributes.

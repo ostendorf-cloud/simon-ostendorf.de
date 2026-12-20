@@ -31,6 +31,7 @@ tests:
       operator.phone: "+49 30 1234567"
       operator.vatId: DE123456789
       operator.contentResponsible: Inhalt Beispiel
+      operator.dataProtection: datenschutz@example.test
     asserts:
       - contains:
           path: spec.template.spec.containers[0].env
@@ -41,6 +42,9 @@ tests:
       - contains:
           path: spec.template.spec.containers[0].env
           content: {name: STATIC_SERVER_VAR_OPERATOR_CONTENT_RESPONSIBLE, value: Inhalt Beispiel}
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: STATIC_SERVER_VAR_OPERATOR_DATA_PROTECTION, value: datenschutz@example.test}
 
   - it: fails without the name
     set:
