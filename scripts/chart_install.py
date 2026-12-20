@@ -126,12 +126,12 @@ def install_arguments(operator: dict[str, str] | None = None) -> list[str]:
         "imageRepository": "localhost/simon-ostendorf-site",
         "imageTag": "local",
         "imagePullPolicy": "Never",
-        "networkPolicyEnabled": "true",
-        "ingressEnabled": "true",
         "ingressHost": "example.test",
         **(OPERATOR if operator is None else operator),
     }
-    arguments: list[str] = []
+    # The switches are booleans for the schema. Every other value is a string, so a postal code
+    # stays text.
+    arguments = ["--set", "networkPolicyEnabled=true", "--set", "ingressEnabled=true"]
     for key, value in values.items():
         arguments += ["--set-string", f"{key}={value}"]
     return arguments

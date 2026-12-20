@@ -70,8 +70,14 @@ class InstallArgumentsTest(unittest.TestCase):
 
     def test_the_values_are_strings_so_a_postal_code_stays_text(self) -> None:
         arguments = chart_install.install_arguments()
-        self.assertNotIn("--set", arguments)
         self.assertIn("--set-string", arguments)
+        self.assertIn("operator.postalCode=10115", arguments)
+        self.assertNotIn("operator.postalCode=10115", arguments[: arguments.index("--set-string")])
+
+    def test_the_switches_are_booleans_for_the_schema(self) -> None:
+        arguments = chart_install.install_arguments()
+        for switch in ("networkPolicyEnabled=true", "ingressEnabled=true"):
+            self.assertEqual(arguments[arguments.index(switch) - 1], "--set")
 
     def test_the_cluster_starts_without_the_parts_the_check_does_not_need(self) -> None:
         command = chart_install.cluster_command("docker", "c1", 40000)
