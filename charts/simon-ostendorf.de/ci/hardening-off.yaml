@@ -1,7 +1,10 @@
 # SPDX-License-Identifier: LicenseRef-Proprietary
 # For a platform that assigns the user itself. Put it after another values file.
+# The user is numeric, because Kubernetes cannot verify runAsNonRoot for a named user, and the
+# image of the chart test has one.
 hardeningEnabled: false
 podSecurityContext:
   runAsNonRoot: true
+  runAsUser: 65532
 securityContext:
   readOnlyRootFilesystem: true

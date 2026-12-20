@@ -42,5 +42,10 @@ tests:
       - equal:
           path: spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem
           value: true
-      - notExists:
+      - equal:
           path: spec.template.spec.securityContext.runAsUser
+          value: 65532
+      - notExists:
+          path: spec.template.spec.securityContext.runAsGroup
+      - notExists:
+          path: spec.template.spec.securityContext.seccompProfile
