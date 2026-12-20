@@ -47,7 +47,7 @@ spec:
           {{- end }}
           # The Service takes a moment to route to the pod.
           curl $options --retry 30 --retry-delay 2 --retry-connrefused --retry-all-errors "$base/healthz" > /dev/null
-          for path in /healthz / /de-DE /en-US/imprint /de-DE/privacy; do
+          for path in /healthz / /de-DE/ /en-US/imprint/ /de-DE/privacy/; do
             headers=$(curl $options "$base$path")
             status=$(echo "$headers" | head -n 1)
             case "$status" in
