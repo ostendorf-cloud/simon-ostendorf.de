@@ -43,6 +43,7 @@ EXEMPT_PATHS: tuple[str, ...] = (
     "docs/de/",  # German pages
     "CHANGELOG.md",  # history written by the releases, never edited
     "apps/*/i18n/locales/de-*",  # German locale files
+    "apps/site/data/cv/",  # the CV as the project cv writes it, imported and never edited here
     "scripts/check_spelling.py",  # holds the table of British forms
     "tests/test_check_spelling.py",  # holds British forms as test data
 )

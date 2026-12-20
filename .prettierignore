@@ -7,3 +7,4 @@ packages/api-client/src/schema.d.ts
 test-results
 playwright-report
 .data
+apps/site/data
