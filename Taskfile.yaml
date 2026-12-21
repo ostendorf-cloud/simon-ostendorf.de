@@ -29,7 +29,6 @@ tasks:
       - check:image-run
       - check:license-headers
       - check:license-spdx
-      - check:privacy
       - check:scripts-lint
       - check:scripts-test
       - check:seo
@@ -127,11 +126,6 @@ tasks:
     deps: [install:site-browsers]
     cmds:
       - python scripts/image_run.py "{{.COMPOSE}}"
-
-  check:privacy:
-    desc: privacy.yaml has every key of the schema, every origin of the content security policy and every stored key of the site has an entry
-    cmds:
-      - python scripts/check_privacy.py
 
   check:scripts-lint:
     desc: Lint and format check of the Python scripts

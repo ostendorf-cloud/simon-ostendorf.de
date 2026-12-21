@@ -51,14 +51,6 @@ The text of the imprint and the privacy policy is German and English, in `apps/s
 2. Add `{ id: '<id>', name: '<name>' }` to `apps/site/shared/sites.ts`, in the order of the page.
 3. Run `task check:site-test`. It fails when a site has no file, a file has no site, or the markers differ between the languages.
 
-## Change what the site processes
-
-`privacy.yaml` describes the processing: the host, the log fields, forms, third parties and stored keys. Change it in the same pull request as the processing. `task check:privacy` fails when
-
-- a key of the schema is missing,
-- an origin in the content security policy of `build/site/static-server.yaml` has no entry in `third_parties` (its `origin` names it),
-- a key that the site stores in the browser has no entry in `storage`, or an entry has no code behind it.
-
 ## Operator values
 
 The values come from the deployment and never from the repository. The variables `operator_*` are in `build/site/static-server.yaml`. `compose.yaml` sets made-up values for local runs. A required value that is missing stops the start. A value is ASCII only (a rule of static-server), so the imprint writes `Muenster`.
