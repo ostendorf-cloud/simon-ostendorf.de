@@ -3,7 +3,7 @@
 // The root addresses (/, /cv, /imprint and /privacy) have no content. This script sends the visitor to a
 // language: the choice stored by the language switch first, then the language of the browser, then
 // German. Without a script the page shows a link for each language. Keep the codes in step with
-// shared/settings.ts and the key with app/components/LanguageMenu.vue.
+// shared/settings.ts and the key with app/components/SiteHeader.vue.
 ;(function () {
   try {
     var languages = ['de-DE', 'en-US']

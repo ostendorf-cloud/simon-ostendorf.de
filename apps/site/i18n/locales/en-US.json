@@ -6,9 +6,8 @@
     "skip": "Skip to the content"
   },
   "preferences": {
-    "languageCurrent": "Language: {name}",
-    "theme": "Theme",
-    "themeCurrent": "Theme: {name}"
+    "language": "Language",
+    "theme": "Theme"
   },
   "theme": {
     "system": "System",
@@ -53,7 +52,7 @@
       "title": "CV | Simon Ostendorf",
       "description": "The curriculum vitae of Simon Ostendorf: experience, education, certificates, skills, projects and languages."
     },
-    "heading": "CV",
+    "print": "Print",
     "sections": {
       "experience": "Experience",
       "education": "Education",
@@ -64,7 +63,6 @@
       "languages": "Languages"
     },
     "present": "present",
-    "issued": "Issued {date}",
     "validUntil": "valid until {date}",
     "expired": "Expired",
     "grade": "Grade: {grade}",
