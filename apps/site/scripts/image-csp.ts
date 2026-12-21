@@ -92,13 +92,12 @@ try {
     if (href !== repository) problems.push(`the repository link is ${href}, want ${repository}`)
   }
 
-  // The menus must open without a policy violation: no inline style may be injected.
-  await page.getByRole('button', { name: 'Sprache: Deutsch' }).click()
-  await page.getByRole('menuitemradio', { name: 'English' }).click()
+  // The language select opens and the theme switch works without a policy violation: no inline style may be injected.
+  await page.getByRole('combobox', { name: 'Sprache' }).click()
+  await page.getByRole('option', { name: 'English' }).click()
   await page.waitForURL(`**${base}/en-US`)
   await page.getByRole('heading', { level: 1, name: 'Simon Ostendorf' }).waitFor({ timeout: 10_000 })
-  await page.getByRole('button', { name: /^Theme/ }).click()
-  await page.getByRole('menuitemradio', { name: 'Dark' }).click()
+  await page.getByRole('group', { name: 'Theme' }).getByRole('button', { name: 'Dark' }).click()
   await page.locator('html.dark').waitFor({ timeout: 5_000 })
 
   // The legal pages are written again by the browser when the language changes. The file server has
@@ -117,14 +116,14 @@ try {
     'Data protection contact:',
   ]
   for (const [from, to, name, fromName, kind] of [
-    ['de-DE', 'en-US', 'English', 'Sprache: Deutsch', 'imprint'],
-    ['de-DE', 'en-US', 'English', 'Sprache: Deutsch', 'privacy'],
-    ['en-US', 'de-DE', 'Deutsch', 'Language: English', 'imprint'],
-    ['en-US', 'de-DE', 'Deutsch', 'Language: English', 'privacy'],
+    ['de-DE', 'en-US', 'English', 'Sprache', 'imprint'],
+    ['de-DE', 'en-US', 'English', 'Sprache', 'privacy'],
+    ['en-US', 'de-DE', 'Deutsch', 'Language', 'imprint'],
+    ['en-US', 'de-DE', 'Deutsch', 'Language', 'privacy'],
   ] as const) {
     await openPage(`/${from}/${kind}`)
-    await page.getByRole('button', { name: fromName }).click()
-    await page.getByRole('menuitemradio', { name }).click()
+    await page.getByRole('combobox', { name: fromName }).click()
+    await page.getByRole('option', { name }).click()
     await page.waitForURL(`**${base}/${to}/${kind}`)
     await page.locator('main h1').waitFor({ timeout: 10_000 })
     await page.waitForLoadState('networkidle')
@@ -144,18 +143,19 @@ try {
   const missing = await page.goto(at('/no-such-page'), { waitUntil: 'networkidle' })
   if (missing?.status() !== 404) problems.push(`/no-such-page answered ${missing?.status()}, want 404`)
   await page.getByRole('heading', { level: 1 }).waitFor({ timeout: 10_000 })
-  // The menus of the 404 page open without a violation too.
+  // The controls of the 404 page work without a violation too.
   await page
     .getByRole('banner')
-    .getByRole('button', { name: /^(Language|Sprache)/ })
+    .getByRole('combobox', { name: /^(Language|Sprache)/ })
     .click()
-  await page.getByRole('menuitemradio').first().waitFor({ timeout: 5_000 })
+  await page.getByRole('option').first().waitFor({ timeout: 5_000 })
   await page.keyboard.press('Escape')
   await page
     .getByRole('banner')
-    .getByRole('button', { name: /^(Theme|Farbdarstellung)/ })
+    .getByRole('group', { name: /^(Theme|Farbdarstellung)/ })
+    .getByRole('button')
+    .first()
     .click()
-  await page.getByRole('menuitemradio').first().waitFor({ timeout: 5_000 })
 } catch (error) {
   problems.push(`the check failed: ${error instanceof Error ? error.message : String(error)}`)
 } finally {
