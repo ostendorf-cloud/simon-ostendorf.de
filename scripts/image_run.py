@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Proprietary
+# SPDX-License-Identifier: Apache-2.0
 """Starts the built image of the site the way it ships and checks what the file server writes.
 
 Three runs, each in a project of its own on a free port:

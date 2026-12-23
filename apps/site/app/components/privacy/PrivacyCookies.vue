@@ -1,4 +1,3 @@
-<!-- SPDX-License-Identifier: LicenseRef-Proprietary -->
 <script setup lang="ts">
 // The text of the privacy policy in German and in English. The German text is the binding one. Every
 // sentence that differs from the old text of the owner carries a `legal-change` comment with an id,

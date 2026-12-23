@@ -1,6 +1,7 @@
-// SPDX-License-Identifier: LicenseRef-Proprietary
+// SPDX-License-Identifier: Apache-2.0
 
 import { defaultLocale, locales, pageUrl, type Settings } from './settings'
+import { siteName } from './site-text'
 
 // The head of a page and the two files for search engines. Pure functions, so tests can read them.
 
@@ -27,7 +28,7 @@ export function buildHead(input: HeadInput) {
   const meta = [
     { name: 'description', content: description },
     { property: 'og:type', content: 'website' },
-    { property: 'og:site_name', content: 'Simon Ostendorf' },
+    { property: 'og:site_name', content: siteName },
     { property: 'og:title', content: title },
     { property: 'og:description', content: description },
     { property: 'og:url', content: canonical },
@@ -67,14 +68,14 @@ export function structuredData(input: HeadInput): string {
       '@type': 'WebSite',
       // One entity for each language: the address and the language differ, so the identifier does too.
       '@id': `${pageUrl(settings, locale)}#website`,
-      name: 'Simon Ostendorf',
+      name: siteName,
       url: pageUrl(settings, locale),
       inLanguage: locale,
     },
     { '@type': 'WebPage', '@id': `${page}#page`, name: title, url: page, inLanguage: locale },
   ]
   if (path === '') {
-    graph.push({ '@type': 'Person', '@id': `${page}#person`, name: 'Simon Ostendorf', url: page })
+    graph.push({ '@type': 'Person', '@id': `${page}#person`, name: siteName, url: page })
   }
   return JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replaceAll('<', lessThan)
 }

@@ -1,4 +1,4 @@
-<!-- SPDX-License-Identifier: LicenseRef-Proprietary -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
 // The frame of a legal page: the heading, the note that the German text is binding and the text.
 defineProps<{ title: string }>()

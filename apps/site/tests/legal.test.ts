@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: LicenseRef-Proprietary
+// SPDX-License-Identifier: Apache-2.0
 
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -103,7 +103,7 @@ describe('privacySites', () => {
 })
 
 describe('the legal changes of the imprint', () => {
-  const source = readFileSync(join(__dirname, '..', 'shared', 'operator.ts'), 'utf8')
+  const source = readFileSync(join(__dirname, '..', 'shared', 'operator-text.ts'), 'utf8')
 
   it('names every id once, for the owner to confirm', () => {
     const listed = [...source.matchAll(/\/\/\s+legal-change: ([a-z0-9-]+)/g)].map((match) => match[1])

@@ -1,4 +1,4 @@
-<!-- SPDX-License-Identifier: LicenseRef-Proprietary -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
 // The name on the left. On the right: the language control and the color mode control. On a phone
 // the right side wraps below the name, so nothing scrolls sideways.

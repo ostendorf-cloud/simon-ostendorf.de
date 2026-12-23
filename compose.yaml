@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Proprietary
+# SPDX-License-Identifier: Apache-2.0
 #
 # The local environment: the built image of the site, as it ships. `task up` starts it.
 # The port is bound to 127.0.0.1: site 3300. Open http://localhost:3300/imprint.

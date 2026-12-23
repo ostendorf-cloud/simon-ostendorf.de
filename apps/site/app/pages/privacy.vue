@@ -1,4 +1,4 @@
-<!-- SPDX-License-Identifier: LicenseRef-Proprietary -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
 // The privacy policy of this site and of the other sites of the owner. One component for each
 // section, in app/components/privacy. The sections of the other sites are listed in shared/sites.ts.

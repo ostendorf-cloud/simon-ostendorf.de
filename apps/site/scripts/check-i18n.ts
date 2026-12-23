@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: LicenseRef-Proprietary
+// SPDX-License-Identifier: Apache-2.0
 
 // `task check:site-i18n`: both message files have the same keys and placeholders, every key is
 // used, every key the code names exists and no template holds fixed text. The rules are those of

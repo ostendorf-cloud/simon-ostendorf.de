@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: LicenseRef-Proprietary
+// SPDX-License-Identifier: Apache-2.0
 
 // Loads the site from a running image in Chromium and fails on a
 // Content-Security-Policy violation, a page error, a console error, a failed request or a request

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Proprietary
+# SPDX-License-Identifier: Apache-2.0
 apiVersion: v2
 name: simon-ostendorf.de
 description: The site simon-ostendorf.de with the central imprint and privacy policy, served by static-server.

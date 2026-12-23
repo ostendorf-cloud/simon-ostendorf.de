@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: LicenseRef-Proprietary
+// SPDX-License-Identifier: Apache-2.0
 
 // @ts-check
 import withNuxt from './.nuxt/eslint.config.mjs'

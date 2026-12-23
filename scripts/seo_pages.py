@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Proprietary
+# SPDX-License-Identifier: Apache-2.0
 """Checks the built pages of the site for search engines.
 
 Reads the site that `seo_site.py build` made, with the values of a layout written in as the file

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Proprietary
+# SPDX-License-Identifier: Apache-2.0
 """Tests of the file set and of the header text, on small trees in a temporary directory."""
 
 import subprocess

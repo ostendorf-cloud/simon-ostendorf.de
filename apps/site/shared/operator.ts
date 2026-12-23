@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: LicenseRef-Proprietary
+// SPDX-License-Identifier: Apache-2.0
 
 // The operator of the site: the person the imprint names and the controller the privacy policy names.
 // The repository holds none of it. The deployment sets the variables operator_* of the manifest
@@ -9,6 +9,8 @@
 // content, so an optional line disappears. The blocks below are built as HTML text, because the
 // pages are hydrated in the browser and a removed line would not match what the browser expects. The
 // component LegalOperator writes them with innerHTML, which hydration does not compare.
+
+import { operatorWords } from './operator-text'
 
 export const requiredFields = ['name', 'street', 'postal_code', 'city', 'email'] as const
 export const optionalFields = [
@@ -57,42 +59,9 @@ export type Kind = 'imprint' | 'controller'
  */
 export type Lookup = (field: OperatorField) => string
 
-// The legal changes of the imprint against the old text are listed below with their ids.
-// legal-change ids of the imprint and the controller block (the owner confirms each one):
-//   legal-change: imprint-operator-values       the values come from the deployment, not from the repository
-//   legal-change: imprint-content-responsible   "Inhaltlich verantwortlich" is an optional line next to the operator address
-//   legal-change: imprint-phone-plain           the phone number is plain text, without a tel: link
-//   legal-change: imprint-no-fallback           the paragraph for a missing operator is gone: the server does not start without one
-const words = {
-  'de-DE': {
-    representative: 'Vertreten durch:',
-    contact: 'Kontakt',
-    phone: 'Telefon:',
-    email: 'E-Mail:',
-    register: 'Registereintrag',
-    vat: 'Umsatzsteuer-ID',
-    vatText: 'Umsatzsteuer-Identifikationsnummer gemäß §27a Umsatzsteuergesetz:',
-    responsible: 'Redaktionell verantwortlich nach § 18 Abs. 2 MStV',
-    responsibleName: 'Inhaltlich verantwortlich:',
-    dataProtection: 'Kontakt für Datenschutzfragen:',
-  },
-  'en-US': {
-    representative: 'Represented by:',
-    contact: 'Contact',
-    phone: 'Phone:',
-    email: 'Email:',
-    register: 'Register entry',
-    vat: 'VAT ID',
-    vatText: 'VAT identification number per Section 27a of the German VAT Act:',
-    responsible: 'Editorially responsible under Section 18(2) of the German Interstate Media Treaty (MStV)',
-    responsibleName: 'Content responsible:',
-    dataProtection: 'Data protection contact:',
-  },
-} as const
-
 /** The HTML of the operator block of a page, in one language. */
 export function operatorHtml(kind: Kind, language: Language, lookup: Lookup = placeholder): string {
-  const w = words[language]
+  const w = operatorWords[language]
   const v = lookup
   // An element that stays while its variable is set. An empty value leaves it out.
   const optional = (field: OptionalField, inner: string, tag = 'span', classes = ''): string =>

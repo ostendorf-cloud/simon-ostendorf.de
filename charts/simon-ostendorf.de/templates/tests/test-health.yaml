@@ -1,4 +1,4 @@
-{{- /* SPDX-License-Identifier: LicenseRef-Proprietary */ -}}
+{{- /* SPDX-License-Identifier: Apache-2.0 */ -}}
 {{- /*
 The test pod requests the Service with curl, so a Service that points nowhere fails the test. It asks for
 the health path, the start page, the imprint and the privacy policy, and expects the status 200 and the

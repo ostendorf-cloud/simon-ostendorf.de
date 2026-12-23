@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: LicenseRef-Proprietary
+// SPDX-License-Identifier: Apache-2.0
 
 // The root addresses (/, /cv, /imprint and /privacy) have no content. This script sends the visitor to a
 // language: the choice stored by the language switch first, then the language of the browser, then

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: LicenseRef-Proprietary
+// SPDX-License-Identifier: Apache-2.0
 
 // The build-time settings of the site, in one place. The pages, the sitemap and the canonical links
 // read the addresses from here, and nothing else holds an address.

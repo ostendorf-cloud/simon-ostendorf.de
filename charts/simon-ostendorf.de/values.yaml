@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Proprietary
+# SPDX-License-Identifier: Apache-2.0
 # -- Override of the chart name. Empty means `simon-ostendorf`.
 nameOverride: ""
 # -- Override of the base name of the resources.

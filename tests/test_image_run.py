@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Proprietary
+# SPDX-License-Identifier: Apache-2.0
 """Tests of scripts/image_run.py. The container engine is replaced by fakes."""
 
 from __future__ import annotations

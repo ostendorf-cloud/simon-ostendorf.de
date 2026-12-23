@@ -1,6 +1,7 @@
-// SPDX-License-Identifier: LicenseRef-Proprietary
+// SPDX-License-Identifier: Apache-2.0
 
 import { defaultLocale, locales, pageUrl, type Settings } from './settings'
+import { rootTitles } from './site-text'
 
 // The pages at the stable addresses /, /cv, /imprint and /privacy. Every page of the site lives under a
 // locale, so these only send a visitor on: a script reads the stored choice and the language of the
@@ -10,13 +11,6 @@ import { defaultLocale, locales, pageUrl, type Settings } from './settings'
 export type RootTarget = '' | 'cv' | 'imprint' | 'privacy'
 
 const names: Record<(typeof locales)[number], string> = { 'de-DE': 'Deutsch', 'en-US': 'English' }
-
-const titles: Record<RootTarget, string> = {
-  '': 'Simon Ostendorf',
-  cv: 'Lebenslauf / Curriculum vitae',
-  imprint: 'Impressum / Imprint',
-  privacy: 'Datenschutzerklärung / Privacy policy',
-}
 
 export function rootPage(settings: Settings, target: RootTarget): string {
   const path = target === '' ? '' : `/${target}`
@@ -37,7 +31,7 @@ export function rootPage(settings: Settings, target: RootTarget): string {
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>${titles[target]}</title>
+    <title>${rootTitles[target]}</title>
     <meta name="robots" content="noindex, follow">
     <link rel="icon" type="image/svg+xml" href="${settings.basePath}/favicon.svg">
     <link rel="stylesheet" href="${settings.basePath}/root.css">
@@ -46,7 +40,7 @@ ${alternates}
   </head>
   <body>
     <main>
-      <h1>${titles[target]}</h1>
+      <h1>${rootTitles[target]}</h1>
       <ul>
 ${links}
       </ul>

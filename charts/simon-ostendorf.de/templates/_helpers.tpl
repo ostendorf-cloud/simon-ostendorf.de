@@ -1,4 +1,4 @@
-{{- /* SPDX-License-Identifier: LicenseRef-Proprietary */ -}}
+{{- /* SPDX-License-Identifier: Apache-2.0 */ -}}
 {{/* The base name of the resources. The chart name has a dot, which a Service name does not allow. */}}
 {{- define "site.name" -}}
 {{- default "simon-ostendorf" .Values.nameOverride | trunc 63 | trimSuffix "-" }}

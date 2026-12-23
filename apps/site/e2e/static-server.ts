@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: LicenseRef-Proprietary
+// SPDX-License-Identifier: Apache-2.0
 
 // Serves the static build for the browser tests the way the file server of the image does in the
 // mode site: a path that is no file and no directory with an index.html answers 404 with the page

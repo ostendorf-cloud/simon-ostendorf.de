@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: LicenseRef-Proprietary
+// SPDX-License-Identifier: Apache-2.0
 
 import cvDe from '../data/cv/cv.de.json'
 import cvEn from '../data/cv/cv.en.json'

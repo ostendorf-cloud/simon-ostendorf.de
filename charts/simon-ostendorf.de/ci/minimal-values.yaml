@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Proprietary
+# SPDX-License-Identifier: Apache-2.0
 # The site with the defaults of the chart and the required operator values. No Ingress and no HTTPRoute.
 operator:
   name: Test Person

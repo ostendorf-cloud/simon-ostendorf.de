@@ -4,7 +4,7 @@
 
 **The personal site of Simon Ostendorf, and the one place for the imprint and the privacy policy of all his sites.**
 
-[![license](https://img.shields.io/badge/license-All_rights_reserved-00656e?style=flat-square&labelColor=24292f)](LICENSE)
+[![license](https://img.shields.io/badge/license-Apache--2.0-00656e?style=flat-square&labelColor=24292f)](LICENSE)
 [![CI](https://img.shields.io/github/actions/workflow/status/ostendorf-cloud/simon-ostendorf.de/check.yaml?label=CI&style=flat-square&labelColor=24292f)](https://github.com/ostendorf-cloud/simon-ostendorf.de/actions/workflows/check.yaml)
 [![scorecard](https://img.shields.io/ossf-scorecard/github.com/ostendorf-cloud/simon-ostendorf.de?label=scorecard&style=flat-square&labelColor=24292f&color=00656e)](https://scorecard.dev/viewer/?uri=github.com/ostendorf-cloud/simon-ostendorf.de)
 
@@ -47,4 +47,4 @@ Report a vulnerability as described in [SECURITY.md](SECURITY.md).
 
 ## 📄 License
 
-All rights reserved, see [LICENSE](LICENSE). Third-party components are listed in [NOTICE](NOTICE).
+The code is under the [Apache License 2.0](LICENSE). The content of the site (texts, legal texts, logo and personal data) is all rights reserved, and [NOTICE](NOTICE) lists its files and the third-party components.
