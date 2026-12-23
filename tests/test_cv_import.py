@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Proprietary
+# SPDX-License-Identifier: Apache-2.0
 """Tests of the CV import, on small documents in a temporary folder."""
 
 import contextlib

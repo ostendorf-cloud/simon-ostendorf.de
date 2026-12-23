@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: LicenseRef-Proprietary
-
 // Content, all rights reserved. See NOTICE.
 
 // The legal changes of the imprint against the old text are listed below with their ids.

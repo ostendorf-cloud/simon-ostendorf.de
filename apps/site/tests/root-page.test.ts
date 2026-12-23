@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: LicenseRef-Proprietary
+// SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest'
 import { rootPage, type RootTarget } from '../shared/root-page'

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Proprietary
+# SPDX-License-Identifier: Apache-2.0
 # Every option on: the optional operator values, metrics, TLS, the network policy and both routes.
 operator:
   name: Test Person

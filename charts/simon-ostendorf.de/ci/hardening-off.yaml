@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Proprietary
+# SPDX-License-Identifier: Apache-2.0
 # For a platform that assigns the user itself. Put it after another values file.
 # The user is numeric, because Kubernetes cannot verify runAsNonRoot for a named user, and the
 # image of the chart test has one.

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: LicenseRef-Proprietary
+// SPDX-License-Identifier: Apache-2.0
 
 import { defaultLocale, locales, pageUrl, type Settings } from './settings'
 import { siteName } from './site-text'

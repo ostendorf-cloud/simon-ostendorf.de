@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: LicenseRef-Proprietary
+// SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest'
 import { defaultLocale, locales, normalizeUrl, pageUrl, readSettings, variables } from '../shared/settings'

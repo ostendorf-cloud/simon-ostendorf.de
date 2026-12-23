@@ -1,4 +1,4 @@
-<!-- SPDX-License-Identifier: LicenseRef-Proprietary -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
 // The language control: one icon button with the flag of the current language. It opens a list of the
 // languages, each under its own name. The locale is in the path, so a reload shows the same language.

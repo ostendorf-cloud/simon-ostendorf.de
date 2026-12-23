@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Proprietary
+# SPDX-License-Identifier: Apache-2.0
 """The site as the image builds it, for the search engine check.
 
 Builds the site with the placeholders that the Containerfile sets and keeps the result in

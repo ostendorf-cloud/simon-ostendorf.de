@@ -1,4 +1,4 @@
-<!-- SPDX-License-Identifier: LicenseRef-Proprietary -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
 <script lang="ts">
 import { defineComponent, h } from 'vue'
 

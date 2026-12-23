@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: LicenseRef-Proprietary
+// SPDX-License-Identifier: Apache-2.0
 
 // The sites whose processing the central privacy policy describes, in the order of the page.
 // A new site is one file app/components/privacy/sites/<id>.vue and one line here.

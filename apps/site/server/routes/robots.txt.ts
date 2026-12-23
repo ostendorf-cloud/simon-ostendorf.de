@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: LicenseRef-Proprietary
+// SPDX-License-Identifier: Apache-2.0
 
 import { robotsTxt } from '../../shared/seo'
 import type { Settings } from '../../shared/settings'

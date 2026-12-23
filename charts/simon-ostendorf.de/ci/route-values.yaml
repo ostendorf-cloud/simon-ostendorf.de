@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Proprietary
+# SPDX-License-Identifier: Apache-2.0
 # A host with an Ingress and a TLS secret, and the pod itself speaks TLS.
 operator:
   name: Test Person

@@ -1,4 +1,4 @@
-<!-- SPDX-License-Identifier: LicenseRef-Proprietary -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
 import { cvFor, isExpired, month, period, skillGroups } from '../../shared/cv'
 

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Proprietary
+# SPDX-License-Identifier: Apache-2.0
 """The one place that names which files carry an SPDX line, and how the line looks.
 
 The tasks check:license-headers and check:license-spdx and the fixing task
@@ -25,7 +25,25 @@ import subprocess
 from pathlib import Path
 
 # Paths that stay without a header, a directory prefix or a file. One reason each.
-EXEMPT_PATHS: tuple[str, ...] = ()
+EXEMPT_PATHS: tuple[str, ...] = (
+    # Content, all rights reserved. See NOTICE.
+    # The legal text of the privacy policy. PrivacySites.vue beside these files is code.
+    "apps/site/app/components/privacy/PrivacyContact.vue",
+    "apps/site/app/components/privacy/PrivacyController.vue",
+    "apps/site/app/components/privacy/PrivacyCookies.vue",
+    "apps/site/app/components/privacy/PrivacyHosting.vue",
+    "apps/site/app/components/privacy/PrivacyLocalStorage.vue",
+    "apps/site/app/components/privacy/PrivacyOtherSites.vue",
+    "apps/site/app/components/privacy/PrivacyOverview.vue",
+    "apps/site/app/components/privacy/PrivacyRights.vue",
+    "apps/site/app/components/privacy/PrivacyServerLogs.vue",
+    "apps/site/app/components/privacy/PrivacyTls.vue",
+    # The privacy sections of the other sites, legal text.
+    "apps/site/app/components/privacy/sites",
+    # The legal words of the operator block, and the name and page titles of the site.
+    "apps/site/shared/operator-text.ts",
+    "apps/site/shared/site-text.ts",
+)
 
 HEAD_LINES = 5
 
@@ -187,6 +205,4 @@ def identify(license_text: str) -> tuple[str | None, str, str]:
         return ("Apache-2.0" if second == "Version 2.0, January 2004" else None), first, second
     if first == "Elastic License 2.0":
         return "Elastic-2.0", first, second
-    if re.fullmatch(r"Copyright \(c\) \d{4} .+\. All rights reserved\.", first):
-        return "LicenseRef-Proprietary", first, second
     return ("MIT" if is_mit(text, first) else None), first, second

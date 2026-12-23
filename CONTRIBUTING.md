@@ -39,15 +39,15 @@ Name the commit of `cv` in the commit message. A change of the data is its own p
 
 ## The legal text
 
-The text of the imprint and the privacy policy is German and English, in `apps/site/app/components/privacy/` and `apps/site/shared/operator.ts`. The German text is binding.
+The text of the imprint and the privacy policy is German and English, in `apps/site/app/components/privacy/` and `apps/site/shared/operator-text.ts`. The German text is binding.
 
 - Change a sentence in both languages in the same commit.
-- A sentence that differs from the text that the owner confirmed carries `<!-- legal-change: <id> -->` in both languages (in `operator.ts`: `// legal-change: <id>`). The owner confirms each id. A test checks that every id is in both languages.
+- A sentence that differs from the text that the owner confirmed carries `<!-- legal-change: <id> -->` in both languages (in `operator-text.ts`: `// legal-change: <id>`). The owner confirms each id. A test checks that every id is in both languages.
 - A change of legal text does not merge before the owner has confirmed it.
 
 ## Add the privacy section of a new site
 
-1. Write `apps/site/app/components/privacy/sites/<id>.vue` with the German text under `v-if="locale === 'de-DE'"` and the English text under `v-else`. Use an existing file as the model. Give the first and the last sentence block of each language `<!-- legal-change: site-<id> -->`.
+1. Write `apps/site/app/components/privacy/sites/<id>.vue` with the German text under `v-if="locale === 'de-DE'"` and the English text under `v-else`. Use an existing file as the model. The file is content, so it gets no SPDX line. Give the first and the last sentence block of each language `<!-- legal-change: site-<id> -->`.
 2. Add `{ id: '<id>', name: '<name>' }` to `apps/site/shared/sites.ts`, in the order of the page.
 3. Run `task check:site-test`. It fails when a site has no file, a file has no site, or the markers differ between the languages.
 

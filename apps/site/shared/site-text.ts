@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: LicenseRef-Proprietary
-
 // Content, all rights reserved. See NOTICE.
 
 import type { RootTarget } from './root-page'

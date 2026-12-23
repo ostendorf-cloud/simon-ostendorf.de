@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: LicenseRef-Proprietary
+// SPDX-License-Identifier: Apache-2.0
 
 // The operator of the site: the person the imprint names and the controller the privacy policy names.
 // The repository holds none of it. The deployment sets the variables operator_* of the manifest

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Proprietary
+# SPDX-License-Identifier: Apache-2.0
 """Copies the website data of the CV into the site.
 
 The project ostendorf-cloud/cv writes `cv.de.json` and `cv.en.json` with

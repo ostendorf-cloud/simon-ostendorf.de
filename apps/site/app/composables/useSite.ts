@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: LicenseRef-Proprietary
+// SPDX-License-Identifier: Apache-2.0
 
 import { buildHead, type PagePath } from '../../shared/seo'
 import type { Settings } from '../../shared/settings'
