@@ -36,6 +36,10 @@ describe('buildHead', () => {
     expect(head.meta).toContainEqual({ property: 'og:locale:alternate', content: 'de_DE' })
   })
 
+  it('names the site', () => {
+    expect(head.meta).toContainEqual({ property: 'og:site_name', content: 'Simon Ostendorf' })
+  })
+
   it('has a description and a card', () => {
     expect(head.meta).toContainEqual({ name: 'description', content: 'Who runs the site' })
     expect(head.meta).toContainEqual({ name: 'twitter:card', content: 'summary' })
@@ -48,6 +52,12 @@ describe('structuredData', () => {
     const imprint = JSON.parse(structuredData(input))['@graph']
     expect(home.map((node: { '@type': string }) => node['@type'])).toEqual(['WebSite', 'WebPage', 'Person'])
     expect(imprint.map((node: { '@type': string }) => node['@type'])).toEqual(['WebSite', 'WebPage'])
+  })
+
+  it('names the site and the person', () => {
+    const home = JSON.parse(structuredData({ ...input, path: '' }))['@graph']
+    expect(home[0]).toMatchObject({ '@type': 'WebSite', name: 'Simon Ostendorf' })
+    expect(home[2]).toMatchObject({ '@type': 'Person', name: 'Simon Ostendorf' })
   })
 
   it('escapes a less-than sign so the data cannot end the script element', () => {

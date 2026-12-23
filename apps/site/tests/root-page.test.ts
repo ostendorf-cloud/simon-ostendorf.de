@@ -23,6 +23,17 @@ describe('rootPage', () => {
     expect(html).toContain(`<a href="/en-US${path}" lang="en-US">English</a>`)
   })
 
+  it.each([
+    ['', 'Simon Ostendorf'],
+    ['cv', 'Lebenslauf / Curriculum vitae'],
+    ['imprint', 'Impressum / Imprint'],
+    ['privacy', 'Datenschutzerklärung / Privacy policy'],
+  ] as const)('gives the root page %j its title', (target, title) => {
+    const html = rootPage(readSettings({}), target)
+    expect(html).toContain(`<title>${title}</title>`)
+    expect(html).toContain(`<h1>${title}</h1>`)
+  })
+
   it('puts the base path in front of every local address', () => {
     const html = rootPage(readSettings({ [variables.basePath]: '/site' }), 'privacy')
     expect(html).toContain('href="/site/de-DE/privacy"')
