@@ -1,5 +1,17 @@
 # Changelog
 
+## [v0.1.1](https://github.com/ostendorf-cloud/simon-ostendorf.de/compare/v0.1.0...v0.1.1) (2026-12-25)
+
+### Bug Fixes
+
+- run the two site builds of task check one after the other ([#13](https://github.com/ostendorf-cloud/simon-ostendorf.de/pull/13))
+- stop the signature check and the release on an unclear lookup ([#12](https://github.com/ostendorf-cloud/simon-ostendorf.de/pull/12))
+- **site:** import the rewritten German CV texts ([#11](https://github.com/ostendorf-cloud/simon-ostendorf.de/pull/11))
+- **chart:** set the chart version in the image tag test ([#10](https://github.com/ostendorf-cloud/simon-ostendorf.de/pull/10))
+- **site:** write the German interface texts again ([#9](https://github.com/ostendorf-cloud/simon-ostendorf.de/pull/9))
+- **site:** stop the sideways scroll of the German CV page on a phone ([#8](https://github.com/ostendorf-cloud/simon-ostendorf.de/pull/8))
+- **site:** separate the header controls and redesign the CV page ([#5](https://github.com/ostendorf-cloud/simon-ostendorf.de/pull/5))
+
 ## v0.1.0 (2026-12-20)
 
 ### Features
