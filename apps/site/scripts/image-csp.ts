@@ -92,12 +92,13 @@ try {
     if (href !== repository) problems.push(`the repository link is ${href}, want ${repository}`)
   }
 
-  // The language select opens and the theme switch works without a policy violation: no inline style may be injected.
-  await page.getByRole('combobox', { name: 'Sprache' }).click()
-  await page.getByRole('option', { name: 'English' }).click()
+  // The menus of both switches open and work without a policy violation: no inline style may be injected.
+  await page.getByRole('button', { name: 'Sprache: Deutsch' }).click()
+  await page.getByRole('menuitemradio', { name: 'English' }).click()
   await page.waitForURL(`**${base}/en-US`)
   await page.getByRole('heading', { level: 1, name: 'Simon Ostendorf' }).waitFor({ timeout: 10_000 })
-  await page.getByRole('group', { name: 'Theme' }).getByRole('button', { name: 'Dark' }).click()
+  await page.getByRole('button', { name: 'Theme' }).click()
+  await page.getByRole('menuitemradio', { name: 'Dark' }).click()
   await page.locator('html.dark').waitFor({ timeout: 5_000 })
 
   // The legal pages are written again by the browser when the language changes. The file server has
@@ -122,8 +123,8 @@ try {
     ['en-US', 'de-DE', 'Deutsch', 'Language', 'privacy'],
   ] as const) {
     await openPage(`/${from}/${kind}`)
-    await page.getByRole('combobox', { name: fromName }).click()
-    await page.getByRole('option', { name }).click()
+    await page.getByRole('button', { name: new RegExp(`^${fromName}: `) }).click()
+    await page.getByRole('menuitemradio', { name }).click()
     await page.waitForURL(`**${base}/${to}/${kind}`)
     await page.locator('main h1').waitFor({ timeout: 10_000 })
     await page.waitForLoadState('networkidle')
@@ -146,16 +147,15 @@ try {
   // The controls of the 404 page work without a violation too.
   await page
     .getByRole('banner')
-    .getByRole('combobox', { name: /^(Language|Sprache)/ })
+    .getByRole('button', { name: /^(Language|Sprache): / })
     .click()
-  await page.getByRole('option').first().waitFor({ timeout: 5_000 })
+  await page.getByRole('menuitemradio').first().waitFor({ timeout: 5_000 })
   await page.keyboard.press('Escape')
   await page
     .getByRole('banner')
-    .getByRole('group', { name: /^(Theme|Farbdarstellung)/ })
-    .getByRole('button')
-    .first()
+    .getByRole('button', { name: /^(Theme|Farbdarstellung)$/ })
     .click()
+  await page.getByRole('menuitemradio').first().click()
 } catch (error) {
   problems.push(`the check failed: ${error instanceof Error ? error.message : String(error)}`)
 } finally {

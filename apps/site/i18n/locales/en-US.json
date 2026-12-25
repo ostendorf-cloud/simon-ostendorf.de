@@ -6,7 +6,7 @@
     "skip": "Skip to the content"
   },
   "preferences": {
-    "language": "Language",
+    "languageCurrent": "Language: {name}",
     "theme": "Theme"
   },
   "theme": {

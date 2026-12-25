@@ -77,8 +77,8 @@ test('the privacy policy of the German page is German and names the sections', a
 
 test('the language switch keeps the page and stores the choice', async ({ page }) => {
   await page.goto('/de-DE/imprint')
-  await page.getByRole('combobox', { name: /Sprache|Language/ }).click()
-  await page.getByRole('option', { name: 'English' }).click()
+  await page.getByRole('button', { name: /^(Sprache|Language): / }).click()
+  await page.getByRole('menuitemradio', { name: 'English' }).click()
   await expect(page).toHaveURL(/\/en-US\/imprint$/)
   await expect(page.locator('html')).toHaveAttribute('lang', 'en-US')
   expect(await page.evaluate(() => window.localStorage.getItem('simon-ostendorf-locale'))).toBe('en-US')
@@ -108,15 +108,16 @@ test('the footer leads from the home page to the CV, which shows the experience'
 test('the language switch keeps the CV page', async ({ page }) => {
   await page.goto('/de-DE/cv')
   await expect(page.locator('#experience h2')).toHaveText('Berufserfahrung')
-  await page.getByRole('combobox', { name: /Sprache|Language/ }).click()
-  await page.getByRole('option', { name: 'English' }).click()
+  await page.getByRole('button', { name: /^(Sprache|Language): / }).click()
+  await page.getByRole('menuitemradio', { name: 'English' }).click()
   await expect(page).toHaveURL(/\/en-US\/cv$/)
   await expect(page.locator('#experience h2')).toHaveText('Experience')
 })
 
 test('the theme switch changes the mode and keeps it after a reload', async ({ page }) => {
   await page.goto('/en-US')
-  await page.getByRole('button', { name: 'Dark' }).click()
+  await page.getByRole('button', { name: 'Theme' }).click()
+  await page.getByRole('menuitemradio', { name: 'Dark' }).click()
   await expect(page.locator('html')).toHaveClass(/dark/)
   await page.reload()
   await expect(page.locator('html')).toHaveClass(/dark/)
@@ -182,8 +183,8 @@ for (const locale of locales) {
       }) => {
         await page.setViewportSize({ width, height: 800 })
         await page.goto(`/${locale.code}${path}`)
-        const language = page.getByRole('combobox', { name: /Sprache|Language/ })
-        const theme = page.getByRole('group', { name: /Farbdarstellung|Theme/ })
+        const language = page.getByRole('button', { name: /^(Sprache|Language): / })
+        const theme = page.getByRole('button', { name: /^(Farbdarstellung|Theme)$/ })
         await expect(language).toBeVisible()
         await expect(theme).toBeVisible()
         const a = (await language.boundingBox())!
@@ -200,12 +201,23 @@ for (const locale of locales) {
   }
 }
 
-test('the theme switch shows exactly three icons, one per item', async ({ page }) => {
+test('the theme button shows one icon and its menu offers three modes', async ({ page }) => {
   await page.goto('/en-US')
-  const theme = page.getByRole('group', { name: 'Theme' })
-  await expect(theme.getByRole('button')).toHaveCount(3)
-  await expect(theme.locator('svg')).toHaveCount(3)
+  const button = page.getByRole('button', { name: 'Theme' })
+  await expect(button.locator('svg:visible')).toHaveCount(1)
+  await button.click()
+  await expect(page.getByRole('menuitemradio')).toHaveText(['Light', 'Dark', 'System'])
 })
+
+for (const theme of themes) {
+  test(`the theme button shows the icon of the stored ${theme} mode from the start`, async ({ page }) => {
+    await useTheme(page, theme)
+    await page.goto('/en-US')
+    const icons = page.getByRole('button', { name: 'Theme' }).locator('svg:visible')
+    await expect(icons).toHaveCount(1)
+    await expect(icons).toHaveClass(new RegExp(`theme-icon-${theme}`))
+  })
+}
 
 test('the CV shows the name and the current role and hides the page frame in print', async ({ page }) => {
   await page.goto('/en-US/cv')
