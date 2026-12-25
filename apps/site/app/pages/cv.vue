@@ -142,7 +142,9 @@ const bodyClass = 'flex flex-col gap-1 sm:border-l sm:pl-8'
       <ul class="flex flex-col gap-2">
         <li v-for="language in cv.languages" :key="language.id" :class="rowClass">
           <p class="font-semibold">{{ language.name }}</p>
-          <p class="text-muted-foreground sm:border-l sm:pl-8">{{ t(`cv.level.${language.level}`) }}</p>
+          <p class="text-muted-foreground sm:border-l sm:pl-8">
+            {{ t(`cv.languageLevel.${language.level}`) }}
+          </p>
         </li>
       </ul>
     </section>
