@@ -29,19 +29,19 @@
   "home": {
     "meta": {
       "title": "Simon Ostendorf",
-      "description": "Die persönliche Seite von Simon Ostendorf, mit Verweisen auf die Entwicklungsarbeit auf ostendorf.dev und die Veranstaltungstechnik auf ostendorf.tech."
+      "description": "Die persönliche Website von Simon Ostendorf. Um Softwareentwicklung geht es auf ostendorf.dev, um Veranstaltungstechnik auf ostendorf.tech."
     },
     "heading": "Simon Ostendorf",
-    "lead": "Das ist die persönliche Seite von Simon Ostendorf. Von hier aus geht es zu zwei weiteren Seiten.",
+    "lead": "Das ist die persönliche Website von Simon Ostendorf. Für die Softwareentwicklung und die Veranstaltungstechnik gibt es jeweils eine eigene Website.",
     "ways": {
       "dev": {
-        "title": "Entwicklung",
-        "text": "Die Entwicklungsarbeit findest du auf ostendorf.dev.",
+        "title": "Softwareentwicklung",
+        "text": "Auf ostendorf.dev geht es um die Arbeit als Softwareentwickler.",
         "link": "Zu ostendorf.dev"
       },
       "tech": {
         "title": "Veranstaltungstechnik",
-        "text": "Die Veranstaltungstechnik findest du auf ostendorf.tech.",
+        "text": "Auf ostendorf.tech geht es um die Arbeit als Veranstaltungstechniker.",
         "link": "Zu ostendorf.tech"
       }
     },
@@ -69,12 +69,18 @@
     "level": {
       "familiar": "Grundkenntnisse",
       "working": "Gute Kenntnisse",
-      "proficient": "Fortgeschritten",
+      "proficient": "Vertiefte Kenntnisse",
       "expert": "Experte"
+    },
+    "languageLevel": {
+      "familiar": "Grundkenntnisse",
+      "working": "Gute Kenntnisse",
+      "proficient": "Fließend",
+      "expert": "Muttersprache"
     },
     "state": {
       "active": "Aktiv",
-      "maintained": "Gepflegt",
+      "maintained": "Wird gepflegt",
       "archived": "Archiviert"
     },
     "link": {
@@ -100,7 +106,7 @@
     "title": "Datenschutzerklärung",
     "meta": {
       "title": "Datenschutzerklärung | Simon Ostendorf",
-      "description": "Datenschutzerklärung von Simon Ostendorf und für seine Websites."
+      "description": "Datenschutzerklärung für diese Website und für die weiteren Websites und Dienste von Simon Ostendorf."
     },
     "sites": {
       "title": "Weitere Websites und Dienste",

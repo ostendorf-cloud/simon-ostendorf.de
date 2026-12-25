@@ -72,6 +72,12 @@
       "proficient": "Proficient",
       "expert": "Expert"
     },
+    "languageLevel": {
+      "familiar": "Familiar",
+      "working": "Working knowledge",
+      "proficient": "Proficient",
+      "expert": "Expert"
+    },
     "state": {
       "active": "Active",
       "maintained": "Maintained",
