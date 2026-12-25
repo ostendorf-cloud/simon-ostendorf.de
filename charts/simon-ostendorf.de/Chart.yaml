@@ -4,8 +4,8 @@ name: simon-ostendorf.de
 description: The site simon-ostendorf.de with the central imprint and privacy policy, served by static-server.
 type: application
 # The release sets version and appVersion to the release version.
-version: 0.1.0
-appVersion: "0.1.0"
+version: 0.1.1
+appVersion: "0.1.1"
 kubeVersion: ">=1.30.0-0"
 home: https://github.com/ostendorf-cloud/simon-ostendorf.de
 sources:
