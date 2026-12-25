@@ -86,11 +86,16 @@ tests:
     asserts:
       - failedTemplate: {}
 
+  # The test sets its own version, so a release that changes Chart.yaml cannot
+  # break it.
   - it: takes the image from the chart version
+    chart:
+      version: 9.9.9
+      appVersion: 9.9.9
     asserts:
       - equal:
           path: spec.template.spec.containers[0].image
-          value: ghcr.io/ostendorf-cloud/simon-ostendorf-site:0.1.0
+          value: ghcr.io/ostendorf-cloud/simon-ostendorf-site:9.9.9
 
   - it: lets a digest win over a tag
     set:
