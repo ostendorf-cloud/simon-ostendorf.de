@@ -149,3 +149,15 @@ export function isExpired(validUntil: string | null, now: Date): boolean {
   const [year, month] = validUntil.split('-').map(Number)
   return now.getTime() >= Date.UTC(year!, month!, 1)
 }
+
+// The station to show as the current role: the open one (end is null) with the latest start. Without an
+// open one, the station with the latest start. Without stations, null. On a tie the first in the list
+// wins.
+export function currentRole(cv: Pick<Cv, 'experience'>): Experience | null {
+  const latest = (list: Experience[]): Experience | null =>
+    list.reduce<Experience | null>(
+      (best, entry) => (best === null || entry.start > best.start ? entry : best),
+      null,
+    )
+  return latest(cv.experience.filter((entry) => entry.end === null)) ?? latest(cv.experience)
+}

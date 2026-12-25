@@ -2,6 +2,7 @@
 
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { readFileSync } from 'node:fs'
 
 // The suite runs the static build with the default addresses. Its operator values are the
 // placeholders of the file server, because only a running image writes the real values in. The image
@@ -12,6 +13,18 @@ const locales = [
 ] as const
 const paths = ['', '/cv', '/imprint', '/privacy'] as const
 const themes = ['light', 'dark'] as const
+
+// The title of the open station with the latest start in the English CV data, so a new import does
+// not break the test. It repeats the rule of currentRole, which the unit tests cover.
+function newestOpenTitle(): string {
+  const cv = JSON.parse(readFileSync(new URL('../data/cv/cv.en.json', import.meta.url), 'utf8')) as {
+    experience: { title: string; start: string; end: string | null }[]
+  }
+  const open = cv.experience
+    .filter((entry) => entry.end === null)
+    .sort((a, b) => (a.start < b.start ? 1 : -1))
+  return open[0]!.title
+}
 
 async function useTheme(page: Page, theme: (typeof themes)[number]) {
   await page.addInitScript((value) => window.localStorage.setItem('ui-color-mode', value), theme)
@@ -62,14 +75,13 @@ test('the privacy policy of the German page is German and names the sections', a
   await expect(page.locator('main')).not.toContainText('Umami')
 })
 
-test('the language menu keeps the page, shows the flag and stores the choice', async ({ page }) => {
+test('the language switch keeps the page and stores the choice', async ({ page }) => {
   await page.goto('/de-DE/imprint')
-  await page.getByRole('button', { name: /Sprache|Language/ }).click()
+  await page.getByRole('button', { name: /^(Sprache|Language): / }).click()
   await page.getByRole('menuitemradio', { name: 'English' }).click()
   await expect(page).toHaveURL(/\/en-US\/imprint$/)
   await expect(page.locator('html')).toHaveAttribute('lang', 'en-US')
   expect(await page.evaluate(() => window.localStorage.getItem('simon-ostendorf-locale'))).toBe('en-US')
-  await expect(page.getByRole('button', { name: /^Language: / })).toBeVisible()
 })
 
 test('the footer links the imprint and the privacy policy from the settings', async ({ page }) => {
@@ -93,18 +105,18 @@ test('the footer leads from the home page to the CV, which shows the experience'
   await expect(page.locator('#experience h2')).toHaveText('Experience')
 })
 
-test('the language menu keeps the CV page', async ({ page }) => {
+test('the language switch keeps the CV page', async ({ page }) => {
   await page.goto('/de-DE/cv')
   await expect(page.locator('#experience h2')).toHaveText('Berufserfahrung')
-  await page.getByRole('button', { name: /Sprache|Language/ }).click()
+  await page.getByRole('button', { name: /^(Sprache|Language): / }).click()
   await page.getByRole('menuitemradio', { name: 'English' }).click()
   await expect(page).toHaveURL(/\/en-US\/cv$/)
   await expect(page.locator('#experience h2')).toHaveText('Experience')
 })
 
-test('the theme menu switches the mode and keeps it after a reload', async ({ page }) => {
+test('the theme switch changes the mode and keeps it after a reload', async ({ page }) => {
   await page.goto('/en-US')
-  await page.getByRole('button', { name: /^Theme: / }).click()
+  await page.getByRole('button', { name: 'Theme' }).click()
   await page.getByRole('menuitemradio', { name: 'Dark' }).click()
   await expect(page.locator('html')).toHaveClass(/dark/)
   await page.reload()
@@ -162,3 +174,58 @@ for (const path of paths) {
     expect(overflow).toBeLessThanOrEqual(0)
   })
 }
+
+for (const locale of locales) {
+  for (const path of paths) {
+    for (const width of [375, 1280]) {
+      test(`${locale.code}${path || ' home'} shows the language and theme controls apart at ${width} pixels`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height: 800 })
+        await page.goto(`/${locale.code}${path}`)
+        const language = page.getByRole('button', { name: /^(Sprache|Language): / })
+        const theme = page.getByRole('button', { name: /^(Farbdarstellung|Theme)$/ })
+        await expect(language).toBeVisible()
+        await expect(theme).toBeVisible()
+        const a = (await language.boundingBox())!
+        const b = (await theme.boundingBox())!
+        const [left, right] = a.x < b.x ? [a, b] : [b, a]
+        expect(right.x - (left.x + left.width)).toBeGreaterThanOrEqual(8)
+        expect(Math.abs(a.y + a.height / 2 - (b.y + b.height / 2))).toBeLessThanOrEqual(2)
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        )
+        expect(overflow).toBeLessThanOrEqual(0)
+      })
+    }
+  }
+}
+
+test('the theme button shows one icon and its menu offers three modes', async ({ page }) => {
+  await page.goto('/en-US')
+  const button = page.getByRole('button', { name: 'Theme' })
+  await expect(button.locator('svg:visible')).toHaveCount(1)
+  await button.click()
+  await expect(page.getByRole('menuitemradio')).toHaveText(['Light', 'Dark', 'System'])
+})
+
+for (const theme of themes) {
+  test(`the theme button shows the icon of the stored ${theme} mode from the start`, async ({ page }) => {
+    await useTheme(page, theme)
+    await page.goto('/en-US')
+    const icons = page.getByRole('button', { name: 'Theme' }).locator('svg:visible')
+    await expect(icons).toHaveCount(1)
+    await expect(icons).toHaveClass(new RegExp(`theme-icon-${theme}`))
+  })
+}
+
+test('the CV shows the name and the current role and hides the page frame in print', async ({ page }) => {
+  await page.goto('/en-US/cv')
+  await expect(page.locator('h1')).toHaveText('Simon Ostendorf')
+  await expect(page.locator('main header p').first()).toContainText(newestOpenTitle())
+  await expect(page.getByRole('button', { name: 'Print' })).toBeVisible()
+  await page.emulateMedia({ media: 'print' })
+  await expect(page.getByRole('banner')).toBeHidden()
+  await expect(page.locator('footer')).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Print' })).toBeHidden()
+})

@@ -7,8 +7,7 @@
   },
   "preferences": {
     "languageCurrent": "Sprache: {name}",
-    "theme": "Farbdarstellung",
-    "themeCurrent": "Farbdarstellung: {name}"
+    "theme": "Farbdarstellung"
   },
   "theme": {
     "system": "System",
@@ -53,7 +52,7 @@
       "title": "Lebenslauf | Simon Ostendorf",
       "description": "Der Lebenslauf von Simon Ostendorf: Berufserfahrung, Ausbildung, Zertifikate, Kenntnisse, Projekte und Sprachen."
     },
-    "heading": "Lebenslauf",
+    "print": "Drucken",
     "sections": {
       "experience": "Berufserfahrung",
       "education": "Ausbildung",
@@ -64,7 +63,6 @@
       "languages": "Sprachen"
     },
     "present": "heute",
-    "issued": "Ausgestellt {date}",
     "validUntil": "gültig bis {date}",
     "expired": "Abgelaufen",
     "grade": "Note: {grade}",

@@ -3,10 +3,57 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { cvFor, isExpired, month, period, skillGroups, type Skill, type SkillCategory } from '../shared/cv'
+import {
+  currentRole,
+  cvFor,
+  isExpired,
+  month,
+  period,
+  skillGroups,
+  type Experience,
+  type Skill,
+  type SkillCategory,
+} from '../shared/cv'
 
 const skill = (id: string, category: string): Skill => ({ id, name: id, level: 'working', category })
 const category = (id: string, order: number | null): SkillCategory => ({ id, name: id, order })
+
+const station = (id: string, start: string, end: string | null): Experience => ({
+  id,
+  employer: id,
+  title: id,
+  start,
+  end,
+  summary: null,
+  location: null,
+  employment_type: null,
+})
+
+describe('currentRole', () => {
+  it('prefers the open station over a later closed one', () => {
+    const open = station('open', '2020-01', null)
+    expect(currentRole({ experience: [station('closed', '2024-01', '2024-06'), open] })).toBe(open)
+  })
+
+  it('takes the latest start of several open stations', () => {
+    const later = station('later', '2023-05', null)
+    expect(currentRole({ experience: [station('earlier', '2021-01', null), later] })).toBe(later)
+  })
+
+  it('takes the latest closed station when none is open', () => {
+    const latest = station('latest', '2022-01', '2023-01')
+    expect(currentRole({ experience: [station('old', '2018-01', '2019-01'), latest] })).toBe(latest)
+  })
+
+  it('is null without stations', () => {
+    expect(currentRole({ experience: [] })).toBeNull()
+  })
+
+  it('takes the first station on a tie', () => {
+    const first = station('first', '2022-01', null)
+    expect(currentRole({ experience: [first, station('second', '2022-01', null)] })).toBe(first)
+  })
+})
 
 describe('period', () => {
   it('writes month and year in the language of the locale', () => {
