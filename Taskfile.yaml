@@ -202,7 +202,9 @@ tasks:
   build:site:
     desc: Build the site as static files in apps/site/.output/public
     run: once
-    deps: [prepare:site]
+    # Both builds write apps/site/.output, and Nuxt refuses a second build at the same time. The SEO
+    # build goes first: it deletes .output, which check:site-e2e serves after this task.
+    deps: [prepare:site, build:seo-site]
     cmds:
       - pnpm --filter @simon-ostendorf/site exec nuxt generate
 
