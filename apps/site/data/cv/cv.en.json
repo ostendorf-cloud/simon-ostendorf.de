@@ -165,21 +165,87 @@
       "description": "The one source for this CV: a CLI that validates and renders it, and a service that serves it.",
       "emoji": "📄",
       "github_repo": "ostendorf-cloud/cv",
-      "id": "cv"
+      "id": "cv",
+      "links": [
+        {
+          "type": "repository",
+          "url": "https://github.com/ostendorf-cloud/cv"
+        }
+      ],
+      "name": "cv",
+      "summary": "The CV of Simon Ostendorf as data, with a CLI that checks it and a service that serves it as JSON and PDF."
+    },
+    {
+      "category": "Tools",
+      "description": "You approve a concept, and coding agents on your own hosts plan, build, review and merge the change. The server and the web app run in Kubernetes, and a runner on each host starts Claude Code or Codex.",
+      "emoji": "🌬️",
+      "github_repo": "ostendorf-cloud/windkraft",
+      "id": "windkraft",
+      "links": [
+        {
+          "type": "repository",
+          "url": "https://github.com/ostendorf-cloud/windkraft"
+        },
+        {
+          "type": "docs",
+          "url": "https://docs.windkraft.dev"
+        }
+      ],
+      "name": "windkraft",
+      "summary": "You approve a concept, and coding agents on your own hosts plan, build, review and merge the change."
+    },
+    {
+      "category": "Tools",
+      "description": "A hardened server for static sites and single page apps, built to be the base image of a site. The image holds one binary and no shell. The server fills in the base path, the public URL and your own values at start, so the same image runs in every environment.",
+      "emoji": "🧱",
+      "github_repo": "ostendorf-cloud/static-server",
+      "id": "static-server",
+      "links": [
+        {
+          "type": "repository",
+          "url": "https://github.com/ostendorf-cloud/static-server"
+        },
+        {
+          "type": "docs",
+          "url": "https://docs.static-server.dev"
+        }
+      ],
+      "name": "static-server",
+      "summary": "A hardened server for static sites and single page apps, built to be the base image of a site."
     },
     {
       "category": "Libraries",
       "description": "A library for web applications with a Go backend and a Vue frontend: an HTTP server layer with timeouts, security headers, health endpoints, sessions, OIDC login, CSRF protection, rate limiting and Prometheus metrics, plus a Vue package with components and a design token contract.",
       "emoji": "🧩",
-      "github_repo": "ostendorf-cloud/govue",
-      "id": "govue"
+      "github_repo": "ostendorf-cloud/govue-old",
+      "id": "govue",
+      "state": "archived"
+    },
+    {
+      "category": "Libraries",
+      "description": "A Nuxt layer with the components of shadcn-vue, own components and colour tokens for light and dark.",
+      "emoji": "🎨",
+      "github_repo": "ostendorf-cloud/ui",
+      "id": "ui"
     },
     {
       "category": "CI and Automation",
-      "description": "Release automation for repositories that merge with merge commits: one changelog entry per pull request, versions from Conventional Commits, a release pull request, a tag and a release.",
+      "description": "Release automation for GitHub and GitLab. It takes the next version from the Conventional Commits since the last tag, writes the changelog in one of four modes and opens a release pull request. After the merge it creates the tag and the release.",
       "emoji": "🚀",
       "github_repo": "ostendorf-cloud/release-me",
-      "id": "release-me"
+      "id": "release-me",
+      "links": [
+        {
+          "type": "repository",
+          "url": "https://github.com/ostendorf-cloud/release-me"
+        },
+        {
+          "type": "docs",
+          "url": "https://docs.release-me.dev"
+        }
+      ],
+      "name": "release-me",
+      "summary": "Takes the next version and the changelog from the commit history and opens a release pull request on GitHub or GitLab."
     },
     {
       "category": "Tools",
@@ -190,10 +256,18 @@
     },
     {
       "category": "Tools",
-      "description": "Rules, skills, hooks and settings for coding agents, Claude Code first, then every agent that reads AGENTS.md.",
+      "description": "Convention skills for Claude Code, Codex and Antigravity, one per topic. A second plugin blocks, among other things, commits with secrets and pushes to the default branch.",
       "emoji": "🧠",
       "github_repo": "ostendorf-cloud/skills",
-      "id": "skills"
+      "id": "skills",
+      "links": [
+        {
+          "type": "repository",
+          "url": "https://github.com/ostendorf-cloud/skills"
+        }
+      ],
+      "name": "skills",
+      "summary": "Convention skills for Claude Code, Codex and Antigravity, one short skill per topic."
     },
     {
       "category": "CI and Automation",
@@ -207,32 +281,60 @@
       "description": "QR codes with your own content, colours and logo, generated in your browser.",
       "emoji": "🔳",
       "github_repo": "ostendorf-cloud/qarr",
-      "id": "qarr"
+      "id": "qarr",
+      "links": [
+        {
+          "type": "repository",
+          "url": "https://github.com/ostendorf-cloud/qarr"
+        },
+        {
+          "type": "demo",
+          "url": "https://qarr.de"
+        }
+      ],
+      "name": "qarr",
+      "summary": "Makes QR codes in your browser, with your own colours and logo, as PNG, SVG or a PDF sheet."
     },
     {
       "category": "Apps",
       "description": "One time secret sharing: the browser encrypts, the server hands the secret out exactly once and never sees a key.",
       "emoji": "🔥",
       "github_repo": "ostendorf-cloud/burnlink",
-      "id": "burnlink"
+      "id": "burnlink",
+      "links": [
+        {
+          "type": "repository",
+          "url": "https://github.com/ostendorf-cloud/burnlink"
+        },
+        {
+          "type": "demo",
+          "url": "https://burnlink.de"
+        },
+        {
+          "type": "docs",
+          "url": "https://docs.burnlink.de"
+        }
+      ],
+      "name": "burnlink",
+      "summary": "Shares a secret through a link that works once, encrypted in the browser so that the server cannot read it."
     },
     {
       "category": "Apps",
-      "description": "Shared wish lists with reservations the owner never sees. A Go service with a Vue 3 single page application on govue.",
+      "description": "Shared wish lists with reservations the owner never sees. A Go API with a Nuxt app.",
       "emoji": "🎁",
       "github_repo": "ostendorf-cloud/wishlist",
       "id": "wishlist"
     },
     {
       "category": "Apps",
-      "description": "Selective calendar mirroring across Google Calendar, Microsoft 365 and iCloud, one detail level per sync edge.",
+      "description": "Selective calendar mirroring across Google Calendar, Microsoft 365 and iCloud, one detail level per connection. Under construction.",
       "emoji": "📅",
       "github_repo": "ostendorf-cloud/calbridge",
       "id": "calbridge"
     },
     {
       "category": "Apps",
-      "description": "Accounting for a sole trader: offers, invoices, expenses, EÜR and the numbers for Elster. A Go API and a Vue application on govue, backed by Postgres, under construction.",
+      "description": "Planned accounting for a sole trader: offers, invoices, expenses, EÜR and the numbers for Elster. Not built yet.",
       "emoji": "🧾",
       "github_repo": "ostendorf-cloud/solobill",
       "id": "solobill"
@@ -246,7 +348,7 @@
     },
     {
       "category": "Websites",
-      "description": "The developer site of Simon Ostendorf: projects, skills and contact. A Go service with a Vue 3 application on govue.",
+      "description": "The developer site of Simon Ostendorf in English and German, prerendered with Nuxt.",
       "emoji": "💻",
       "github_repo": "ostendorf-cloud/ostendorf.dev",
       "id": "ostendorf-dev"
@@ -1010,6 +1112,50 @@
       "id": "vue-js",
       "level": "working",
       "name": "Vue.js"
+    },
+    {
+      "category": "programming",
+      "evidence": [
+        {
+          "ref": "windkraft",
+          "type": "project"
+        },
+        {
+          "ref": "ui",
+          "type": "project"
+        },
+        {
+          "ref": "burnlink",
+          "type": "project"
+        },
+        {
+          "ref": "qarr",
+          "type": "project"
+        },
+        {
+          "ref": "wishlist",
+          "type": "project"
+        },
+        {
+          "ref": "calbridge",
+          "type": "project"
+        },
+        {
+          "ref": "ostendorf-dev",
+          "type": "project"
+        },
+        {
+          "ref": "ostendorf-tech",
+          "type": "project"
+        },
+        {
+          "ref": "simon-ostendorf-de",
+          "type": "project"
+        }
+      ],
+      "id": "nuxt",
+      "level": "working",
+      "name": "Nuxt"
     },
     {
       "category": "programming",

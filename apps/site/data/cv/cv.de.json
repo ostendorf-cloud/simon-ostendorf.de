@@ -11,7 +11,7 @@
       "id": "linux-essentials",
       "issued": "2022-08",
       "issuer": "Fachhochschule Aachen",
-      "name": "Linux Essentials Zertifizierung",
+      "name": "Linux-Essentials-Zertifizierung",
       "valid_until": null
     }
   ],
@@ -52,7 +52,7 @@
       "id": "stackmeister-devops-cloud-engineer",
       "location": "Remote",
       "start": "2026-03",
-      "summary": "Plattformaufbau, Entwicklung und vor allem DevOps, Cloud-Migration und Beratung für unterschiedliche Kunden. In meinen Projekten baue und betreibe ich Plattformen wie eine OpenStack-Plattform mit Kolla-Ansible und Ansible, erstelle Proofs of Concept wie für OpenStack Magnum mit Cluster API und migriere VMware-Rechenzentren mit OpenTofu und Ansible in OpenStack-basierte Clouds.",
+      "summary": "Schwerpunkte sind DevOps, Cloud-Migration und Beratung für unterschiedliche Kunden, außerdem Aufbau und Entwicklung von Plattformen. Zu den Projekten gehören der Aufbau und Betrieb einer OpenStack-Plattform mit Kolla-Ansible und Ansible, ein Proof of Concept für OpenStack Magnum mit Cluster API und die Migration von VMware-Rechenzentren in OpenStack-basierte Clouds mit OpenTofu und Ansible.",
       "title": "DevOps- und Cloud-Engineer"
     },
     {
@@ -72,7 +72,7 @@
       "id": "cancom-working-student",
       "location": "Aachen, Nordrhein-Westfalen, Deutschland, Hybrid",
       "start": "2023-07",
-      "summary": "Ende-zu-Ende-Automatisierung von Kubernetes-Clustern im Self-Service (Terraform, Cluster API), Weiterentwicklung und Wartung des Cluster API Providers für OpenStack in Go mit Beiträgen an das Upstream-Projekt, Entwicklung eines Kubelet Credential Providers sowie Proof of Concept für DBaaS (Database as a Service) auf Kubernetes.",
+      "summary": "Durchgängige Automatisierung von Kubernetes-Clustern im Self-Service mit Terraform und Cluster API. Wartung und Weiterentwicklung des Cluster-API-Providers für OpenStack in Go, mit Beiträgen zum Upstream-Projekt. Außerdem Entwicklung eines Kubelet-Credential-Providers und ein Proof of Concept für Database as a Service (DBaaS) auf Kubernetes.",
       "title": "Werkstudent"
     },
     {
@@ -162,38 +162,112 @@
   "projects": [
     {
       "category": "Tools",
-      "description": "Die eine Quelle für diesen Lebenslauf: eine CLI, die ihn validiert und rendert, und ein Dienst, der ihn ausliefert.",
+      "description": "Alle Daten dieses Lebenslaufs an einer Stelle. Ein Kommandozeilenprogramm prüft sie und erzeugt daraus JSON und PDF, ein Dienst stellt beides bereit.",
       "emoji": "📄",
       "github_repo": "ostendorf-cloud/cv",
-      "id": "cv"
-    },
-    {
-      "category": "Libraries",
-      "description": "Bibliothek für Webanwendungen mit Go-Backend und Vue-Frontend: HTTP-Server-Schicht mit Timeouts, Security-Headern, Health-Endpunkten, Sessions, OIDC-Login, CSRF-Schutz, Rate Limiting und Prometheus-Metriken sowie ein Vue-Paket mit Komponenten und Design-Token-Vertrag.",
-      "emoji": "🧩",
-      "github_repo": "ostendorf-cloud/govue",
-      "id": "govue"
-    },
-    {
-      "category": "CI and Automation",
-      "description": "Release-Automatisierung für Repositories mit Merge-Commits: ein Changelog-Eintrag je Pull Request, Versionen aus Conventional Commits, Release-Pull-Request, Tag und Release.",
-      "emoji": "🚀",
-      "github_repo": "ostendorf-cloud/release-me",
-      "id": "release-me"
+      "id": "cv",
+      "links": [
+        {
+          "type": "repository",
+          "url": "https://github.com/ostendorf-cloud/cv"
+        }
+      ],
+      "name": "cv",
+      "summary": "Der Lebenslauf von Simon Ostendorf als Daten, mit einem Kommandozeilenprogramm, das ihn prüft, und einem Dienst, der ihn als JSON und PDF ausliefert."
     },
     {
       "category": "Tools",
-      "description": "Klont Repositories in ein vorhersagbares Pfadlayout, wendet je Remote ein Git-Identitätsprofil an und springt aus der Shell zu jedem Repository.",
+      "description": "Sobald du ein Konzept freigibst, planen, bauen, prüfen und mergen Coding-Agenten die Änderung auf deinen eigenen Rechnern. Server und Web-App laufen in Kubernetes, und auf jedem Rechner startet ein Runner Claude Code oder Codex.",
+      "emoji": "🌬️",
+      "github_repo": "ostendorf-cloud/windkraft",
+      "id": "windkraft",
+      "links": [
+        {
+          "type": "repository",
+          "url": "https://github.com/ostendorf-cloud/windkraft"
+        },
+        {
+          "type": "docs",
+          "url": "https://docs.windkraft.dev"
+        }
+      ],
+      "name": "windkraft",
+      "summary": "Sobald du ein Konzept freigibst, planen, bauen, prüfen und mergen Coding-Agenten die Änderung auf deinen eigenen Rechnern."
+    },
+    {
+      "category": "Tools",
+      "description": "Gehärteter Server für statische Websites und Single-Page-Apps, der als Basis-Image für die eigene Website dient. Das Image enthält ein einziges Binary und keine Shell. Basispfad, öffentliche URL und eigene Werte setzt der Server beim Start ein, sodass dasselbe Image in jeder Umgebung läuft.",
+      "emoji": "🧱",
+      "github_repo": "ostendorf-cloud/static-server",
+      "id": "static-server",
+      "links": [
+        {
+          "type": "repository",
+          "url": "https://github.com/ostendorf-cloud/static-server"
+        },
+        {
+          "type": "docs",
+          "url": "https://docs.static-server.dev"
+        }
+      ],
+      "name": "static-server",
+      "summary": "Gehärteter Server für statische Websites und Single-Page-Apps, der als Basis-Image für die eigene Website dient."
+    },
+    {
+      "category": "Libraries",
+      "description": "Bibliothek für Webanwendungen mit Go-Backend und Vue-Frontend. Der Go-Teil ist eine HTTP-Server-Schicht mit Timeouts, Security-Headern, Health-Endpunkten, Sessions, OIDC-Anmeldung, CSRF-Schutz, Rate Limiting und Prometheus-Metriken. Das Vue-Paket enthält Komponenten und einen festen Satz von Design-Tokens.",
+      "emoji": "🧩",
+      "github_repo": "ostendorf-cloud/govue-old",
+      "id": "govue",
+      "state": "archived"
+    },
+    {
+      "category": "Libraries",
+      "description": "Nuxt-Layer mit den Komponenten von shadcn-vue, eigenen Komponenten und Farb-Tokens für ein helles und ein dunkles Design.",
+      "emoji": "🎨",
+      "github_repo": "ostendorf-cloud/ui",
+      "id": "ui"
+    },
+    {
+      "category": "CI and Automation",
+      "description": "Release-Automatisierung für GitHub und GitLab. Aus den Conventional Commits seit dem letzten Tag entstehen die nächste Version, ein Changelog in einem von vier Modi und ein Release-Pull-Request. Nach dem Merge werden Tag und Release angelegt.",
+      "emoji": "🚀",
+      "github_repo": "ostendorf-cloud/release-me",
+      "id": "release-me",
+      "links": [
+        {
+          "type": "repository",
+          "url": "https://github.com/ostendorf-cloud/release-me"
+        },
+        {
+          "type": "docs",
+          "url": "https://docs.release-me.dev"
+        }
+      ],
+      "name": "release-me",
+      "summary": "Ermittelt aus der Commit-Historie die nächste Version, schreibt den Changelog und öffnet einen Release-Pull-Request auf GitHub oder GitLab."
+    },
+    {
+      "category": "Tools",
+      "description": "Legt geklonte Repositories nach einem festen Schema ab, verwendet für jedes Remote das passende Profil mit der Git-Identität und wechselt in der Shell direkt in das gewünschte Repository.",
       "emoji": "🌿",
       "github_repo": "ostendorf-cloud/gitcd",
       "id": "gitcd"
     },
     {
       "category": "Tools",
-      "description": "Regeln, Skills, Hooks und Einstellungen für Coding-Agenten, zuerst für Claude Code und für jeden Agenten, der AGENTS.md liest.",
+      "description": "Skills mit Konventionen für Claude Code, Codex und Antigravity, einer je Thema. Ein zweites Plugin blockiert unter anderem Commits mit Secrets und Pushes auf den Standard-Branch.",
       "emoji": "🧠",
       "github_repo": "ostendorf-cloud/skills",
-      "id": "skills"
+      "id": "skills",
+      "links": [
+        {
+          "type": "repository",
+          "url": "https://github.com/ostendorf-cloud/skills"
+        }
+      ],
+      "name": "skills",
+      "summary": "Skills mit Konventionen für Claude Code, Codex und Antigravity, je Thema ein kurzer Skill."
     },
     {
       "category": "CI and Automation",
@@ -207,32 +281,60 @@
       "description": "QR-Codes mit eigenem Inhalt, eigenen Farben und Logo, im Browser erzeugt.",
       "emoji": "🔳",
       "github_repo": "ostendorf-cloud/qarr",
-      "id": "qarr"
+      "id": "qarr",
+      "links": [
+        {
+          "type": "repository",
+          "url": "https://github.com/ostendorf-cloud/qarr"
+        },
+        {
+          "type": "demo",
+          "url": "https://qarr.de"
+        }
+      ],
+      "name": "qarr",
+      "summary": "Erzeugt QR-Codes im Browser, mit eigenen Farben und Logo, als PNG, SVG oder PDF-Bogen."
     },
     {
       "category": "Apps",
-      "description": "Geheimnisse einmalig teilen: Der Browser verschlüsselt, der Server gibt den Inhalt genau einmal heraus und kennt nie einen Schlüssel.",
+      "description": "Geheimnisse einmalig teilen: Der Browser verschlüsselt sie, und der Server gibt sie genau einmal heraus, ohne den Schlüssel je zu kennen.",
       "emoji": "🔥",
       "github_repo": "ostendorf-cloud/burnlink",
-      "id": "burnlink"
+      "id": "burnlink",
+      "links": [
+        {
+          "type": "repository",
+          "url": "https://github.com/ostendorf-cloud/burnlink"
+        },
+        {
+          "type": "demo",
+          "url": "https://burnlink.de"
+        },
+        {
+          "type": "docs",
+          "url": "https://docs.burnlink.de"
+        }
+      ],
+      "name": "burnlink",
+      "summary": "Teilt ein Geheimnis über einen Link, der nur einmal funktioniert, und verschlüsselt es im Browser, sodass der Server es nicht lesen kann."
     },
     {
       "category": "Apps",
-      "description": "Geteilte Wunschlisten mit Reservierungen, die der Besitzer nie sieht. Go-Dienst mit Vue-3-Single-Page-Application auf govue.",
+      "description": "Wunschlisten zum Teilen, auf denen andere etwas reservieren können, ohne dass der Besitzer es sieht. Go-API mit einer Nuxt-App.",
       "emoji": "🎁",
       "github_repo": "ostendorf-cloud/wishlist",
       "id": "wishlist"
     },
     {
       "category": "Apps",
-      "description": "Selektives Spiegeln von Kalendern zwischen Google Calendar, Microsoft 365 und iCloud, ein Detailgrad je Verbindung.",
+      "description": "Überträgt Termine aus ausgewählten Kalendern zwischen Google Calendar, Microsoft 365 und iCloud. Für jede Verbindung lässt sich festlegen, wie viele Details im Zielkalender ankommen. Noch im Aufbau.",
       "emoji": "📅",
       "github_repo": "ostendorf-cloud/calbridge",
       "id": "calbridge"
     },
     {
       "category": "Apps",
-      "description": "Buchhaltung für Einzelunternehmer: Angebote, Rechnungen, Ausgaben, EÜR und die Zahlen für Elster. Go-API und Vue-Anwendung auf govue mit Postgres, im Aufbau.",
+      "description": "Buchhaltung für Einzelunternehmer mit Angeboten, Rechnungen, Ausgaben, EÜR und den Zahlen für Elster. Sie ist geplant, aber noch nicht umgesetzt.",
       "emoji": "🧾",
       "github_repo": "ostendorf-cloud/solobill",
       "id": "solobill"
@@ -246,21 +348,21 @@
     },
     {
       "category": "Websites",
-      "description": "Die Entwickler-Website von Simon Ostendorf: Projekte, Fähigkeiten und Kontakt. Go-Dienst mit Vue-3-Anwendung auf govue.",
+      "description": "Die Website von Simon Ostendorf als Entwickler auf Deutsch und Englisch, mit Nuxt vorgerendert.",
       "emoji": "💻",
       "github_repo": "ostendorf-cloud/ostendorf.dev",
       "id": "ostendorf-dev"
     },
     {
       "category": "Websites",
-      "description": "Die Geschäfts-Website von Simon Ostendorf Veranstaltungstechnik: deutsch und englisch, mit hellem und dunklem Design, zur Bauzeit vorgerendert.",
+      "description": "Die geschäftliche Website von Simon Ostendorf Veranstaltungstechnik auf Deutsch und Englisch, mit hellem und dunklem Design. Die Seiten werden beim Build vorgerendert.",
       "emoji": "🎤",
       "github_repo": "ostendorf-cloud/ostendorf.tech",
       "id": "ostendorf-tech"
     },
     {
       "category": "Websites",
-      "description": "Die persönliche Startseite von Simon Ostendorf mit dem Weg zur Softwareentwicklung oder Veranstaltungstechnik und dem Lebenslauf.",
+      "description": "Die persönliche Website von Simon Ostendorf mit dem Lebenslauf und Links zu den Websites für Softwareentwicklung und Veranstaltungstechnik.",
       "emoji": "🏠",
       "github_repo": "ostendorf-cloud/simon-ostendorf.de",
       "id": "simon-ostendorf-de"
@@ -595,7 +697,7 @@
       ],
       "id": "infrastructure-as-code",
       "level": "proficient",
-      "name": "Infrastructure as code (IaC)"
+      "name": "Infrastructure as Code (IaC)"
     },
     {
       "category": "tools",
@@ -1015,6 +1117,50 @@
       "category": "programming",
       "evidence": [
         {
+          "ref": "windkraft",
+          "type": "project"
+        },
+        {
+          "ref": "ui",
+          "type": "project"
+        },
+        {
+          "ref": "burnlink",
+          "type": "project"
+        },
+        {
+          "ref": "qarr",
+          "type": "project"
+        },
+        {
+          "ref": "wishlist",
+          "type": "project"
+        },
+        {
+          "ref": "calbridge",
+          "type": "project"
+        },
+        {
+          "ref": "ostendorf-dev",
+          "type": "project"
+        },
+        {
+          "ref": "ostendorf-tech",
+          "type": "project"
+        },
+        {
+          "ref": "simon-ostendorf-de",
+          "type": "project"
+        }
+      ],
+      "id": "nuxt",
+      "level": "working",
+      "name": "Nuxt"
+    },
+    {
+      "category": "programming",
+      "evidence": [
+        {
           "ref": "govue",
           "type": "project"
         },
@@ -1161,7 +1307,7 @@
       ],
       "id": "multi-arch-images",
       "level": "working",
-      "name": "Multi-Architektur-Containerimages (Buildx)"
+      "name": "Container-Images für mehrere Architekturen (Buildx)"
     },
     {
       "category": "devops-cloud",
@@ -1366,7 +1512,7 @@
       ],
       "id": "web-accessibility",
       "level": "working",
-      "name": "Web-Barrierefreiheit (WCAG)"
+      "name": "Barrierefreiheit im Web (WCAG)"
     },
     {
       "category": "programming",
@@ -1442,7 +1588,7 @@
       ],
       "id": "supply-chain-security",
       "level": "working",
-      "name": "Lieferkettensicherheit (gepinnte Action-Digests, CodeQL)"
+      "name": "Sicherheit der Software-Lieferkette (gepinnte Action-Digests, CodeQL)"
     },
     {
       "category": "security",
@@ -1637,7 +1783,7 @@
       ],
       "id": "sqlc-migrations",
       "level": "working",
-      "name": "sqlc und dbmate-Migrationen"
+      "name": "sqlc und Migrationen mit dbmate"
     },
     {
       "category": "tools",
@@ -1709,7 +1855,7 @@
       ],
       "id": "adr",
       "level": "working",
-      "name": "Architecture decision records (ADR)"
+      "name": "Architecture Decision Records (ADR)"
     },
     {
       "category": "methods",
@@ -1757,7 +1903,7 @@
       ],
       "id": "open-source-maintenance",
       "level": "working",
-      "name": "Open-Source-Pflege"
+      "name": "Pflege von Open-Source-Projekten"
     },
     {
       "category": "methods",
@@ -1809,7 +1955,7 @@
       ],
       "id": "teaching-tutoring",
       "level": "working",
-      "name": "Lehre und Tutorium"
+      "name": "Lehre und Tutorien"
     }
   ]
 }
