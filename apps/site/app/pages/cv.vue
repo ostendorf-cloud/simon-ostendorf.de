@@ -108,7 +108,7 @@ const bodyClass = 'flex flex-col gap-1 sm:border-l sm:pl-8'
           <ul class="flex flex-wrap gap-1.5 sm:border-l sm:pl-8">
             <li v-for="skill in group.skills" :key="skill.id">
               <UiBadge variant="outline" class="h-auto gap-1 py-0.5 text-xs whitespace-normal">
-                <span>{{ skill.name }}</span>
+                <span class="hyphens-auto [hyphenate-limit-chars:20]">{{ skill.name }}</span>
                 <span class="text-muted-foreground">· {{ t(`cv.level.${skill.level}`) }}</span>
               </UiBadge>
             </li>
