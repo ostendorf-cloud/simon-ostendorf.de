@@ -166,13 +166,17 @@ test('an unknown address answers with the error page', async ({ page }) => {
   await expect(page.locator('h1')).toHaveCount(1)
 })
 
-for (const path of paths) {
-  test(`${path || 'home'} fits a phone of 360 pixels without a sideways scroll`, async ({ page }) => {
-    await page.setViewportSize({ width: 360, height: 740 })
-    await page.goto(`/en-US${path}`)
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
-    expect(overflow).toBeLessThanOrEqual(0)
-  })
+for (const locale of locales) {
+  for (const path of paths) {
+    test(`${locale.code}${path || ' home'} fits a phone of 360 pixels without a sideways scroll`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 360, height: 740 })
+      await page.goto(`/${locale.code}${path}`)
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+      expect(overflow).toBeLessThanOrEqual(0)
+    })
+  }
 }
 
 for (const locale of locales) {
