@@ -12,18 +12,39 @@ const { locale } = useI18n()
       <!-- legal-change: site-burnlink -->
       <p>Dieser Abschnitt gilt für die Website burnlink. Er ergänzt die allgemeinen Abschnitte oben.</p>
       <div class="flex flex-col gap-3">
-        <h3 class="text-lg font-semibold">Lokaler Speicher (Sprache und Farbdarstellung)</h3>
+        <h3 class="text-lg font-semibold">Cookie und Speicher im Browser (Sprache und Farbdarstellung)</h3>
+        <!-- legal-change: burnlink-cookie-language -->
         <p>
-          Wenn Sie auf dem Impressum oder der Datenschutzerklärung die Sprache wechseln, speichert Ihr Browser
-          diese Wahl im lokalen Speicher (localStorage) auf Ihrem Gerät, unter dem Schlüssel „govue-language“.
-          Wenn Sie über den Schalter in der Kopfzeile die Farbdarstellung wählen (hell, dunkel oder wie das
-          System), speichert Ihr Browser auch diese Wahl dort, unter dem Schlüssel „govue-theme“. Beim
-          nächsten Besuch liest Ihr Browser die Farbdarstellung dort wieder aus. Beide Wahlen werden nicht an
-          unseren Server gesendet. Sie können sie in den Einstellungen Ihres Browsers löschen. Darüber hinaus
-          speichern wir zurzeit, außer in den Datenbanken, die der folgende Abschnitt zu Link und Schlüssel
-          nennt, keine weiteren Informationen in Ihrem Endgerät und greifen auch auf keine anderen dort
-          gespeicherten Informationen zu. Wir setzen auch kein Device-Fingerprinting im Browser ein.
+          Anders als im allgemeinen Abschnitt „Cookies“ beschrieben, setzt burnlink ein Cookie, sobald Sie
+          über das Sprachmenü eine Sprache wählen. Es heißt „burnlink_locale“ und enthält nur die gewählte
+          Sprache. Wählen Sie eine andere Sprache, ändert Ihr Browser es. Rufen Sie später die Startadresse
+          ohne Sprachangabe auf, öffnet die Website damit Ihre Sprache. Das Cookie läuft 365 Tage nach dem
+          Setzen ab. Ihr Browser sendet es bei jeder Anfrage an burnlink mit.
         </p>
+        <!-- legal-change: burnlink-color-mode -->
+        <p>
+          Die Farbdarstellung folgt zunächst dem System. Dafür speichert die Website nichts. Wählen Sie über
+          den Schalter in der Kopfzeile hell oder dunkel, speichert Ihr Browser diese Wahl im lokalen Speicher
+          (localStorage) auf Ihrem Gerät, unter dem Schlüssel „ui-color-mode“. Beim nächsten Besuch liest Ihr
+          Browser den Wert wieder aus. Er wird nicht an unseren Server gesendet und bleibt gespeichert, bis
+          Sie ihn löschen oder wieder „wie das System“ wählen.
+        </p>
+        <!-- legal-change: burnlink-storage-legal-basis -->
+        <p>
+          Die Speicherung in Ihrem Endgerät und der Zugriff darauf erfolgen auf Grundlage von § 25 Abs. 2 Nr.
+          2 TDDDG. Sie sind erforderlich, um die Website in der von Ihnen gewählten Sprache und
+          Farbdarstellung anzuzeigen und Anfrage-Links bereitzustellen.
+        </p>
+        <!-- legal-change: burnlink-storage-rest -->
+        <p>
+          Sie können das Cookie und die gespeicherten Daten in den Einstellungen Ihres Browsers löschen. Im
+          Sitzungsspeicher (sessionStorage) legt die Website außerdem den Eintrag „vue-router:scroll“ an. Er
+          ist leer, wird nicht an unseren Server gesendet und bleibt, bis Sie den Tab schließen. Darüber
+          hinaus speichern wir, außer in der Datenbank, die der folgende Abschnitt zu Link und Schlüssel
+          nennt, keine weiteren Informationen in Ihrem Endgerät und greifen auch auf keine anderen dort
+          gespeicherten Informationen zu.
+        </p>
+        <p>Wir setzen auch kein Device-Fingerprinting im Browser ein.</p>
       </div>
       <div class="flex flex-col gap-3">
         <h3 class="text-lg font-semibold">Link und Schlüssel im Browser</h3>
@@ -36,18 +57,32 @@ const { locale } = useI18n()
           der Adresszeile löscht diesen Verlaufseintrag nicht. Ein noch nicht geöffneter Link kann daher von
           jemandem mit Zugriff auf Ihren Browser geöffnet werden.
         </p>
+        <!-- legal-change: burnlink-request-database -->
         <p>
-          Die Seite eines Anfrage-Links (<code>/r/&#123;id&#125;</code>) öffnet beim Laden die
-          IndexedDB-Datenbank „burnlink-request-links“ in Ihrem Browser und liest dort, ob Ihr Browser den
-          Schlüssel zu diesem Anfrage-Link hält. Fehlt die Datenbank, legt Ihr Browser sie dabei an. Sie
-          enthält die Schlüssel der Anfrage-Links, die Sie in diesem Browser erstellt haben. Die Startseite
-          schreibt einen Schlüssel dorthin, sobald Sie einen Anfrage-Link erstellt haben. Hält Ihr Browser den
-          Schlüssel, öffnet die Seite außerdem die Datenbank „burnlink-request-link-submissions“. Sie enthält
-          die Einsendungen zu Ihren Anfrage-Links, die dieser Browser abgerufen hat. Die Datenbank speichert
-          sie entschlüsselt, als Text oder als Dateiname, Dateityp und Dateidaten, und jeder mit Zugriff auf
-          dieses Browserprofil kann sie lesen. Beide Datenbanken bleiben auf Ihrem Gerät und werden nicht an
-          unseren Server gesendet. Sie können sie in den Einstellungen Ihres Browsers löschen, dann gehen die
-          Schlüssel und die gespeicherten Einsendungen verloren.
+          Mit einem Anfrage-Link bitten Sie eine andere Person um ein Geheimnis. Die Seite dafür
+          (<code>/de-DE/request</code>) öffnet beim Laden die IndexedDB-Datenbank „burnlink-requests“ in Ihrem
+          Browser. Fehlt die Datenbank, legt Ihr Browser sie dabei an, auch wenn Sie keinen Anfrage-Link
+          erstellen. Zu jedem Anfrage-Link, den Sie in diesem Browser erstellen, speichert sie die Kennung,
+          ein Token zum Abrufen der Antwort, den privaten und den öffentlichen Schlüssel, den Zeitpunkt der
+          Erstellung und den Zeitpunkt des Ablaufs. Den privaten Schlüssel kann die Website verwenden, aber
+          nicht auslesen. Er wird nie an unseren Server gesendet. Die Kennung und das Token vergibt unser
+          Server, und Ihr Browser sendet sie ihm, wenn Sie nach einer Antwort sehen oder sie öffnen.
+        </p>
+        <!-- legal-change: burnlink-request-deletion -->
+        <p>
+          Die Website löscht einen Eintrag, sobald sie die Antwort vom Server abgerufen hat, auch wenn sich
+          die Antwort nicht entschlüsseln lässt. Sonst löscht sie ihn, wenn Sie die Seite mehr als 24 Stunden
+          nach dem Ablauf wieder öffnen. Bis dahin bleibt er in Ihrem Browser. Sie können die Datenbank in den
+          Einstellungen Ihres Browsers löschen, dann lassen sich ausstehende Antworten nicht mehr lesen. Eine
+          geöffnete Antwort steht nur im Arbeitsspeicher der Seite und wird nicht gespeichert.
+        </p>
+        <!-- legal-change: burnlink-request-sender -->
+        <p>
+          Wer einen Anfrage-Link erhält, öffnet damit die Seite <code>/de-DE/r</code>. Die Kennung und der
+          öffentliche Schlüssel stehen in dem Teil des Links nach dem Zeichen #. Die Seite sendet die Kennung
+          an unseren Server, um zu prüfen, ob der Link noch eine Antwort annimmt, und um die Antwort zu
+          senden. Der Browser verschlüsselt die Antwort vor dem Senden. Die Seite nutzt die Datenbank nicht
+          und speichert die Eingaben nicht im Browser.
         </p>
       </div>
       <div class="flex flex-col gap-3">
@@ -63,6 +98,16 @@ const { locale } = useI18n()
           <li>
             die verschlüsselten Daten genau so, wie sie ankamen, eine zufällige Kennung und den Zeitpunkt des
             Ablaufs. Der Server kann die Daten nicht entschlüsseln
+          </li>
+          <!-- legal-change: burnlink-request-server -->
+          <li>
+            für einen Anfrage-Link, solange er auf eine Antwort wartet: die Kennung, einen Hashwert (SHA-256)
+            des Tokens und den Zeitpunkt des Ablaufs
+          </li>
+          <!-- legal-change: burnlink-reply-server -->
+          <li>
+            sobald eine Antwort eingeht, stattdessen: die verschlüsselte Antwort, gespeichert unter der
+            Kennung und dem Hashwert. Der Server kann sie nicht entschlüsseln
           </li>
           <li>
             nur wenn der Absender eine Benachrichtigung wünscht: die Zieladresse der Benachrichtigung (siehe
@@ -84,10 +129,18 @@ const { locale } = useI18n()
             Abgelaufene und geöffnete Geheimnisse sind im Datenspeicher nicht zu unterscheiden. Dass ein
             Geheimnis geöffnet wurde, halten nur die Protokolle fest (siehe „Server-Log-Dateien“).
           </li>
+          <!-- legal-change: burnlink-request-lifetime -->
+          <li>
+            Für einen Anfrage-Link gelten dieselben Grenzen der Lebensdauer. Er nimmt eine Antwort an. Beim
+            Öffnen wird die Antwort in demselben Schritt ausgeliefert und gelöscht. Ohne Antwort oder
+            ungeöffnet wird alles spätestens mit dem Ablauf des Anfrage-Links gelöscht.
+          </li>
         </ul>
+        <!-- legal-change: burnlink-storage-purpose -->
         <p>
           Die Speicherung erfolgt auf Grundlage von Art. 6 Abs. 1 lit. b DSGVO. Sie ist erforderlich, um die
-          vom Absender gewünschte einmalige Weitergabe des Geheimnisses auszuführen.
+          gewünschte einmalige Weitergabe des Geheimnisses auszuführen, die der Absender oder der Ersteller
+          eines Anfrage-Links veranlasst.
         </p>
       </div>
       <div class="flex flex-col gap-3">
@@ -159,17 +212,38 @@ const { locale } = useI18n()
       <!-- legal-change: site-burnlink -->
       <p>This section applies to the website burnlink. It adds to the general sections above.</p>
       <div class="flex flex-col gap-3">
-        <h3 class="text-lg font-semibold">Local storage (language and color scheme)</h3>
+        <h3 class="text-lg font-semibold">Cookie and storage in the browser (language and color scheme)</h3>
+        <!-- legal-change: burnlink-cookie-language -->
         <p>
-          If you change the language on the imprint or the privacy policy, your browser keeps this choice in
-          its local storage (localStorage) on your device, under the key “govue-language”. If you choose the
-          color scheme with the switch in the header (light, dark or like the system), your browser keeps this
-          choice there too, under the key “govue-theme”. On your next visit your browser reads the color
-          scheme from there. Neither choice is sent to our server. You can delete them in your browser
-          settings. Beyond that, except for the databases that the next section on the link and the key names,
-          we currently store no other information on your device and access no other information stored there
-          either. We also use no device fingerprinting in the browser.
+          Unlike the general section “Cookies” describes, burnlink sets one cookie once you choose a language
+          in the language menu. It is called “burnlink_locale” and holds only the chosen language. If you
+          choose another language, your browser changes it. If you later open the home address without a
+          language, the website uses it to open your language. The cookie expires 365 days after it was set.
+          Your browser sends it with every request to burnlink.
         </p>
+        <!-- legal-change: burnlink-color-mode -->
+        <p>
+          At first the color scheme follows the system. The website stores nothing for that. If you choose
+          light or dark with the switch in the header, your browser keeps this choice in its local storage
+          (localStorage) on your device, under the key “ui-color-mode”. On your next visit your browser reads
+          the value again. It is not sent to our server and stays stored until you delete it or choose “like
+          the system” again.
+        </p>
+        <!-- legal-change: burnlink-storage-legal-basis -->
+        <p>
+          Storing this information on your device and accessing it is based on Section 25(2) no. 2 TDDDG (the
+          German act on data protection in telecommunications and digital services). It is required to show
+          the website in the language and color scheme you chose and to provide request links.
+        </p>
+        <!-- legal-change: burnlink-storage-rest -->
+        <p>
+          You can delete the cookie and the stored data in your browser settings. The website also creates the
+          entry “vue-router:scroll” in the session storage (sessionStorage). It is empty, is not sent to our
+          server and stays until you close the tab. Beyond that, except for the database that the next section
+          on the link and the key names, we store no other information on your device and access no other
+          information stored there either.
+        </p>
+        <p>We also use no device fingerprinting in the browser.</p>
       </div>
       <div class="flex flex-col gap-3">
         <h3 class="text-lg font-semibold">Link and key in the browser</h3>
@@ -181,17 +255,30 @@ const { locale } = useI18n()
           key from the address bar does not delete that history entry, so someone with access to your browser
           can still open a link that was not revealed yet.
         </p>
+        <!-- legal-change: burnlink-request-database -->
         <p>
-          When it loads, the page of a request link (<code>/r/&#123;id&#125;</code>) opens the IndexedDB
-          database “burnlink-request-links” in your browser and reads there whether your browser holds the key
-          to this request link. If the database is missing, your browser creates it at that moment. It holds
-          the keys of the request links you created in this browser. The home page writes a key there as soon
-          as you have created a request link. If your browser holds the key, the page also opens the database
-          “burnlink-request-link-submissions”. It holds the submissions to your request links that this
-          browser has fetched. The database stores them decrypted, as text or as file name, file type and file
-          data, and anyone with access to this browser profile can read them. Both databases stay on your
-          device and are not sent to our server. You can delete them in your browser settings, and the keys
-          and the saved submissions are then lost.
+          With a request link you ask another person for a secret. When it loads, the page for this
+          (<code>/en-US/request</code>) opens the IndexedDB database “burnlink-requests” in your browser. If
+          the database is missing, your browser creates it at that moment, even if you create no request link.
+          For each request link you create in this browser, it stores the id, a token to fetch the reply, the
+          private and the public key, the time of creation and the time of expiry. The website can use the
+          private key but cannot read it out. It is never sent to our server. Our server assigns the id and
+          the token, and your browser sends them to it when you check for a reply or open it.
+        </p>
+        <!-- legal-change: burnlink-request-deletion -->
+        <p>
+          The website deletes an entry as soon as it has fetched the reply from the server, even if the reply
+          cannot be decrypted. Otherwise it deletes the entry when you open the page again more than 24 hours
+          after the expiry. Until then it stays in your browser. You can delete the database in your browser
+          settings, and replies you are still waiting for can then no longer be read. An opened reply is only
+          in the memory of the page and is not saved.
+        </p>
+        <!-- legal-change: burnlink-request-sender -->
+        <p>
+          Whoever receives a request link opens the page <code>/en-US/r</code> with it. The id and the public
+          key are in the part of the link after the # character. The page sends the id to our server to check
+          whether the link still takes a reply, and to send the reply. The browser encrypts the reply before
+          sending it. The page does not use the database and does not save what is entered in the browser.
         </p>
       </div>
       <div class="flex flex-col gap-3">
@@ -207,6 +294,16 @@ const { locale } = useI18n()
           <li>
             the encrypted data exactly as it arrived, a random id and the time of expiry. The server cannot
             decrypt the data
+          </li>
+          <!-- legal-change: burnlink-request-server -->
+          <li>
+            for a request link, as long as it waits for a reply: the id, a hash value (SHA-256) of the token
+            and the time of expiry
+          </li>
+          <!-- legal-change: burnlink-reply-server -->
+          <li>
+            once a reply arrives, instead: the encrypted reply, stored under the id and the hash value. The
+            server cannot decrypt it
           </li>
           <li>
             only if the sender asks for a notification: the target address of the notification (see
@@ -228,10 +325,17 @@ const { locale } = useI18n()
             An expired secret and an opened one cannot be told apart in the data store. Only the logs record
             that a secret was opened (see “Server log files”).
           </li>
+          <!-- legal-change: burnlink-request-lifetime -->
+          <li>
+            The same lifetime limits apply to a request link. It takes one reply. When the reply is opened, it
+            is handed out and deleted in the same step. Without a reply, or if the reply is not opened,
+            everything is deleted at the latest when the request link expires.
+          </li>
         </ul>
+        <!-- legal-change: burnlink-storage-purpose -->
         <p>
           The storage is based on Art. 6(1)(b) GDPR. It is required to carry out the one-time handover of the
-          secret that the sender asks for.
+          secret that the sender or the person who created a request link asks for.
         </p>
       </div>
       <div class="flex flex-col gap-3">
