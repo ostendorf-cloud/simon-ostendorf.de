@@ -86,6 +86,7 @@
     "link": {
       "repository": "Repository",
       "demo": "Demo",
+      "website": "Website",
       "docs": "Dokumentation"
     }
   },
