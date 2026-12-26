@@ -54,6 +54,9 @@ describe('legal-change markers', () => {
       'covers-other-sites',
       'overview-analytics',
       'cookies-language',
+      'overview-own-address',
+      'overview-recipients',
+      'cookies-cv',
       'other-links',
       'cv-page',
     ]) {
