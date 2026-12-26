@@ -233,3 +233,64 @@ test('the CV shows the name and the current role and hides the page frame in pri
   await expect(page.locator('footer')).toBeHidden()
   await expect(page.getByRole('button', { name: 'Print' })).toBeHidden()
 })
+
+// The privacy policy (PrivacyLocalStorage.vue) names every entry the site writes to the storage of
+// the browser. A new key here needs a new sentence there.
+async function storedKeys(page: Page) {
+  return page.evaluate(() => ({
+    local: Object.keys(window.localStorage).sort(),
+    session: Object.keys(window.sessionStorage).sort(),
+  }))
+}
+
+// The color mode module writes in an idle callback after hydration, so the page has to be idle first.
+async function waitUntilIdle(page: Page) {
+  await page.waitForLoadState('networkidle')
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        window.requestIdleCallback(() => window.requestIdleCallback(() => resolve())),
+      ),
+  )
+}
+
+test('a visit without a choice stores only the scroll positions', async ({ page }) => {
+  await page.goto('/en-US')
+  await waitUntilIdle(page)
+  expect(await storedKeys(page)).toEqual({ local: [], session: ['vue-router:scroll'] })
+  await page.locator('footer').getByRole('link', { name: 'CV' }).click()
+  await expect(page).toHaveURL(/\/en-US\/cv$/)
+  await waitUntilIdle(page)
+  expect(await storedKeys(page)).toEqual({ local: [], session: ['vue-router:scroll'] })
+  expect(await page.context().cookies()).toEqual([])
+})
+
+test('a choice of the color scheme is stored', async ({ page }) => {
+  await page.goto('/en-US')
+  await page.getByRole('button', { name: 'Theme' }).click()
+  await page.getByRole('menuitemradio', { name: 'Dark' }).click()
+  await expect.poll(() => page.evaluate(() => window.localStorage.getItem('ui-color-mode'))).toBe('dark')
+  await page.getByRole('button', { name: 'Theme' }).click()
+  await page.getByRole('menuitemradio', { name: 'System' }).click()
+  await expect.poll(() => page.evaluate(() => window.localStorage.getItem('ui-color-mode'))).toBeNull()
+})
+
+test('a page script that fails to load leaves only the entries of the privacy policy', async ({ page }) => {
+  const scripts = async (path: string) =>
+    [...(await (await page.request.get(path)).text()).matchAll(/\/_nuxt\/[\w-]+\.js/g)].map(([name]) => name)
+  const home = new Set(await scripts('/en-US'))
+  const cvOnly = (await scripts('/en-US/cv')).filter((name) => !home.has(name))
+  expect(cvOnly.length).toBeGreaterThan(0)
+  await page.route(
+    (url) => cvOnly.includes(url.pathname),
+    (route) => route.abort(),
+  )
+  await page.goto('/en-US')
+  await waitUntilIdle(page)
+  await page.locator('footer').getByRole('link', { name: 'CV' }).click()
+  await expect(page).toHaveURL(/\/en-US\/cv$/)
+  await expect
+    .poll(async () => (await storedKeys(page)).session)
+    .toEqual(['nuxt:reload', 'nuxt:reload:state', 'vue-router:scroll'])
+  expect((await storedKeys(page)).local).toEqual([])
+})
