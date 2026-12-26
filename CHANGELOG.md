@@ -1,5 +1,12 @@
 # Changelog
 
+## [v0.1.2](https://github.com/ostendorf-cloud/simon-ostendorf.de/compare/v0.1.1...v0.1.2) (2026-12-26)
+
+### Bug Fixes
+
+- **site:** describe the storage and request link of the new burnlink ([#15](https://github.com/ostendorf-cloud/simon-ostendorf.de/pull/15))
+- **site:** name every browser storage entry in the privacy policy ([#14](https://github.com/ostendorf-cloud/simon-ostendorf.de/pull/14))
+
 ## [v0.1.1](https://github.com/ostendorf-cloud/simon-ostendorf.de/compare/v0.1.0...v0.1.1) (2026-12-25)
 
 ### Bug Fixes
