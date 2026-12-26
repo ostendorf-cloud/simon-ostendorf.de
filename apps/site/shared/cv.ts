@@ -53,8 +53,11 @@ export interface SkillCategory {
   order: number | null
 }
 
+// The types of a project link, in the order the page shows them.
+export const linkTypes = ['repository', 'docs', 'website', 'demo'] as const
+
 export interface ProjectLink {
-  type: 'repository' | 'demo' | 'docs'
+  type: (typeof linkTypes)[number]
   url: string
 }
 
@@ -64,7 +67,7 @@ export interface Project {
   description: string
   category: string
   emoji: string | null
-  name?: string
+  name: string
   summary?: string
   links?: ProjectLink[]
   state?: ProjectState
@@ -96,6 +99,11 @@ const byLocale: Record<string, Cv> = {
 // The CV in the language of a locale. An unknown locale gets the German one, like the default locale.
 export function cvFor(locale: string): Cv {
   return byLocale[locale] ?? byLocale['de-DE']!
+}
+
+// The links of a project in the order of linkTypes. An empty list without links.
+export function projectLinks(project: Pick<Project, 'links'>): ProjectLink[] {
+  return [...(project.links ?? [])].sort((a, b) => linkTypes.indexOf(a.type) - linkTypes.indexOf(b.type))
 }
 
 // "YYYY-MM" as month and year in the language of the locale. The date is read as UTC so the time zone
