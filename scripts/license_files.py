@@ -28,20 +28,12 @@ from pathlib import Path
 EXEMPT_PATHS: tuple[str, ...] = (
     # Content, all rights reserved. See NOTICE.
     # The legal text of the privacy policy. PrivacySites.vue beside these files is code.
-    "apps/site/app/components/privacy/PrivacyContact.vue",
-    "apps/site/app/components/privacy/PrivacyController.vue",
     "apps/site/app/components/privacy/PrivacyCookies.vue",
-    "apps/site/app/components/privacy/PrivacyHosting.vue",
-    "apps/site/app/components/privacy/PrivacyLocalStorage.vue",
     "apps/site/app/components/privacy/PrivacyOtherSites.vue",
     "apps/site/app/components/privacy/PrivacyOverview.vue",
-    "apps/site/app/components/privacy/PrivacyRights.vue",
-    "apps/site/app/components/privacy/PrivacyServerLogs.vue",
-    "apps/site/app/components/privacy/PrivacyTls.vue",
     # The privacy sections of the other sites, legal text.
     "apps/site/app/components/privacy/sites",
-    # The legal words of the operator block, and the name and page titles of the site.
-    "apps/site/shared/operator-text.ts",
+    # The name and page titles of the site.
     "apps/site/shared/site-text.ts",
 )
 

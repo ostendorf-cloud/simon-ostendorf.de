@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
-import { placeholder } from '../../shared/operator'
+import { operatorPlaceholders } from '#ui/operator'
 
 // The home page: who this is, and the two ways on. Plain links to the sibling sites: nothing is
 // requested from them until a visitor follows one.
@@ -8,7 +8,7 @@ const { t } = useI18n()
 usePageHead('', { title: 'home.meta.title', description: 'home.meta.description' })
 
 // The address of the operator: a placeholder that the file server fills when the container starts.
-const contactEmail = placeholder('email')
+const contactEmail = operatorPlaceholders.email
 
 const ways = [
   { key: 'dev', href: 'https://ostendorf.dev' },

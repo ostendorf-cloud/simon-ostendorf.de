@@ -50,6 +50,18 @@
       "type": "string",
       "pattern": "^$|^https?://\\S+$"
     },
+    "privacySelfHosting": {
+      "type": "boolean"
+    },
+    "privacyHetznerHosting": {
+      "type": "boolean"
+    },
+    "privacyCloudflare": {
+      "type": "boolean"
+    },
+    "privacyHetznerMail": {
+      "type": "boolean"
+    },
     "repositoryUrl": {
       "type": "string",
       "pattern": "^$|^https?://\\S+$"

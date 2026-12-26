@@ -66,8 +66,7 @@ export default defineNuxtConfig({
       { code: 'de-DE', language: 'de-DE', name: 'Deutsch', file: 'de-DE.json' },
       { code: 'en-US', language: 'en-US', name: 'English', file: 'en-US.json' },
     ],
-    // The path decides the language. The root addresses are files that choose one with a script
-    // (public/choose-language.js), so the module sets no cookie: the site has none.
+    // The shared start pages choose the language. The module follows the path and sets no cookie.
     detectBrowserLanguage: false,
   },
 })

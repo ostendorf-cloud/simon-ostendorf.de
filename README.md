@@ -21,8 +21,8 @@ A static site in German and English with four pages: a home page with links to o
 - The German text of the legal pages is binding. The English text is a translation.
 - The privacy policy has one section for each other site. A new site is one file and one line (see [CONTRIBUTING](CONTRIBUTING.md)).
 - The CV reads a copy of the website data of [ostendorf-cloud/cv](https://github.com/ostendorf-cloud/cv) in `apps/site/data/cv`, at build time. The page requests nothing from another service. See [CONTRIBUTING](CONTRIBUTING.md) to update it.
-- The addresses `/cv`, `/imprint` and `/privacy` never change. They lead to the page in the language of the visitor, from the stored choice or the language of the browser, and offer both languages without a script.
-- The site sets no cookie and uses no tracking. It stores the color mode and the language in the local storage of the browser.
+- The addresses `/`, `/cv`, `/imprint` and `/privacy` never change. They lead to the page in the language of the visitor, from the stored choice or the language of the browser, and offer both languages without a script.
+- The site sets no cookie and uses no tracking. It stores the color mode and the language in the local storage of the browser after you choose them. The language switch writes `ui-locale`. If you chose a language on an earlier version, the start pages use your browser language until you choose again.
 - The name and address of the operator are not in this repository. The deployment sets them when the container starts.
 
 ## 🚀 Quick start
@@ -40,6 +40,17 @@ docker run --rm -p 3000:3000 --read-only \
 ```
 
 The optional values are `OPERATOR_COUNTRY`, `OPERATOR_PHONE`, `OPERATOR_REPRESENTATIVE`, `OPERATOR_REGISTER`, `OPERATOR_VAT_ID`, `OPERATOR_CONTENT_RESPONSIBLE` and `OPERATOR_DATA_PROTECTION`. An empty value removes its line from the pages. A value is plain ASCII text of at most 200 characters, so write `ae` for an umlaut. The same values are the `operator` block of the Helm chart in [charts/simon-ostendorf.de](charts/simon-ostendorf.de/README.md).
+
+The following image settings control the privacy policy. All four are off by default. Any non-empty value turns a setting on, even `false`. Leave it empty or unset to turn it off. In the chart, use booleans.
+
+| Image variable | Chart value | When to enable it |
+| --- | --- | --- |
+| `STATIC_SERVER_VAR_PRIVACY_SELF_HOSTING` | `privacySelfHosting` | You use your own hardware in Germany. |
+| `STATIC_SERVER_VAR_PRIVACY_HETZNER_HOSTING` | `privacyHetznerHosting` | You rent a server from Hetzner in Germany or Finland. |
+| `STATIC_SERVER_VAR_PRIVACY_CLOUDFLARE` | `privacyCloudflare` | Cloudflare proxies requests and connects to your server over TLS. Leave off for DNS alone. |
+| `STATIC_SERVER_VAR_PRIVACY_HETZNER_MAIL` | `privacyHetznerMail` | You run your mail server on a server rented from Hetzner. |
+
+Choose only one hosting setting. Without either one, the privacy policy omits the hosting and server log sections.
 
 The CV page hides the level of each skill by default. The levels of languages always show. Any non-empty value of `STATIC_SERVER_VAR_SHOW_SKILL_LEVELS` shows the levels of the skills, also `false`, so leave it unset or empty to hide them. In the chart the value is `showSkillLevels: true`.
 

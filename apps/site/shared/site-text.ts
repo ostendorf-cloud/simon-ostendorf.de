@@ -1,6 +1,6 @@
 // Content, all rights reserved. See NOTICE.
 
-import type { RootTarget } from './root-page'
+export type RootTarget = '' | 'cv' | 'imprint' | 'privacy'
 
 export const siteName = 'Simon Ostendorf'
 

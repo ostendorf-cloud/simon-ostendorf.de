@@ -20,6 +20,14 @@ testImage:
 imprintUrl: "https://simon-ostendorf.de/imprint"
 # -- Address of the privacy policy, for example `https://simon-ostendorf.de/privacy`. Empty removes the link.
 privacyUrl: "https://simon-ostendorf.de/privacy"
+# -- Enable for your own hardware in Germany. Choose only one hosting setting.
+privacySelfHosting: false
+# -- Enable for a server rented from Hetzner Online GmbH in Germany or Finland. Choose only one hosting setting.
+privacyHetznerHosting: false
+# -- Enable when Cloudflare proxies requests and connects to the server over TLS. Leave off for DNS alone.
+privacyCloudflare: false
+# -- Enable when you run your mail server on a server rented from Hetzner.
+privacyHetznerMail: false
 # -- Address of the source repository. Empty removes the link.
 repositoryUrl: "https://github.com/ostendorf-cloud/simon-ostendorf.de"
 # -- Shows the level of each skill on the CV page. Off by default. The levels of languages always show.

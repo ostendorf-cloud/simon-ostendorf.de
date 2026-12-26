@@ -53,6 +53,10 @@ helm install simon-ostendorf oci://ghcr.io/ostendorf-cloud/charts/simon-ostendor
 | podAnnotations | object | `{}` | Annotations of the pod. |
 | podLabels | object | `{}` | Labels of the pod. |
 | podSecurityContext | object | `{}` | Security context of the pod. It applies only when `hardeningEnabled` is `false`. |
+| privacyCloudflare | bool | `false` | Enable when Cloudflare proxies requests and connects to the server over TLS. Leave off for DNS alone. |
+| privacyHetznerHosting | bool | `false` | Enable for a server rented from Hetzner Online GmbH in Germany or Finland. Choose only one hosting setting. |
+| privacyHetznerMail | bool | `false` | Enable when you run your mail server on a server rented from Hetzner. |
+| privacySelfHosting | bool | `false` | Enable for your own hardware in Germany. Choose only one hosting setting. |
 | privacyUrl | string | `"https://simon-ostendorf.de/privacy"` | Address of the privacy policy, for example `https://simon-ostendorf.de/privacy`. Empty removes the link. |
 | publicUrl | string | `""` | Public address of the site, without a trailing slash, for example `https://simon-ostendorf.de`. Canonical links, the sitemap and `robots.txt` carry it. Empty builds it from `ingressHost` and `ingressTlsSecret`, and without a host the image keeps its default. |
 | replicaCount | int | `1` | Number of pods. |

@@ -29,6 +29,109 @@ tests:
           path: spec.template.spec.containers[0].env
           content: {name: STATIC_SERVER_VAR_PRIVACY_URL, value: ""}
 
+  - it: leaves all privacy settings empty by default
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: STATIC_SERVER_VAR_PRIVACY_SELF_HOSTING, value: ""}
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: STATIC_SERVER_VAR_PRIVACY_HETZNER_HOSTING, value: ""}
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: STATIC_SERVER_VAR_PRIVACY_CLOUDFLARE, value: ""}
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: STATIC_SERVER_VAR_PRIVACY_HETZNER_MAIL, value: ""}
+
+  - it: enables privacySelfHosting
+    set:
+      privacySelfHosting: true
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: STATIC_SERVER_VAR_PRIVACY_SELF_HOSTING, value: "true"}
+
+  - it: rejects a string for privacySelfHosting
+    set:
+      privacySelfHosting: "false"
+    asserts:
+      - failedTemplate: {}
+
+  - it: rejects privacySelfHosting in extraEnv
+    set:
+      extraEnv:
+        - name: STATIC_SERVER_VAR_PRIVACY_SELF_HOSTING
+          value: "true"
+    asserts:
+      - failedTemplate: {}
+
+  - it: enables privacyHetznerHosting
+    set:
+      privacyHetznerHosting: true
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: STATIC_SERVER_VAR_PRIVACY_HETZNER_HOSTING, value: "true"}
+
+  - it: rejects a string for privacyHetznerHosting
+    set:
+      privacyHetznerHosting: "false"
+    asserts:
+      - failedTemplate: {}
+
+  - it: rejects privacyHetznerHosting in extraEnv
+    set:
+      extraEnv:
+        - name: STATIC_SERVER_VAR_PRIVACY_HETZNER_HOSTING
+          value: "true"
+    asserts:
+      - failedTemplate: {}
+
+  - it: enables privacyCloudflare
+    set:
+      privacyCloudflare: true
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: STATIC_SERVER_VAR_PRIVACY_CLOUDFLARE, value: "true"}
+
+  - it: rejects a string for privacyCloudflare
+    set:
+      privacyCloudflare: "false"
+    asserts:
+      - failedTemplate: {}
+
+  - it: rejects privacyCloudflare in extraEnv
+    set:
+      extraEnv:
+        - name: STATIC_SERVER_VAR_PRIVACY_CLOUDFLARE
+          value: "true"
+    asserts:
+      - failedTemplate: {}
+
+  - it: enables privacyHetznerMail
+    set:
+      privacyHetznerMail: true
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: STATIC_SERVER_VAR_PRIVACY_HETZNER_MAIL, value: "true"}
+
+  - it: rejects a string for privacyHetznerMail
+    set:
+      privacyHetznerMail: "false"
+    asserts:
+      - failedTemplate: {}
+
+  - it: rejects privacyHetznerMail in extraEnv
+    set:
+      extraEnv:
+        - name: STATIC_SERVER_VAR_PRIVACY_HETZNER_MAIL
+          value: "true"
+    asserts:
+      - failedTemplate: {}
+
   - it: hides the levels of the skills by default
     asserts:
       - contains:

@@ -39,10 +39,10 @@ Name the commit of `cv` in the commit message. A change of the data is its own p
 
 ## The legal text
 
-The text of the imprint and the privacy policy is German and English, in `apps/site/app/components/privacy/` and `apps/site/shared/operator-text.ts`. The German text is binding.
+Change the imprint and the shared sections of the privacy policy in `@ostendorf-cloud/ui`. The sections specific to this site live in `apps/site/app/components/privacy/`. Each section has German and English text. The German text is binding.
 
 - Change a sentence in both languages in the same commit.
-- A sentence that differs from the text that the owner confirmed carries `<!-- legal-change: <id> -->` in both languages (in `operator-text.ts`: `// legal-change: <id>`). The owner confirms each id. A test checks that every id is in both languages.
+- A sentence that differs from the text that the owner confirmed carries `<!-- legal-change: <id> -->` in both languages. The owner confirms each id. A test checks that every id is in both languages.
 - A change of legal text does not merge before the owner has confirmed it.
 
 ## Add the privacy section of a new site
