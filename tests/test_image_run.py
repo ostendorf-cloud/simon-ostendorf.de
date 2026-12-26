@@ -43,6 +43,13 @@ def privacy(language: str, emptied: tuple[str, ...] = ()) -> str:
     for name in image_run.PRIVACY_ONLY:
         if name in values:
             lines.append(f"{image_run.EMPTIED[name][words]} {values[name]}")
+    if not emptied:
+        lines.extend(
+            f'<section id="{name}"></section>'
+            for name in ("hosting-rented", "cloudflare", "server-logs")
+        )
+    mail = "" if emptied else "<p>Hetzner</p>"
+    lines.append(f'<section id="contact-by-email">{mail}</section>')
     return " ".join(lines)
 
 
@@ -53,7 +60,7 @@ def fake_fetch(emptied: tuple[str, ...] = (), placeholder: bool = False):
         elif path.endswith("/privacy") and path != "/privacy":
             body = privacy(path[1:6], emptied)
         else:
-            body = "choose-language.js Simon Ostendorf Sitemap: <urlset"
+            body = "ui-locale Simon Ostendorf Sitemap: <urlset"
         if path == "/healthz":
             body = '"ok"'
         if placeholder:
@@ -66,6 +73,27 @@ def fake_fetch(emptied: tuple[str, ...] = (), placeholder: bool = False):
 class LegalProblemsTest(unittest.TestCase):
     def test_a_page_with_every_value_has_no_problem(self) -> None:
         self.assertEqual(image_run.legal_problems(fake_fetch(), image_run.OPERATOR), [])
+
+    def test_privacy_blocks_are_checked_in_both_languages(self) -> None:
+        emptied = tuple(image_run.EMPTIED)
+        for enabled in (True, False):
+            gone = () if enabled else emptied
+            problems = image_run.legal_problems(
+                fake_fetch(emptied if enabled else ()), image_run.OPERATOR, gone
+            )
+            for locale in ("de-DE", "en-US"):
+                for block in ("hosting-rented", "cloudflare", "server-logs", "mail paragraph"):
+                    self.assertTrue(
+                        any(f"/{locale}/privacy" in p and block in p for p in problems),
+                        (locale, block),
+                    )
+
+    def test_mail_is_independent_of_the_hosting_text(self) -> None:
+        body = privacy("en-US").replace("<p>Hetzner</p>", "") + "Hetzner"
+        self.assertEqual(
+            image_run.privacy_problems("/privacy", body, enabled=True),
+            ["/privacy: the mail paragraph is missing"],
+        )
 
     def test_a_missing_value_is_named(self) -> None:
         def fetch(path: str):
@@ -151,6 +179,20 @@ class EnvironmentTest(unittest.TestCase):
         self.assertEqual(image_run.environment(image_run.OPERATOR)["SHOW_SKILL_LEVELS"], "true")
         env = image_run.environment(image_run.OPERATOR, tuple(image_run.EMPTIED))
         self.assertEqual(env["SHOW_SKILL_LEVELS"], "")
+
+    def test_compose_passes_all_privacy_settings_in_both_runs(self) -> None:
+        text = (Path(__file__).resolve().parent.parent / "compose.yaml").read_text(encoding="utf-8")
+        first = image_run.environment(image_run.OPERATOR)
+        second = image_run.environment(image_run.OPERATOR, tuple(image_run.EMPTIED))
+        for name in (
+            "PRIVACY_SELF_HOSTING",
+            "PRIVACY_HETZNER_HOSTING",
+            "PRIVACY_CLOUDFLARE",
+            "PRIVACY_HETZNER_MAIL",
+        ):
+            self.assertIn(f"STATIC_SERVER_VAR_{name}: ${{{name}-}}", text)
+            self.assertEqual(first[name], "" if name == "PRIVACY_SELF_HOSTING" else "true")
+            self.assertEqual(second[name], "")
 
     def test_compose_passes_the_setting_of_the_levels(self) -> None:
         text = (Path(__file__).resolve().parent.parent / "compose.yaml").read_text(encoding="utf-8")

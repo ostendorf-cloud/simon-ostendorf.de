@@ -174,7 +174,7 @@ tasks:
       - pnpm --filter @simon-ostendorf/site exec eslint .
 
   check:site-test:
-    desc: Vitest tests of the settings, the head, the root pages, the operator block and the legal text
+    desc: Vitest tests of the settings, the head, the CV and the site-specific legal text
     deps: [install:web]
     cmds:
       - pnpm --filter @simon-ostendorf/site exec vitest run

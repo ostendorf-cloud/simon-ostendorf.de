@@ -5,9 +5,10 @@ Three runs, each in a project of its own on a free port:
 
 1. Test operator values for every field. The imprint and the privacy policy hold them, no
    placeholder is left, the headers of the file server are there, and Chromium loads the site
-   without a policy violation. The levels of the skills are turned on, and the CV page shows them.
+   without a policy violation. The CV shows skill levels. The privacy policy shows
+   rented hosting, server logs, Cloudflare and mail.
 2. The same values with optional ones empty. Their lines are gone from the pages, and the CV page
-   shows the skills without a level.
+   shows the skills without a level. The optional privacy blocks are absent.
 3. A required value missing. The server refuses to start.
 
 It stops everything afterwards and runs next to `task up`.
@@ -20,6 +21,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shlex
 import socket
 import subprocess
@@ -71,6 +73,12 @@ SETTINGS = {
 # The setting of the CV page per run: on with every value, empty (the default) with optional values
 # empty.
 SHOW_SKILL_LEVELS = "true"
+PRIVACY = {
+    "PRIVACY_SELF_HOSTING": "",
+    "PRIVACY_HETZNER_HOSTING": "true",
+    "PRIVACY_CLOUDFLARE": "true",
+    "PRIVACY_HETZNER_MAIL": "true",
+}
 HEADERS = (
     ("Content-Security-Policy", "script-src 'self'"),
     ("Content-Security-Policy", "frame-ancestors 'none'"),
@@ -81,9 +89,10 @@ HEADERS = (
 # What an answer of the site has to show: (path, status, a part of the body).
 PAGES = (
     ("/healthz", 200, '"ok"'),
-    ("/", 200, "choose-language.js"),
-    ("/imprint", 200, "choose-language.js"),
-    ("/privacy", 200, "choose-language.js"),
+    ("/", 200, "ui-locale"),
+    ("/cv", 200, "ui-locale"),
+    ("/imprint", 200, "ui-locale"),
+    ("/privacy", 200, "ui-locale"),
     ("/de-DE", 200, "Simon Ostendorf"),
     ("/en-US", 200, "Simon Ostendorf"),
     ("/robots.txt", 200, "Sitemap:"),
@@ -126,9 +135,10 @@ def environment(
 ) -> dict[str, str]:
     """The variables of one run: the operator values, the settings and the port.
 
-    A run that empties values also leaves the levels of the skills off.
+    The second run also turns off the optional privacy blocks and skill levels.
     """
     env = {**values, **SETTINGS, "SHOW_SKILL_LEVELS": "" if emptied else SHOW_SKILL_LEVELS}
+    env.update({name: "" if emptied else value for name, value in PRIVACY.items()})
     for name in emptied:
         env[name] = ""
     if port:
@@ -187,6 +197,22 @@ def expected_in(path: str, values: Mapping[str, str], emptied: tuple[str, ...]) 
     return {name: value for name, value in wanted.items() if name in keep}
 
 
+def privacy_problems(path: str, body: str, enabled: bool) -> list[str]:
+    """Check section ids because the overview and the CV also mention the server logs."""
+    problems = []
+    for section in ("hosting", "hosting-rented", "cloudflare", "server-logs"):
+        present = f'id="{section}"' in body
+        if present != (enabled and section != "hosting"):
+            problems.append(f"{path}: {section} is {'unexpected' if present else 'missing'}")
+    # The mail paragraph has no id. Only look for the provider inside the contact section.
+    contact = re.search(r'<section id="contact-by-email"[^>]*>(.*?)</section>', body, re.DOTALL)
+    if not contact:
+        problems.append(f"{path}: contact-by-email is missing")
+    elif ("Hetzner" in contact[1]) != enabled:
+        problems.append(f"{path}: the mail paragraph is {'missing' if enabled else 'unexpected'}")
+    return problems
+
+
 def legal_problems(
     fetch: Fetch, values: Mapping[str, str], emptied: tuple[str, ...] = ()
 ) -> list[str]:
@@ -206,6 +232,8 @@ def legal_problems(
             problems.append(f"{path}: status {status}")
         if "__ss_" in body:
             problems.append(f"{path}: a placeholder is left in the body")
+        if path.endswith("/privacy"):
+            problems.extend(privacy_problems(path, body, enabled=not emptied))
         for name, value in expected_in(path, values, emptied).items():
             if value not in body:
                 problems.append(f"{path}: the body lacks {name} = {value}")

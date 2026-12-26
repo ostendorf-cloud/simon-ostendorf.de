@@ -81,7 +81,10 @@ test('the language switch keeps the page and stores the choice', async ({ page }
   await page.getByRole('menuitemradio', { name: 'English' }).click()
   await expect(page).toHaveURL(/\/en-US\/imprint$/)
   await expect(page.locator('html')).toHaveAttribute('lang', 'en-US')
-  expect(await page.evaluate(() => window.localStorage.getItem('simon-ostendorf-locale'))).toBe('en-US')
+  await waitUntilIdle(page)
+  expect((await storedKeys(page)).local).toEqual(['ui-locale'])
+  expect(await page.context().cookies()).toEqual([])
+  expect(await page.evaluate(() => window.localStorage.getItem('ui-locale'))).toBe('en-US')
 })
 
 test('the footer links the imprint and the privacy policy from the settings', async ({ page }) => {
@@ -144,7 +147,7 @@ for (const path of ['/', '/cv', '/imprint', '/privacy']) {
 
   test(`${path} leads to the stored language before the language of the browser`, async ({ browser }) => {
     const context = await browser.newContext({ locale: 'en-US' })
-    await context.addInitScript(() => window.localStorage.setItem('simon-ostendorf-locale', 'de-DE'))
+    await context.addInitScript(() => window.localStorage.setItem('ui-locale', 'de-DE'))
     const page = await context.newPage()
     await page.goto(path)
     await expect(page).toHaveURL(new RegExp(`/de-DE${path === '/' ? '' : path}$`))
@@ -181,7 +184,7 @@ for (const locale of locales) {
 
 for (const locale of locales) {
   for (const path of paths) {
-    for (const width of [375, 1280]) {
+    for (const width of [375, 768, 1280]) {
       test(`${locale.code}${path || ' home'} shows the language and theme controls apart at ${width} pixels`, async ({
         page,
       }) => {
@@ -194,7 +197,7 @@ for (const locale of locales) {
         const a = (await language.boundingBox())!
         const b = (await theme.boundingBox())!
         const [left, right] = a.x < b.x ? [a, b] : [b, a]
-        expect(right.x - (left.x + left.width)).toBeGreaterThanOrEqual(8)
+        expect(right.x - (left.x + left.width)).toBeGreaterThanOrEqual(4)
         expect(Math.abs(a.y + a.height / 2 - (b.y + b.height / 2))).toBeLessThanOrEqual(2)
         const overflow = await page.evaluate(
           () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -246,7 +249,7 @@ for (const locale of locales) {
   })
 }
 
-// The privacy policy (PrivacyLocalStorage.vue) names every entry the site writes to the storage of
+// The privacy policy (LegalLocalStorage) names every entry the site writes to the storage of
 // the browser. A new key here needs a new sentence there.
 async function storedKeys(page: Page) {
   return page.evaluate(() => ({

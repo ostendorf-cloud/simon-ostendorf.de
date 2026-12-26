@@ -52,9 +52,9 @@ describe('legal-change markers', () => {
     const all = new Set(files.flatMap((file) => ids(readFileSync(file, 'utf8'))))
     for (const id of [
       'covers-other-sites',
-      'server-logs-retention',
-      'umami-removed',
-      'contact-form-removed',
+      'overview-analytics',
+      'cookies-language',
+      'other-links',
       'cv-page',
     ]) {
       expect(all.has(id), id).toBe(true)
@@ -119,30 +119,5 @@ describe('privacySites', () => {
       'wishlist',
     ])
     expect(new Set(privacySites.map((site) => site.id)).size).toBe(privacySites.length)
-  })
-})
-
-describe('the legal changes of the imprint', () => {
-  const source = readFileSync(join(__dirname, '..', 'shared', 'operator-text.ts'), 'utf8')
-
-  it('names every id once, for the owner to confirm', () => {
-    const listed = [...source.matchAll(/\/\/\s+legal-change: ([a-z0-9-]+)/g)].map((match) => match[1])
-    expect(listed).toEqual([
-      'imprint-operator-values',
-      'imprint-content-responsible',
-      'imprint-phone-plain',
-      'imprint-no-fallback',
-    ])
-  })
-
-  it('has the German and the English words for the changed lines', () => {
-    for (const words of [
-      "phone: 'Telefon:'",
-      "phone: 'Phone:'",
-      "responsibleName: 'Inhaltlich verantwortlich:'",
-      "responsibleName: 'Content responsible:'",
-    ]) {
-      expect(source).toContain(words)
-    }
   })
 })

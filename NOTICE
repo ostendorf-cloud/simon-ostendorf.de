@@ -5,21 +5,13 @@ The code of this repository is licensed under the Apache License 2.0, see LICENS
 
 The content is not part of that license. All rights reserved. The content is:
 
-- apps/site/app/components/privacy/PrivacyContact.vue
-- apps/site/app/components/privacy/PrivacyController.vue
 - apps/site/app/components/privacy/PrivacyCookies.vue
-- apps/site/app/components/privacy/PrivacyHosting.vue
-- apps/site/app/components/privacy/PrivacyLocalStorage.vue
 - apps/site/app/components/privacy/PrivacyOtherSites.vue
 - apps/site/app/components/privacy/PrivacyOverview.vue
-- apps/site/app/components/privacy/PrivacyRights.vue
-- apps/site/app/components/privacy/PrivacyServerLogs.vue
-- apps/site/app/components/privacy/PrivacyTls.vue
 - apps/site/app/components/privacy/sites/ (every file)
 - apps/site/data/cv/ (every file)
 - apps/site/i18n/locales/ (every file)
 - apps/site/public/favicon.svg
-- apps/site/shared/operator-text.ts
 - apps/site/shared/site-text.ts
 
 The content stays reserved where another file, a test or a build of the site repeats it.
@@ -32,7 +24,7 @@ grants anything beyond what their own licenses grant.
 
 The direct dependencies, and the license each one carries:
 
-- `@ostendorf-cloud/ui`, the shared UI library: Apache License 2.0
+- `@ostendorf-cloud/ui`, the shared UI library: Apache License 2.0. Its legal texts are excluded from the Apache License. All rights reserved. See the NOTICE of that package.
 - Nuxt, `@nuxtjs/i18n` and Vue: MIT License
 - Tailwind CSS: MIT License
 - Lucide icons (`@lucide/vue`): ISC License

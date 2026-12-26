@@ -24,7 +24,9 @@
     "legalLabel": "Rechtliches",
     "imprint": "Impressum",
     "privacy": "Datenschutz",
-    "cv": "Lebenslauf"
+    "cv": "Lebenslauf",
+    "docs": "Dokumentation",
+    "linksLabel": "Weitere Links"
   },
   "home": {
     "meta": {
@@ -91,10 +93,7 @@
     }
   },
   "legal": {
-    "eyebrow": "Rechtliches",
-    "binding": "Rechtlich verbindlich ist die deutsche Fassung.",
-    "translation": "This English text is a convenience translation. The German version is the legally binding one.",
-    "viewGerman": "Zur deutschen Fassung"
+    "missing": "Die Angaben zum Betreiber fehlen."
   },
   "imprint": {
     "title": "Impressum",

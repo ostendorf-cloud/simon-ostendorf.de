@@ -15,6 +15,9 @@ operator:
   dataProtection: datenschutz@example.test
 imprintUrl: https://example.test/imprint
 privacyUrl: https://example.test/privacy
+privacyHetznerHosting: true
+privacyCloudflare: true
+privacyHetznerMail: true
 repositoryUrl: https://git.example.test/org/site
 showSkillLevels: true
 ingressEnabled: true

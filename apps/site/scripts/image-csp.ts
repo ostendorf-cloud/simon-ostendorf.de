@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // Loads the site from a running image in Chromium and fails on a
-// Content-Security-Policy violation, a page error, a console error, a failed request or a request
+// Content-Security-Policy violation, a page error, a console warning or error, a failed request or a request
 // to another origin. The page must work with no call outside its own origin.
 //
 // It opens the root addresses and both languages, switches the language and the theme with the controls of the page, and
@@ -34,10 +34,10 @@ try {
     })
   })
   page.on('console', (message) => {
-    if (message.type() !== 'error') return
+    if (message.type() !== 'error' && message.type() !== 'warning') return
     // The page of an unknown address: the browser logs the status, and Nuxt logs the error it shows.
     if (expectNotFound && !message.text().startsWith('CSP violation')) return
-    problems.push(`console error: ${message.text()}`)
+    problems.push(`${page.url()}: console ${message.type()}: ${message.text()}`)
   })
   page.on('pageerror', (error) => problems.push(`page error: ${error.message}`))
   page.on('requestfailed', (request) => {
@@ -53,15 +53,26 @@ try {
     }
   })
 
-  for (const path of ['/', '/imprint', '/privacy', '/de-DE', '/en-US', '/de-DE/imprint', '/en-US/privacy']) {
-    const response = await page.goto(at(path), { waitUntil: 'networkidle' })
-    if (response?.status() !== 200) problems.push(`${path} answered ${response?.status()}`)
-    // The root addresses lead on to a language page: the check goes on with the page it landed on.
-    const landed = new URL(page.url()).pathname.slice(base.length)
-    if (['/', '/imprint', '/privacy'].includes(path)) {
-      if (!/^\/(de-DE|en-US)/.test(landed)) problems.push(`${path} led to ${landed}, not to a language`)
-      continue
-    }
+  const paths = ['', '/cv', '/imprint', '/privacy']
+  for (const path of paths) {
+    const response = await openPage(path || '/')
+    if (response?.status() !== 200) problems.push(`${path || '/'} answered ${response?.status()}`)
+    // The file server adds a trailing slash for directories.
+    const landed = new URL(page.url()).pathname.slice(base.length).replace(/\/$/, '')
+    if (!['de-DE', 'en-US'].some((locale) => landed === `/${locale}${path}`))
+      problems.push(`${path || '/'} led to ${landed}`)
+  }
+
+  const checkPage = async (path: string, mode: 'light' | 'dark', width: number) => {
+    const response = await openPage(path)
+    const where = `${path} in ${mode} at ${width}px`
+    if (response?.status() !== 200) problems.push(`${where} answered ${response?.status()}`)
+    const { dark, overflow } = await page.evaluate(() => ({
+      dark: document.documentElement.classList.contains('dark'),
+      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    }))
+    if (dark !== (mode === 'dark')) problems.push(`${where}: wrong color mode`)
+    if (overflow > 0) problems.push(`${where}: horizontal overflow of ${overflow}px`)
     const header = response?.headers()['content-security-policy'] ?? ''
     if (!header.includes("script-src 'self'") || !header.includes("'sha256-"))
       problems.push(`${path}: the policy has no script hashes`)
@@ -75,6 +86,16 @@ try {
     const canonical = await page.locator('link[rel="canonical"]').getAttribute('href')
     if (canonical === null || !canonical.endsWith(path))
       problems.push(`${path}: the canonical link is ${canonical}`)
+  }
+
+  for (const mode of ['dark', 'light'] as const) {
+    await page.emulateMedia({ colorScheme: mode })
+    for (const width of [375, 768, 1280]) {
+      await page.setViewportSize({ width, height: 800 })
+      for (const locale of ['de-DE', 'en-US']) {
+        for (const path of paths) await checkPage(`/${locale}${path}`, mode, width)
+      }
+    }
   }
 
   // The settings of the running image: the footer shows the legal links and the repository.
@@ -132,6 +153,25 @@ try {
     await page.waitForLoadState('networkidle')
     const text = await page.locator('main').innerText()
     const where = `${from} to ${to} on /${kind}`
+    if (kind === 'privacy') {
+      const own = Boolean(process.env.PRIVACY_SELF_HOSTING)
+      const rented = Boolean(process.env.PRIVACY_HETZNER_HOSTING)
+      const proxy = Boolean(process.env.PRIVACY_CLOUDFLARE)
+      for (const [id, expected] of Object.entries({
+        hosting: own && !rented,
+        'hosting-rented': rented,
+        cloudflare: proxy,
+        'server-logs': own || rented,
+      })) {
+        if ((await page.locator(`#${id}`).isVisible()) !== expected)
+          problems.push(`${where}: ${id} is ${expected ? 'missing' : 'unexpected'}`)
+      }
+      const contact = await page.locator('#contact-by-email').innerText()
+      if (contact.includes('Hetzner') !== Boolean(process.env.PRIVACY_HETZNER_MAIL))
+        problems.push(`${where}: wrong mail paragraph`)
+      const tls = await page.locator('#tls').innerText()
+      if (tls.includes('Cloudflare') !== proxy) problems.push(`${where}: wrong encryption paragraph`)
+    }
     if (text.includes('__ss_')) problems.push(`${where}: a placeholder is shown`)
     for (const word of gone) {
       if (text.includes(word)) problems.push(`${where}: the line "${word}" is shown, its value is empty`)

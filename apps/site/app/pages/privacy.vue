@@ -1,23 +1,46 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
-// The privacy policy of this site and of the other sites of the owner. One component for each
-// section, in app/components/privacy. The sections of the other sites are listed in shared/sites.ts.
-const { t } = useI18n()
+import {
+  cloudflarePlaceholder,
+  hetznerHostingPlaceholder,
+  hetznerMailPlaceholder,
+  operatorPlaceholders,
+  selfHostingPlaceholder,
+} from '#ui/operator'
+
+const { t, locale } = useI18n()
+const switchLocalePath = useSwitchLocalePath()
 usePageHead('/privacy', { title: 'privacy.meta.title', description: 'privacy.meta.description' })
 </script>
 
 <template>
-  <LegalPage :title="t('privacy.title')">
+  <CustomLegalPage
+    class="legal-text"
+    :title="t('privacy.title')"
+    :locale="locale"
+    :operator="operatorPlaceholders"
+    :missing-label="t('legal.missing')"
+    :german-to="switchLocalePath('de-DE')"
+  >
     <PrivacyOverview />
-    <PrivacyHosting />
-    <PrivacyController />
-    <PrivacyRights />
-    <PrivacyTls />
+    <LegalHosting
+      :locale="locale"
+      :self-hosting="selfHostingPlaceholder"
+      :hetzner-hosting="hetznerHostingPlaceholder"
+    />
+    <LegalCloudflare :locale="locale" :cloudflare="cloudflarePlaceholder" />
+    <LegalController :locale="locale" :operator="operatorPlaceholders" />
+    <LegalRights :locale="locale" />
+    <LegalEncryption :locale="locale" :cloudflare="cloudflarePlaceholder" />
     <PrivacyCookies />
-    <PrivacyLocalStorage />
-    <PrivacyServerLogs />
-    <PrivacyContact />
+    <LegalLocalStorage :locale="locale" />
+    <LegalServerLogs
+      :locale="locale"
+      :self-hosting="selfHostingPlaceholder"
+      :hetzner-hosting="hetznerHostingPlaceholder"
+    />
+    <LegalContact :locale="locale" :hetzner-mail="hetznerMailPlaceholder" />
     <PrivacyOtherSites />
     <PrivacySites />
-  </LegalPage>
+  </CustomLegalPage>
 </template>
