@@ -1,5 +1,15 @@
 # Changelog
 
+## [v0.3.0](https://github.com/ostendorf-cloud/simon-ostendorf.de/compare/v0.2.0...v0.3.0) (2026-12-26)
+
+### Features
+
+- **site:** use shared navigation, language and legal pages ([#19](https://github.com/ostendorf-cloud/simon-ostendorf.de/pull/19))
+
+### Bug Fixes
+
+- **site:** keep privacy sentences true behind Cloudflare ([#21](https://github.com/ostendorf-cloud/simon-ostendorf.de/pull/21))
+
 ## [v0.2.0](https://github.com/ostendorf-cloud/simon-ostendorf.de/compare/v0.1.2...v0.2.0) (2026-12-26)
 
 ### Features
