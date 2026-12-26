@@ -5,8 +5,9 @@ Three runs, each in a project of its own on a free port:
 
 1. Test operator values for every field. The imprint and the privacy policy hold them, no
    placeholder is left, the headers of the file server are there, and Chromium loads the site
-   without a policy violation.
-2. The same values with optional ones empty. Their lines are gone from the pages.
+   without a policy violation. The levels of the skills are turned on, and the CV page shows them.
+2. The same values with optional ones empty. Their lines are gone from the pages, and the CV page
+   shows the skills without a level.
 3. A required value missing. The server refuses to start.
 
 It stops everything afterwards and runs next to `task up`.
@@ -67,6 +68,9 @@ SETTINGS = {
     "PRIVACY_URL": "https://legal.example.test/privacy",
     "REPOSITORY_URL": "https://git.example.test/org/site",
 }
+# The setting of the CV page per run: on with every value, empty (the default) with optional values
+# empty.
+SHOW_SKILL_LEVELS = "true"
 HEADERS = (
     ("Content-Security-Policy", "script-src 'self'"),
     ("Content-Security-Policy", "frame-ancestors 'none'"),
@@ -120,8 +124,11 @@ def wait_until(
 def environment(
     values: Mapping[str, str], emptied: tuple[str, ...] = (), port: int = 0
 ) -> dict[str, str]:
-    """The variables of one run: the operator values, the settings and the port."""
-    env = {**values, **SETTINGS}
+    """The variables of one run: the operator values, the settings and the port.
+
+    A run that empties values also leaves the levels of the skills off.
+    """
+    env = {**values, **SETTINGS, "SHOW_SKILL_LEVELS": "" if emptied else SHOW_SKILL_LEVELS}
     for name in emptied:
         env[name] = ""
     if port:
@@ -301,7 +308,11 @@ def real_steps(compose: str) -> Steps:
         # The words of the lines that are gone. After the language switch the browser check must
         # not see them, and it must not see a label without its value.
         gone = [words for name in emptied for words in EMPTIED[name]]
-        env = {**process_env(OPERATOR), **SETTINGS, "GONE_LABELS": json.dumps(gone)}
+        env = {
+            **process_env(OPERATOR),
+            **environment(OPERATOR, emptied, port),
+            "GONE_LABELS": json.dumps(gone),
+        }
         return subprocess.run(command, check=False, env=env).returncode == 0
 
     def refuses(env: dict[str, str]) -> bool:

@@ -7,10 +7,13 @@ import {
   currentRole,
   cvFor,
   isExpired,
+  linkTypes,
   month,
   period,
+  projectLinks,
   skillGroups,
   type Experience,
+  type ProjectLink,
   type Skill,
   type SkillCategory,
 } from '../shared/cv'
@@ -122,6 +125,28 @@ describe('cvFor', () => {
   })
 })
 
+describe('projectLinks', () => {
+  const link = (type: ProjectLink['type']): ProjectLink => ({ type, url: `https://example.test/${type}` })
+
+  it('sorts into repository, documentation, landing page and demo, without changing its input', () => {
+    const links = [link('demo'), link('website'), link('repository'), link('docs')]
+    expect(projectLinks({ links }).map((entry) => entry.type)).toEqual([
+      'repository',
+      'docs',
+      'website',
+      'demo',
+    ])
+    expect(links.map((entry) => entry.type)).toEqual(['demo', 'website', 'repository', 'docs'])
+  })
+
+  it('leaves out what is missing', () => {
+    expect(projectLinks({ links: [link('website'), link('repository')] }).map((entry) => entry.type)).toEqual(
+      ['repository', 'website'],
+    )
+    expect(projectLinks({})).toEqual([])
+  })
+})
+
 describe('the data files', () => {
   const dir = join(__dirname, '..', 'data', 'cv')
 
@@ -133,5 +158,22 @@ describe('the data files', () => {
     expect(data).not.toHaveProperty('contact')
     expect(data).not.toHaveProperty('references')
     expect(text).not.toContain('@')
+  })
+
+  it.each(['de-DE', 'en-US'])('names every project and links only known types in %s', (locale) => {
+    const { projects } = cvFor(locale)
+    expect(projects.length).toBeGreaterThan(0)
+    for (const project of projects) {
+      expect(project.name, project.id).toBeTruthy()
+      expect(project.name, project.id).not.toMatch(/^ostendorf-cloud\//)
+      for (const link of project.links ?? []) expect(linkTypes, project.id).toContain(link.type)
+    }
+  })
+
+  it.each(['de-DE', 'en-US'])('has a label for every link type in %s', (locale) => {
+    const messages = JSON.parse(
+      readFileSync(join(__dirname, '..', 'i18n', 'locales', `${locale}.json`), 'utf-8'),
+    )
+    for (const type of linkTypes) expect(messages.cv.link[type], type).toBeTruthy()
   })
 })

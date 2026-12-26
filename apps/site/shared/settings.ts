@@ -22,6 +22,8 @@ export interface Settings {
   privacyUrl: string
   /** The base path in the files the build writes by hand: the root pages. Empty at the root of a host. */
   basePath: string
+  /** Shows the level of each skill on the CV page. Any non-empty value shows the levels. */
+  showSkillLevels: string
 }
 
 const defaults: Settings = {
@@ -30,6 +32,7 @@ const defaults: Settings = {
   imprintUrl: 'https://simon-ostendorf.de/imprint',
   privacyUrl: 'https://simon-ostendorf.de/privacy',
   basePath: '',
+  showSkillLevels: '',
 }
 
 // The environment variable of each setting.
@@ -39,11 +42,12 @@ export const variables: Record<keyof Settings, string> = {
   imprintUrl: 'SIMON_OSTENDORF_IMPRINT_URL',
   privacyUrl: 'SIMON_OSTENDORF_PRIVACY_URL',
   basePath: 'SIMON_OSTENDORF_SITE_BASE',
+  showSkillLevels: 'SIMON_OSTENDORF_SHOW_SKILL_LEVELS',
 }
 
 // A setting that may be empty, and a setting that is a plain value and no address.
-const optional: (keyof Settings)[] = ['imprintUrl', 'privacyUrl', 'basePath']
-const plain: (keyof Settings)[] = ['basePath']
+const optional: (keyof Settings)[] = ['imprintUrl', 'privacyUrl', 'basePath', 'showSkillLevels']
+const plain: (keyof Settings)[] = ['basePath', 'showSkillLevels']
 
 /** Checks that a value is an http or https address and returns it without a trailing slash. */
 export function normalizeUrl(name: string, value: string): string {

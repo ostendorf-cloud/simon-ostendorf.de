@@ -234,6 +234,18 @@ test('the CV shows the name and the current role and hides the page frame in pri
   await expect(page.getByRole('button', { name: 'Print' })).toBeHidden()
 })
 
+for (const locale of locales) {
+  test(`${locale.code} CV lists the skills without a level and the languages with one`, async ({ page }) => {
+    await page.goto(`/${locale.code}/cv`)
+    const skills = page.locator('#skills li')
+    await expect(skills.first()).toBeVisible()
+    for (const text of await skills.allInnerTexts()) expect(text).not.toContain('·')
+    const levels = page.locator('#languages li p:last-child')
+    await expect(levels.first()).toBeVisible()
+    for (const text of await levels.allInnerTexts()) expect(text.trim()).not.toBe('')
+  })
+}
+
 // The privacy policy (PrivacyLocalStorage.vue) names every entry the site writes to the storage of
 // the browser. A new key here needs a new sentence there.
 async function storedKeys(page: Page) {

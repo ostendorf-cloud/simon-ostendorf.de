@@ -54,6 +54,9 @@
       "type": "string",
       "pattern": "^$|^https?://\\S+$"
     },
+    "showSkillLevels": {
+      "type": "boolean"
+    },
     "operator": {
       "type": "object",
       "additionalProperties": false,

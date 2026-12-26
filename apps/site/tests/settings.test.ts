@@ -9,6 +9,7 @@ describe('readSettings', () => {
     expect(settings.siteUrl).toBe('https://simon-ostendorf.de')
     expect(settings.imprintUrl).toBe('https://simon-ostendorf.de/imprint')
     expect(settings.basePath).toBe('')
+    expect(settings.showSkillLevels).toBe('')
   })
 
   it('reads every setting from its variable and drops a trailing slash', () => {
@@ -18,6 +19,7 @@ describe('readSettings', () => {
       [variables.imprintUrl]: 'https://example.test/imprint',
       [variables.privacyUrl]: 'https://example.test/privacy',
       [variables.basePath]: '/site',
+      [variables.showSkillLevels]: 'true',
     })
     expect(settings).toEqual({
       siteUrl: 'https://example.test/site',
@@ -25,6 +27,7 @@ describe('readSettings', () => {
       imprintUrl: 'https://example.test/imprint',
       privacyUrl: 'https://example.test/privacy',
       basePath: '/site',
+      showSkillLevels: 'true',
     })
   })
 

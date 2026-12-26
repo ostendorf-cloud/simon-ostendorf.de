@@ -1,13 +1,17 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
 import { Printer } from '@lucide/vue'
-import { currentRole, cvFor, isExpired, month, period, skillGroups } from '../../shared/cv'
+import { currentRole, cvFor, isExpired, month, period, projectLinks, skillGroups } from '../../shared/cv'
 
 // The CV. The data is the website data of the project cv, copied into apps/site/data/cv and bundled
 // at build time (shared/cv.ts). Nothing is requested when the page is built or viewed. The links of a
 // project are plain links. Every entry is a row with the date in a column of its own, so the dates
 // line up. The print style hides the header, the footer and the print button.
 const { t, locale } = useI18n()
+const settings = useSiteSettings()
+// A list of none or one, for v-for: the file server removes the element while the setting is empty,
+// and v-if would make hydration delete the next element.
+const skillLevels = computed(() => (settings.showSkillLevels ? [settings.showSkillLevels] : []))
 usePageHead('/cv', { title: 'cv.meta.title', description: 'cv.meta.description' })
 
 const cv = computed(() => cvFor(locale.value))
@@ -109,7 +113,13 @@ const bodyClass = 'flex flex-col gap-1 sm:border-l sm:pl-8'
             <li v-for="skill in group.skills" :key="skill.id">
               <UiBadge variant="outline" class="h-auto gap-1 py-0.5 text-xs whitespace-normal">
                 <span class="hyphens-auto [hyphenate-limit-chars:20]">{{ skill.name }}</span>
-                <span class="text-muted-foreground">· {{ t(`cv.level.${skill.level}`) }}</span>
+                <span
+                  v-for="shown in skillLevels"
+                  :key="shown"
+                  :data-ss-any="shown"
+                  class="text-muted-foreground"
+                  >· {{ t(`cv.level.${skill.level}`) }}</span
+                >
               </UiBadge>
             </li>
           </ul>
@@ -125,11 +135,11 @@ const bodyClass = 'flex flex-col gap-1 sm:border-l sm:pl-8'
           :key="project.id"
           class="flex flex-col gap-2 border-t pt-4 print:break-inside-avoid"
         >
-          <h3 class="font-semibold break-words">{{ project.name ?? project.github_repo }}</h3>
+          <h3 class="font-semibold break-words">{{ project.name }}</h3>
           <p v-if="project.state" :class="metaClass">{{ t(`cv.state.${project.state}`) }}</p>
           <p class="leading-relaxed text-pretty">{{ project.summary ?? project.description }}</p>
-          <ul v-if="project.links && project.links.length > 0" class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-            <li v-for="link in project.links" :key="link.url">
+          <ul v-if="projectLinks(project).length > 0" class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+            <li v-for="link in projectLinks(project)" :key="link.url">
               <a :class="linkClass" :href="link.url" rel="noopener">{{ t(`cv.link.${link.type}`) }}</a>
             </li>
           </ul>

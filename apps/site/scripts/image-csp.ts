@@ -5,10 +5,12 @@
 // to another origin. The page must work with no call outside its own origin.
 //
 // It opens the root addresses and both languages, switches the language and the theme with the controls of the page, and
-// opens the page of an unknown address.
+// opens the page of an unknown address. On the CV page it checks that the levels of the skills show
+// exactly when SHOW_SKILL_LEVELS is set.
 //
 // Usage: node scripts/image-csp.ts <site url>
 import { chromium } from '@playwright/test'
+import { readFileSync } from 'node:fs'
 
 const siteUrl = process.argv[2]
 if (!siteUrl) {
@@ -139,6 +141,45 @@ try {
     }
     if (/\bundefined\b|\bnull\b/.test(text)) problems.push(`${where}: the text shows undefined or null`)
   }
+
+  // The CV page: the file server removes the level of a skill while the setting is empty. Only the
+  // visible text counts, and the levels of languages show in both cases.
+  const showLevels = Boolean(process.env.SHOW_SKILL_LEVELS)
+  const checkCv = async (locale: string, where: string) => {
+    await page.locator('#skills li').first().waitFor({ timeout: 10_000 })
+    await page.waitForLoadState('networkidle')
+    const file = new URL(`../data/cv/cv.${locale.slice(0, 2)}.json`, import.meta.url)
+    const messages = new URL(`../i18n/locales/${locale}.json`, import.meta.url)
+    const data = JSON.parse(readFileSync(file, 'utf8')) as { skills: unknown[] }
+    const { cv } = JSON.parse(readFileSync(messages, 'utf8')) as { cv: { level: Record<string, string> } }
+    const skills = await page.locator('#skills li').allInnerTexts()
+    if (skills.length !== data.skills.length)
+      problems.push(`${where}: ${skills.length} skills are shown, want ${data.skills.length}`)
+    const wrong = skills.filter((text) =>
+      showLevels
+        ? !Object.values(cv.level).some((level) => text.trim().endsWith(`· ${level}`))
+        : text.includes('·'),
+    )
+    if (wrong.length > 0) {
+      const want = showLevels ? 'lack a level' : 'show a level'
+      problems.push(`${where}: ${wrong.length} skills ${want}, for example "${wrong[0]}"`)
+    }
+    const languages = await page.locator('#languages li p:last-child').allInnerTexts()
+    if (languages.length === 0 || languages.some((text) => text.trim() === ''))
+      problems.push(`${where}: the levels of the languages are missing`)
+    if ((await page.locator('main').innerText()).includes('__ss_'))
+      problems.push(`${where}: a placeholder is shown`)
+  }
+  for (const locale of ['de-DE', 'en-US']) {
+    await openPage(`/${locale}/cv`)
+    await checkCv(locale, `/${locale}/cv`)
+  }
+  await openPage('/de-DE/cv')
+  await page.getByRole('button', { name: /^Sprache: / }).click()
+  await page.getByRole('menuitemradio', { name: 'English' }).click()
+  await page.waitForURL(`**${base}/en-US/cv`)
+  await page.locator('#experience h2', { hasText: 'Experience' }).waitFor({ timeout: 10_000 })
+  await checkCv('en-US', 'de-DE to en-US on /cv')
 
   expectNotFound = true
   const missing = await page.goto(at('/no-such-page'), { waitUntil: 'networkidle' })
