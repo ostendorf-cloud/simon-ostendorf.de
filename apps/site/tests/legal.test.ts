@@ -61,6 +61,26 @@ describe('legal-change markers', () => {
     }
   })
 
+  it('marks the changed burnlink texts in German and in English', () => {
+    const { de, en } = parts(readFileSync(join(privacyDir, 'sites', 'burnlink.vue'), 'utf8'))
+    for (const id of [
+      'cookie-language',
+      'color-mode',
+      'storage-legal-basis',
+      'storage-rest',
+      'request-database',
+      'request-deletion',
+      'request-sender',
+      'request-server',
+      'reply-server',
+      'request-lifetime',
+      'storage-purpose',
+    ]) {
+      expect(ids(de), id).toContain(`burnlink-${id}`)
+      expect(ids(en), id).toContain(`burnlink-${id}`)
+    }
+  })
+
   it('has a marker for each other site, with the id of the site', () => {
     for (const site of privacySites) {
       const text = readFileSync(join(privacyDir, 'sites', `${site.id}.vue`), 'utf8')
