@@ -54,7 +54,7 @@ helm install simon-ostendorf oci://ghcr.io/ostendorf-cloud/charts/simon-ostendor
 | podLabels | object | `{}` | Labels of the pod. |
 | podSecurityContext | object | `{}` | Security context of the pod. It applies only when `hardeningEnabled` is `false`. |
 | privacyCloudflare | bool | `false` | Enable when Cloudflare proxies requests and connects to the server over TLS. Leave off for DNS alone. |
-| privacyHetznerHosting | bool | `false` | Enable for a server rented from Hetzner Online GmbH in Germany or Finland. Choose only one hosting setting. |
+| privacyHetznerHosting | bool | `false` | Enable for a rented server in the European Union. Choose only one hosting setting. |
 | privacyHetznerMail | bool | `false` | Enable when you run your mail server on a server rented from Hetzner. |
 | privacySelfHosting | bool | `false` | Enable for your own hardware in Germany. Choose only one hosting setting. |
 | privacyUrl | string | `"https://simon-ostendorf.de/privacy"` | Address of the privacy policy, for example `https://simon-ostendorf.de/privacy`. Empty removes the link. |

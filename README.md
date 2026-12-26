@@ -46,7 +46,7 @@ The following image settings control the privacy policy. All four are off by def
 | Image variable | Chart value | When to enable it |
 | --- | --- | --- |
 | `STATIC_SERVER_VAR_PRIVACY_SELF_HOSTING` | `privacySelfHosting` | You use your own hardware in Germany. |
-| `STATIC_SERVER_VAR_PRIVACY_HETZNER_HOSTING` | `privacyHetznerHosting` | You rent a server from Hetzner in Germany or Finland. |
+| `STATIC_SERVER_VAR_PRIVACY_HETZNER_HOSTING` | `privacyHetznerHosting` | You use a rented server in the European Union. |
 | `STATIC_SERVER_VAR_PRIVACY_CLOUDFLARE` | `privacyCloudflare` | Cloudflare proxies requests and connects to your server over TLS. Leave off for DNS alone. |
 | `STATIC_SERVER_VAR_PRIVACY_HETZNER_MAIL` | `privacyHetznerMail` | You run your mail server on a server rented from Hetzner. |
 
