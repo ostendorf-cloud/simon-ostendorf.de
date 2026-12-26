@@ -20,6 +20,7 @@ ENV SIMON_OSTENDORF_SITE_URL=https://__ss_origin__.invalid/__ss_base__ \
     SIMON_OSTENDORF_IMPRINT_URL=https://__ss_imprint_url__.invalid \
     SIMON_OSTENDORF_PRIVACY_URL=https://__ss_privacy_url__.invalid \
     SIMON_OSTENDORF_SITE_BASE=/__ss_base__ \
+    SIMON_OSTENDORF_SHOW_SKILL_LEVELS=https://__ss_show_skill_levels__.invalid \
     NUXT_APP_BASE_URL=/__ss_base__/
 # The result is in apps/site/.output/public.
 RUN pnpm --filter @simon-ostendorf/site exec nuxt generate

@@ -16,6 +16,7 @@ operator:
 imprintUrl: https://example.test/imprint
 privacyUrl: https://example.test/privacy
 repositoryUrl: https://git.example.test/org/site
+showSkillLevels: true
 ingressEnabled: true
 ingressClassName: nginx
 ingressAnnotations:

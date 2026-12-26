@@ -122,7 +122,7 @@ tasks:
       - task: image
 
   check:image-run:
-    desc: Starts the built image as it ships with test operator values, checks the imprint, the privacy policy and the headers, that an empty optional value removes its line and that a missing required value stops the start, then loads the site in Chromium. Uses free ports and its own project, so it runs next to task up.
+    desc: Starts the built image as it ships with test operator values, checks the imprint, the privacy policy and the headers, that an empty optional value removes its line and that a missing required value stops the start, then loads the site in Chromium and checks that the CV page shows the levels of the skills only when the setting is on. Uses free ports and its own project, so it runs next to task up.
     deps: [install:site-browsers]
     cmds:
       - python scripts/image_run.py "{{.COMPOSE}}"

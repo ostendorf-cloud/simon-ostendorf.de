@@ -22,6 +22,8 @@ imprintUrl: "https://simon-ostendorf.de/imprint"
 privacyUrl: "https://simon-ostendorf.de/privacy"
 # -- Address of the source repository. Empty removes the link.
 repositoryUrl: "https://github.com/ostendorf-cloud/simon-ostendorf.de"
+# -- Shows the level of each skill on the CV page. Off by default. The levels of languages always show.
+showSkillLevels: false
 
 # The operator of the site: the person the imprint names and the controller of the privacy policy.
 # The values are never in the repository. The deployment sets them. Each value is plain ASCII text of at most

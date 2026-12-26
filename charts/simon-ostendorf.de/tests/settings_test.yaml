@@ -29,6 +29,34 @@ tests:
           path: spec.template.spec.containers[0].env
           content: {name: STATIC_SERVER_VAR_PRIVACY_URL, value: ""}
 
+  - it: hides the levels of the skills by default
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: STATIC_SERVER_VAR_SHOW_SKILL_LEVELS, value: ""}
+
+  - it: shows the levels of the skills when the value is on
+    set:
+      showSkillLevels: true
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: STATIC_SERVER_VAR_SHOW_SKILL_LEVELS, value: "true"}
+
+  - it: rejects a value for the levels that is not boolean
+    set:
+      showSkillLevels: "false"
+    asserts:
+      - failedTemplate: {}
+
+  - it: rejects the levels in extraEnv
+    set:
+      extraEnv:
+        - name: STATIC_SERVER_VAR_SHOW_SKILL_LEVELS
+          value: "true"
+    asserts:
+      - failedTemplate: {}
+
   - it: has no public address and no TLS by default
     asserts:
       - notContains:

@@ -147,6 +147,15 @@ class EnvironmentTest(unittest.TestCase):
         self.assertEqual(env["SITE_PORT"], "4000")
         self.assertEqual(env["IMPRINT_URL"], image_run.SETTINGS["IMPRINT_URL"])
 
+    def test_the_levels_are_on_with_every_value_and_off_with_emptied_ones(self) -> None:
+        self.assertEqual(image_run.environment(image_run.OPERATOR)["SHOW_SKILL_LEVELS"], "true")
+        env = image_run.environment(image_run.OPERATOR, tuple(image_run.EMPTIED))
+        self.assertEqual(env["SHOW_SKILL_LEVELS"], "")
+
+    def test_compose_passes_the_setting_of_the_levels(self) -> None:
+        text = (Path(__file__).resolve().parent.parent / "compose.yaml").read_text(encoding="utf-8")
+        self.assertIn("${SHOW_SKILL_LEVELS-}", text)
+
     def test_every_operator_variable_is_one_of_compose(self) -> None:
         text = (Path(__file__).resolve().parent.parent / "compose.yaml").read_text(encoding="utf-8")
         for name in image_run.OPERATOR:

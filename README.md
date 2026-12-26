@@ -41,6 +41,8 @@ docker run --rm -p 3000:3000 --read-only \
 
 The optional values are `OPERATOR_COUNTRY`, `OPERATOR_PHONE`, `OPERATOR_REPRESENTATIVE`, `OPERATOR_REGISTER`, `OPERATOR_VAT_ID`, `OPERATOR_CONTENT_RESPONSIBLE` and `OPERATOR_DATA_PROTECTION`. An empty value removes its line from the pages. A value is plain ASCII text of at most 200 characters, so write `ae` for an umlaut. The same values are the `operator` block of the Helm chart in [charts/simon-ostendorf.de](charts/simon-ostendorf.de/README.md).
 
+The CV page hides the level of each skill by default. The levels of languages always show. Any non-empty value of `STATIC_SERVER_VAR_SHOW_SKILL_LEVELS` shows the levels of the skills, also `false`, so leave it unset or empty to hide them. In the chart the value is `showSkillLevels: true`.
+
 ## 🔒 Security
 
 Report a vulnerability as described in [SECURITY.md](SECURITY.md).

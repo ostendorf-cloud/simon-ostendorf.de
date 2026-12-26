@@ -60,6 +60,7 @@ helm install simon-ostendorf oci://ghcr.io/ostendorf-cloud/charts/simon-ostendor
 | resources | object | `{}` | Resources of the container. Empty means none are set. For example `{requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 64Mi}}`. |
 | securityContext | object | `{}` | Security context of the container. It applies only when `hardeningEnabled` is `false`. |
 | serviceType | string | `"ClusterIP"` | Type of the Service. |
+| showSkillLevels | bool | `false` | Shows the level of each skill on the CV page. Off by default. The levels of languages always show. |
 | testImage.digest | string | `"sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c"` | Digest of the test image. The default pins the tag. Renovate keeps all three values current. |
 | testImage.repository | string | `"curlimages/curl"` | Repository of the image of `helm test`, a small image with `curl`. The test pod requests the Service with it. |
 | testImage.tag | string | `"8.24.0"` | Tag of the test image. |

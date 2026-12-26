@@ -5,6 +5,8 @@ variables:
   repository_url: {type: url}
   imprint_url: {type: url}
   privacy_url: {type: url}
+  # Any non-empty value shows the level of each skill on the CV page. Empty or unset hides it.
+  show_skill_levels: {type: text}
   # The operator of the site: the person the imprint names and the controller of the privacy policy.
   # The repository holds none of it. The deployment sets it. The required values stop the start when
   # they are missing, and an empty optional value removes its line from the pages.
