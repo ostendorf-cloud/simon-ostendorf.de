@@ -1,5 +1,11 @@
 # Changelog
 
+## [v0.2.0](https://github.com/ostendorf-cloud/simon-ostendorf.de/compare/v0.1.2...v0.2.0) (2026-12-26)
+
+### Features
+
+- **site:** update the CV and show skill levels only on request ([#17](https://github.com/ostendorf-cloud/simon-ostendorf.de/pull/17))
+
 ## [v0.1.2](https://github.com/ostendorf-cloud/simon-ostendorf.de/compare/v0.1.1...v0.1.2) (2026-12-26)
 
 ### Bug Fixes
