@@ -11,8 +11,10 @@ const { locale } = useI18n()
     <p class="text-muted-foreground">
       Kurz vorab: Diese Website setzt keine Cookies (siehe Abschnitt „Cookies“) und zeigt deshalb kein
       Cookie-Banner. Wenn Sie die Farbdarstellung oder die Sprache umstellen, speichert Ihr Browser diese Wahl
-      in seinem lokalen Speicher auf Ihrem Gerät. Ihr Browser lädt keine Dienste von Drittanbietern und alle
-      Inhalte ausschließlich von unserem eigenen Server. Wir setzen keine Werbedienste ein.
+      in seinem lokalen Speicher auf Ihrem Gerät.
+      <!-- legal-change: overview-own-address -->
+      Ihr Browser lädt keine Dienste von Drittanbietern und alle Inhalte ausschließlich über die Adresse
+      dieser Website. Wir setzen keine Werbedienste ein.
       <!-- legal-change: covers-other-sites -->
       Diese Datenschutzerklärung gilt auch für unsere weiteren Websites und Dienste. Ihre Besonderheiten
       stehen im Abschnitt „Weitere Websites und Dienste“.
@@ -74,9 +76,12 @@ const { locale } = useI18n()
       <h2 class="text-xl font-semibold">Analyse-Tools und Tools von Drittanbietern<!-- spelling-ok: German word --></h2>
       <!-- legal-change: overview-analytics -->
       <p>
-        Beim Besuch dieser Website werden die aufgerufenen Seiten nicht statistisch ausgewertet. Es werden
-        keine Cookies gesetzt, kein Skript von Dritten ausgeführt und keine Daten an Dritte übermittelt.
-        Werbedienste und Tools von Drittanbietern setzen wir nicht ein.
+        Beim Besuch dieser Website werden die aufgerufenen Seiten nicht statistisch ausgewertet.
+        <!-- legal-change: overview-recipients -->
+        Es werden keine Cookies gesetzt, kein Skript von Dritten ausgeführt und Daten nur dann an Dritte
+        übermittelt, wenn diese Datenschutzerklärung den Empfänger nennt oder wir gesetzlich dazu verpflichtet
+        sind. Werbedienste und Analyse-Tools<!-- spelling-ok: German word -->
+        von Drittanbietern setzen wir nicht ein.
       </p>
     </section>
   </div>
@@ -85,8 +90,10 @@ const { locale } = useI18n()
     <p class="text-muted-foreground">
       A brief summary up front: this website sets no cookies (see the "Cookies" section), and therefore shows
       no cookie banner. If you change the color scheme or the language, your browser stores that choice in its
-      local storage on your device. Your browser loads no third-party services and loads everything
-      exclusively from our own server. We use no advertising services.
+      local storage on your device.
+      <!-- legal-change: overview-own-address -->
+      Your browser loads no third-party services and loads everything exclusively from the address of this
+      website. We use no advertising services.
       <!-- legal-change: covers-other-sites -->
       This privacy policy also covers our other websites and services. Their specifics are in the section
       "Other websites and services".
@@ -148,9 +155,11 @@ const { locale } = useI18n()
       <h2 class="text-xl font-semibold">Analytics tools and third-party tools</h2>
       <!-- legal-change: overview-analytics -->
       <p>
-        When you visit this website, the pages accessed are not evaluated statistically. No cookies are set,
-        no script of a third party runs and no data is transmitted to third parties. We do not use advertising
-        services or tools from third-party providers.
+        When you visit this website, the pages accessed are not evaluated statistically.
+        <!-- legal-change: overview-recipients -->
+        No cookies are set, no script of a third party runs and data is passed on to third parties only if
+        this privacy policy names the recipient or we are legally obliged to do so. We do not use advertising
+        services or analytics tools from third-party providers.
       </p>
     </section>
   </div>
