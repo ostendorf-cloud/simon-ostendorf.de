@@ -2,7 +2,7 @@
 
 ## Set up
 
-Install [mise](https://mise.jdx.dev), then run `mise install` in the repository. It installs the pinned tools: Node.js, pnpm, Task, Python, Helm and the others. A container engine (Docker or Podman) is needed for `task image`, `task up` and the checks that run the image.
+Install [mise](https://mise.jdx.dev), then run `mise install` in the repository. It installs the pinned tools: Go, Node.js, pnpm, Task, Python, Helm and the others. A container engine (Docker or Podman) is needed for `task image`, `task up` and the checks that run the image.
 
 ```sh
 task install:web   # install the web dependencies
@@ -24,18 +24,9 @@ task               # list every task
 
 ## Update the CV
 
-The CV page shows `apps/site/data/cv/cv.de.json` and `cv.en.json`. They are a copy of the website data of `ostendorf-cloud/cv`, made by `scripts/cv_import.py`. The script keeps the sections the page shows and drops the contact data and the references. Do not edit the files by hand.
+Run `task generate:cv` to render the data pinned in `go.mod`. The build runs this step automatically. The site and the API use the same public fields from `api/openapi.yaml`. Never edit or commit `apps/site/data/cv`. Renovate updates the Go module and the Compose image together. Keep their versions in sync for manual updates too.
 
-```sh
-git clone https://github.com/ostendorf-cloud/cv.git && cd cv
-mise install
-task build:cv
-bin/cv render json --dir data --out /tmp/cv-json
-cd ../simon-ostendorf.de
-task cv:import -- /tmp/cv-json
-```
-
-Name the commit of `cv` in the commit message. A change of the data is its own pull request.
+Run `task generate:api` after changing the schema. The checks are `check:api-generated`, `check:go-fmt`, `check:go-lint` and `check:go-test` (requires a C compiler for the race detector).
 
 ## The legal text
 

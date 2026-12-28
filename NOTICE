@@ -9,7 +9,7 @@ The content is not part of that license. All rights reserved. The content is:
 - apps/site/app/components/privacy/PrivacyOtherSites.vue
 - apps/site/app/components/privacy/PrivacyOverview.vue
 - apps/site/app/components/privacy/sites/ (every file)
-- apps/site/data/cv/ (every file)
+- The built site includes CV data from ostendorf-cloud/cv, all rights reserved.
 - apps/site/i18n/locales/ (every file)
 - apps/site/public/favicon.svg
 - apps/site/shared/site-text.ts
@@ -34,3 +34,7 @@ Each dependency's full license text ships with the dependency itself, in
 transitive dependencies, is whatever `package.json` and `pnpm-lock.yaml`
 resolve to at a given commit; those files are the authoritative list, not
 this one.
+
+Go dependencies and build tools
+- github.com/ostendorf-cloud/cv (code): Apache-2.0
+- github.com/oapi-codegen/oapi-codegen/v2: Apache-2.0
