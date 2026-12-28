@@ -26,6 +26,7 @@ export default defineNuxtConfig({
   runtimeConfig: { public: { ...settings } },
 
   nitro: {
+    devProxy: { '/api': { target: 'http://127.0.0.1:8080/api', changeOrigin: true } },
     // static-server compresses nothing when a request arrives, so the build writes .gz and .br files.
     compressPublicAssets: true,
     prerender: {

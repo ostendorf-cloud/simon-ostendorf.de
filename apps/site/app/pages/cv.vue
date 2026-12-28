@@ -1,12 +1,8 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
-import { Printer } from '@lucide/vue'
-import { currentRole, cvFor, isExpired, month, period, projectLinks, skillGroups } from '../../shared/cv'
+import { Download } from '@lucide/vue'
+import { currentRole, knownState, isExpired, month, period, projectLinks, skillGroups } from '../../shared/cv'
 
-// The CV. The data is the website data of the project cv, copied into apps/site/data/cv and bundled
-// at build time (shared/cv.ts). Nothing is requested when the page is built or viewed. The links of a
-// project are plain links. Every entry is a row with the date in a column of its own, so the dates
-// line up. The print style hides the header, the footer and the print button.
 const { t, locale } = useI18n()
 const settings = useSiteSettings()
 // A list of none or one, for v-for: the file server removes the element while the setting is empty,
@@ -14,15 +10,11 @@ const settings = useSiteSettings()
 const skillLevels = computed(() => (settings.showSkillLevels ? [settings.showSkillLevels] : []))
 usePageHead('/cv', { title: 'cv.meta.title', description: 'cv.meta.description' })
 
-const cv = computed(() => cvFor(locale.value))
+const { cv, pdf } = useCv()
 const groups = computed(() => skillGroups(cv.value))
 const role = computed(() => currentRole(cv.value))
 const present = computed(() => t('cv.present'))
 const now = new Date()
-
-function print() {
-  window.print()
-}
 
 const metaClass = 'text-sm text-muted-foreground'
 const linkClass = 'text-primary underline-offset-4 hover:underline print:text-foreground'
@@ -42,9 +34,11 @@ const bodyClass = 'flex flex-col gap-1 sm:border-l sm:pl-8'
         <p v-if="role" class="text-lg text-muted-foreground">{{ role.title }} · {{ role.employer }}</p>
       </div>
       <ClientOnly>
-        <UiButton variant="outline" size="sm" class="self-start print:hidden" @click="print">
-          <Printer aria-hidden="true" />
-          {{ t('cv.print') }}
+        <UiButton v-if="pdf" as-child variant="outline" size="sm" class="self-start print:hidden">
+          <a :href="pdf" :download="`cv.${cv.language}.pdf`" :aria-label="t('cv.download')">
+            <Download aria-hidden="true" />
+            {{ t('cv.pdf') }}</a
+          >
         </UiButton>
       </ClientOnly>
     </header>
@@ -114,7 +108,7 @@ const bodyClass = 'flex flex-col gap-1 sm:border-l sm:pl-8'
               <UiBadge variant="outline" class="h-auto gap-1 py-0.5 text-xs whitespace-normal">
                 <span class="hyphens-auto [hyphenate-limit-chars:20]">{{ skill.name }}</span>
                 <span
-                  v-for="shown in skillLevels"
+                  v-for="shown in skill.level ? skillLevels : []"
                   :key="shown"
                   :data-ss-any="shown"
                   class="text-muted-foreground"
@@ -136,7 +130,7 @@ const bodyClass = 'flex flex-col gap-1 sm:border-l sm:pl-8'
           class="flex flex-col gap-2 border-t pt-4 print:break-inside-avoid"
         >
           <h3 class="font-semibold break-words">{{ project.name }}</h3>
-          <p v-if="project.state" :class="metaClass">{{ t(`cv.state.${project.state}`) }}</p>
+          <p v-if="knownState(project.state)" :class="metaClass">{{ t(`cv.state.${project.state}`) }}</p>
           <p class="leading-relaxed text-pretty">{{ project.summary ?? project.description }}</p>
           <ul v-if="projectLinks(project).length > 0" class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
             <li v-for="link in projectLinks(project)" :key="link.url">

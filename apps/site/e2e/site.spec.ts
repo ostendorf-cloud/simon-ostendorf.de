@@ -109,12 +109,15 @@ test('the footer leads from the home page to the CV, which shows the experience'
 })
 
 test('the language switch keeps the CV page', async ({ page }) => {
+  await serveCv(page)
   await page.goto('/de-DE/cv')
   await expect(page.locator('#experience h2')).toHaveText('Berufserfahrung')
+  await expect(page.locator('a[download]')).toHaveAttribute('download', 'cv.de.pdf')
   await page.getByRole('button', { name: /^(Sprache|Language): / }).click()
   await page.getByRole('menuitemradio', { name: 'English' }).click()
   await expect(page).toHaveURL(/\/en-US\/cv$/)
   await expect(page.locator('#experience h2')).toHaveText('Experience')
+  await expect(page.locator('a[download]')).toHaveAttribute('download', 'cv.en.pdf')
 })
 
 test('the theme switch changes the mode and keeps it after a reload', async ({ page }) => {
@@ -230,11 +233,9 @@ test('the CV shows the name and the current role and hides the page frame in pri
   await page.goto('/en-US/cv')
   await expect(page.locator('h1')).toHaveText('Simon Ostendorf')
   await expect(page.locator('main header p').first()).toContainText(newestOpenTitle())
-  await expect(page.getByRole('button', { name: 'Print' })).toBeVisible()
   await page.emulateMedia({ media: 'print' })
   await expect(page.getByRole('banner')).toBeHidden()
   await expect(page.locator('footer')).toBeHidden()
-  await expect(page.getByRole('button', { name: 'Print' })).toBeHidden()
 })
 
 for (const locale of locales) {
@@ -309,3 +310,65 @@ test('a page script that fails to load leaves only the entries of the privacy po
     .toEqual(['nuxt:reload', 'nuxt:reload:state', 'vue-router:scroll'])
   expect((await storedKeys(page)).local).toEqual([])
 })
+
+async function serveCv(page: Page) {
+  await page.route('**/api/v1/cv*', (route) => {
+    const req = route.request()
+    const lang = new URL(req.url()).searchParams.get('lang')
+    if (req.url().includes('.pdf'))
+      return route.fulfill({
+        contentType: 'application/pdf',
+        body: req.method() === 'HEAD' ? '' : '%PDF-demo',
+      })
+    const data = JSON.parse(readFileSync(new URL(`../data/cv/cv.${lang}.json`, import.meta.url), 'utf8'))
+    data.experience[0].title = 'Demo role ' + lang
+    return route.fulfill({ json: data })
+  })
+}
+
+for (const { code } of locales) {
+  const lang = code.slice(0, 2)
+  test(code + ' refreshes the CV and downloads the localized PDF', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 })
+    await serveCv(page)
+    await page.goto('/' + code + '/cv')
+    await expect(page.locator('#experience')).toContainText('Demo role ' + lang)
+    const link = page.locator('a[download]')
+    await expect(link).toHaveAttribute('href', '/api/v1/cv.pdf?lang=' + lang)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    const download = page.waitForEvent('download')
+    await link.click()
+    expect((await download).suggestedFilename()).toBe('cv.' + lang + '.pdf')
+    await page.emulateMedia({ media: 'print' })
+    await expect(link).toBeHidden()
+  })
+  for (const failure of ['503', 'html', 'broken', 'language', 'offline']) {
+    test(code + ' keeps the bundled CV on ' + failure, async ({ page }) => {
+      const data = JSON.parse(readFileSync(new URL(`../data/cv/cv.${lang}.json`, import.meta.url), 'utf8'))
+      await page.route('**/api/v1/cv*', (route) => {
+        if (failure === 'offline') return route.abort()
+        if (failure === 'language')
+          return route.fulfill({ json: { ...data, language: lang === 'de' ? 'en' : 'de', experience: [] } })
+        return route.fulfill({
+          status: failure === '503' ? 503 : failure === 'html' ? 404 : 200,
+          contentType: 'text/html',
+          body: '<html>',
+        })
+      })
+      await page.goto('/' + code + '/cv', { waitUntil: 'networkidle' })
+      await expect(page.locator('#experience')).toContainText(data.experience[0].title)
+      await expect(page.locator('#languages')).toBeVisible()
+      await expect(page.locator('a[download]')).toHaveCount(0)
+    })
+  }
+  test.describe(code + ' static CV', () => {
+    test.use({ javaScriptEnabled: false })
+    test('works without scripts', async ({ page }) => {
+      await page.goto('/' + code + '/cv')
+      await expect(page.locator('#experience')).toBeVisible()
+      await expect(page.locator('#languages')).toBeVisible()
+      await expect(page.locator('a[download]')).toHaveCount(0)
+    })
+  })
+}

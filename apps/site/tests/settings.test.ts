@@ -8,6 +8,7 @@ describe('readSettings', () => {
     const settings = readSettings({})
     expect(settings.siteUrl).toBe('https://simon-ostendorf.de')
     expect(settings.imprintUrl).toBe('https://simon-ostendorf.de/imprint')
+    expect(readSettings({ SIMON_OSTENDORF_CV_API: '' }).cvApi).toBe('')
     expect(settings.basePath).toBe('')
     expect(settings.showSkillLevels).toBe('')
   })
@@ -28,6 +29,7 @@ describe('readSettings', () => {
       privacyUrl: 'https://example.test/privacy',
       basePath: '/site',
       showSkillLevels: 'true',
+      cvApi: 'true',
     })
   })
 

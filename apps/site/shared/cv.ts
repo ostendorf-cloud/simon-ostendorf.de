@@ -3,13 +3,8 @@
 import cvDe from '../data/cv/cv.de.json'
 import cvEn from '../data/cv/cv.en.json'
 
-// The CV of the site. The data is the website data of ostendorf-cloud/cv, copied into
-// apps/site/data/cv by scripts/cv_import.py and bundled at build time. Pure functions, so tests can
-// read them. The types follow the schema `Cv` of that project (schema_version 1), reduced to what the
-// page shows.
-
 export type Level = 'familiar' | 'working' | 'proficient' | 'expert'
-export type ProjectState = 'active' | 'maintained' | 'archived'
+export type ProjectState = 'active' | 'maintained' | 'archived' | 'in_development'
 
 export interface Experience {
   id: string
@@ -43,7 +38,7 @@ export interface Certificate {
 export interface Skill {
   id: string
   name: string
-  level: Level
+  level?: Level
   category: string
 }
 
@@ -54,7 +49,7 @@ export interface SkillCategory {
 }
 
 // The types of a project link, in the order the page shows them.
-export const linkTypes = ['repository', 'docs', 'website', 'demo'] as const
+export const linkTypes = ['repository', 'docs', 'website'] as const
 
 export interface ProjectLink {
   type: (typeof linkTypes)[number]
@@ -168,4 +163,27 @@ export function currentRole(cv: Pick<Cv, 'experience'>): Experience | null {
       null,
     )
   return latest(cv.experience.filter((entry) => entry.end === null)) ?? latest(cv.experience)
+}
+
+export function knownState(state?: string): state is ProjectState {
+  return ['active', 'maintained', 'archived', 'in_development'].includes(state ?? '')
+}
+
+export function validCv(value: unknown, lang: string): value is Cv {
+  const cv = value as Partial<Cv> | null
+  return (
+    cv?.schema_version === 1 &&
+    cv.language === lang &&
+    Array.isArray(cv.experience) &&
+    cv.experience.length > 0 &&
+    [
+      cv.experience,
+      cv.education,
+      cv.certificates,
+      cv.skills,
+      cv.skill_categories,
+      cv.projects,
+      cv.languages,
+    ].every((list) => Array.isArray(list) && list.every((item) => item && typeof item.id === 'string'))
+  )
 }

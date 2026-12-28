@@ -6,6 +6,8 @@ import { describe, expect, it } from 'vitest'
 import {
   currentRole,
   cvFor,
+  validCv,
+  knownState,
   isExpired,
   linkTypes,
   month,
@@ -128,15 +130,10 @@ describe('cvFor', () => {
 describe('projectLinks', () => {
   const link = (type: ProjectLink['type']): ProjectLink => ({ type, url: `https://example.test/${type}` })
 
-  it('sorts into repository, documentation, landing page and demo, without changing its input', () => {
-    const links = [link('demo'), link('website'), link('repository'), link('docs')]
-    expect(projectLinks({ links }).map((entry) => entry.type)).toEqual([
-      'repository',
-      'docs',
-      'website',
-      'demo',
-    ])
-    expect(links.map((entry) => entry.type)).toEqual(['demo', 'website', 'repository', 'docs'])
+  it('sorts into repository, documentation, landing page, without changing its input', () => {
+    const links = [link('website'), link('repository'), link('docs')]
+    expect(projectLinks({ links }).map((entry) => entry.type)).toEqual(['repository', 'docs', 'website'])
+    expect(links.map((entry) => entry.type)).toEqual(['website', 'repository', 'docs'])
   })
 
   it('leaves out what is missing', () => {
@@ -174,6 +171,16 @@ describe('the data files', () => {
     const messages = JSON.parse(
       readFileSync(join(__dirname, '..', 'i18n', 'locales', `${locale}.json`), 'utf-8'),
     )
+    for (const { state } of cvFor(locale).projects) if (state) expect(messages.cv.state[state]).toBeTruthy()
     for (const type of linkTypes) expect(messages.cv.link[type], type).toBeTruthy()
   })
+})
+
+it('accepts a CV without skill levels and refuses incomplete or mismatched answers', () => {
+  const cv = { ...cvFor('de-DE'), skills: [{ id: 'one', name: 'One', category: 'other' }] }
+  expect(validCv(cv, 'de')).toBe(true)
+  expect(validCv(cv, 'en')).toBe(false)
+  for (const change of [{ schema_version: 2 }, { projects: null }, { experience: [] }])
+    expect(validCv({ ...cv, ...change }, 'de')).toBe(false)
+  expect(knownState('future')).toBe(false)
 })

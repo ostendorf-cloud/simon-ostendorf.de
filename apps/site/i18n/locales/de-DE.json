@@ -54,7 +54,6 @@
       "title": "Lebenslauf | Simon Ostendorf",
       "description": "Der Lebenslauf von Simon Ostendorf: Berufserfahrung, Ausbildung, Zertifikate, Kenntnisse, Projekte und Sprachen."
     },
-    "print": "Drucken",
     "sections": {
       "experience": "Berufserfahrung",
       "education": "Ausbildung",
@@ -83,14 +82,16 @@
     "state": {
       "active": "Aktiv",
       "maintained": "Wird gepflegt",
-      "archived": "Archiviert"
+      "archived": "Archiviert",
+      "in_development": "In Entwicklung"
     },
     "link": {
       "repository": "Repository",
-      "demo": "Demo",
       "website": "Website",
       "docs": "Dokumentation"
-    }
+    },
+    "pdf": "PDF",
+    "download": "Lebenslauf als PDF herunterladen"
   },
   "legal": {
     "missing": "Die Angaben zum Betreiber fehlen."
