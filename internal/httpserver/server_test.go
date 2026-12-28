@@ -1,0 +1,111 @@
+// SPDX-License-Identifier: Apache-2.0
+package httpserver_test
+
+import (
+	"bytes"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"strconv"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	cv "github.com/ostendorf-cloud/cv"
+
+	"github.com/ostendorf-cloud/simon-ostendorf.de/internal/httpserver"
+)
+
+func TestService(t *testing.T) {
+	for _, levels := range []bool{false, true} {
+		t.Run(strconv.FormatBool(levels), func(t *testing.T) {
+			t.Parallel()
+			var offline atomic.Bool
+			upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.Header.Get("Authorization") != "Bearer fixture" {
+					t.Error("wrong credential")
+				}
+				if offline.Load() {
+					http.Error(w, "fixture", http.StatusServiceUnavailable)
+					return
+				}
+				q := r.URL.Query()
+				lang := "de"
+				if q.Get("lang") == "en" {
+					lang = "en"
+				}
+				switch r.URL.Path {
+				case "/v1/cv":
+					fmt.Fprintf(w, `{"schema_version":1,"language":%q,"experience":[{}],"projects":[],"skills":[{"level":"expert"}],"languages":[{"level":"working"}]}`, lang)
+				case "/v1/projects":
+					fmt.Fprint(w, `{"items":[]}`)
+				case "/v1/cv.pdf":
+					if q.Get("contact") != "true" || q.Get("skill_levels") != strconv.FormatBool(levels) {
+						t.Error("wrong variant")
+					}
+					fmt.Fprint(w, "%PDF-"+lang)
+				default:
+					t.Error("unknown path")
+				}
+			}))
+			t.Cleanup(upstream.Close)
+			file := t.TempDir() + "/reader"
+			if err := os.WriteFile(file, []byte("fixture"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			var logs bytes.Buffer
+			s, err := httpserver.New(cv.Config{BaseURL: upstream.URL, TokenFile: file, RefreshInterval: time.Minute, Contact: true, PDF: true, SkillLevels: &levels}, slog.New(slog.NewJSONHandler(&logs, nil)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			call := func(method, path, tag string, status int, want string) *httptest.ResponseRecorder {
+				t.Helper()
+				r := httptest.NewRequestWithContext(t.Context(), method, path, nil)
+				r.Header.Set("If-None-Match", tag)
+				w := httptest.NewRecorder()
+				s.ServeHTTP(w, r)
+				if w.Code != status || !strings.Contains(w.Body.String(), want) || strings.Contains(w.Body.String(), "fixture") || ((method == "HEAD" || status == 304) && w.Body.Len() != 0) {
+					t.Fatalf("%s %s: %d %s", method, path, w.Code, w.Body)
+				}
+				return w
+			}
+			call("GET", "/healthz", "", 200, "")
+			call("GET", "/readyz", "", 200, "")
+			call("GET", "/v1/cv?lang=en", "", 503, "data_unavailable")
+			call("GET", "/v1/cv.pdf?lang=en", "", 503, "pdf_unavailable")
+			call("GET", "/fixture", "", 404, "not_found")
+			if call("POST", "/v1/cv", "", 405, "method_not_allowed").Header().Get("Allow") != "GET, HEAD" {
+				t.Fatal("allow")
+			}
+			for _, q := range []string{"", "lang=fr", "lang=en&contact=fixture", "lang=de&skill_levels=true", "lang=en&lang=en"} {
+				call("GET", "/v1/cv?"+q, "", 400, "invalid_request")
+			}
+			s.Refresh(t.Context())
+			offline.Store(true)
+			s.Refresh(t.Context())
+			for _, lang := range []string{"de", "en"} {
+				for path, want := range map[string]string{"/api/v1/cv": "working", "/v1/cv.pdf": "%PDF-" + lang} {
+					url := path + "?lang=" + lang
+					w := call("GET", url, "", 200, want)
+					if want == "working" && strings.Contains(w.Body.String(), "expert") != levels {
+						t.Fatal("wrong level")
+					}
+					if want != "working" && w.Header().Get("Content-Disposition") != `attachment; filename="cv.`+lang+`.pdf"` {
+						t.Fatal("wrong disposition")
+					}
+					tag := w.Header().Get("ETag")
+					if tag == "" || call("HEAD", url, "", 200, "").Header().Get("ETag") != tag {
+						t.Fatal("etag")
+					}
+					call("GET", url, tag, 304, "")
+				}
+			}
+			if strings.Contains(logs.String(), "fixture") {
+				t.Error("sensitive log")
+			}
+		})
+	}
+}
