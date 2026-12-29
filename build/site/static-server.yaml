@@ -12,6 +12,7 @@ variables:
   privacy_hetzner_mail: {type: text}
   # Any non-empty value shows the level of each skill on the CV page. Empty or unset hides it.
   show_skill_levels: {type: text}
+  # Any non-empty value lets the CV page ask the CV service below /api. Empty or unset sends no request.
   cv_api: {type: text}
   # The operator of the site: the person the imprint names and the controller of the privacy policy.
   # The repository holds none of it. The deployment sets it. The required values stop the start when

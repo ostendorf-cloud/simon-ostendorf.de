@@ -3,6 +3,12 @@
 import { Download } from '@lucide/vue'
 import { currentRole, knownState, isExpired, month, period, projectLinks, skillGroups } from '../../shared/cv'
 
+// The CV. The page is built with the data of the pinned release (shared/cv.ts), so it is complete
+// without JavaScript and without the CV service. With the service, useCv loads the current data and
+// shows the PDF button once the PDF is there. The links of a project are plain links. Every entry is a
+// row with the date in a column of its own, so the dates line up. The print style hides the header,
+// the footer and the PDF button.
+
 const { t, locale } = useI18n()
 const settings = useSiteSettings()
 // A list of none or one, for v-for: the file server removes the element while the setting is empty,

@@ -3,6 +3,11 @@
 import cvDe from '../data/cv/cv.de.json'
 import cvEn from '../data/cv/cv.en.json'
 
+// The CV of the site. The data is the public part of the release of ostendorf-cloud/cv that go.mod
+// pins. `task generate:cv` writes it into apps/site/data/cv, and the build bundles it. With the CV
+// service the browser loads the same shape again (app/composables/useCv.ts). Pure functions, so tests
+// can read them. The types follow the schema `Cv` in api/openapi.yaml.
+
 export type Level = 'familiar' | 'working' | 'proficient' | 'expert'
 export type ProjectState = 'active' | 'maintained' | 'archived' | 'in_development'
 

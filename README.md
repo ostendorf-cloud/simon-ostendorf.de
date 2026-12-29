@@ -16,7 +16,7 @@
 
 ## ✨ What it is
 
-A static site in German and English with four pages: a home page with links to ostendorf.dev and ostendorf.tech, the CV, the imprint and the privacy policy. The other sites of the owner link their footers here, so the legal text exists once.
+A site in German and English with four pages: a home page with links to ostendorf.dev and ostendorf.tech, the CV, the imprint and the privacy policy. The pages are static files. An optional small service adds the current CV and its PDF. The other sites of the owner link their footers here, so the legal text exists once.
 
 - The German text of the legal pages is binding. The English text is a translation.
 - The privacy policy has one section for each other site. A new site is one file and one line (see [CONTRIBUTING](CONTRIBUTING.md)).
@@ -54,11 +54,11 @@ Choose only one hosting setting. Without either one, the privacy policy omits th
 
 The CV page hides the level of each skill by default. The levels of languages always show. Any non-empty value of `STATIC_SERVER_VAR_SHOW_SKILL_LEVELS` shows the levels of the skills, also `false`, so leave it unset or empty to hide them. In the chart the value is `showSkillLevels: true`.
 
-## CV service
+## 📇 CV service
 
 Enable `api.enabled` in the chart and set `api.cvdUrl` and `api.cvdTokenSecretName`. The chart sets `STATIC_SERVER_VAR_CV_API` for the site. Outside Helm, leave this variable empty unless the same host routes `/api` to the service. Any non-empty value enables the browser requests. The site image defaults to off.
 
-The service refreshes both languages together and keeps the last successful response if a refresh fails. The JSON at `/api/v1/cv?lang=de` omits contact details and references. The download at `/api/v1/cv.pdf?lang=en` includes the contact block. Both accept `de` and `en`. The chart applies `showSkillLevels` to the page, JSON and PDF together.
+The service refreshes both languages together and keeps the last successful response if a refresh fails. It retries after one second, then with growing pauses of up to a minute. The JSON at `/api/v1/cv?lang=de` omits contact details and references. The download at `/api/v1/cv.pdf?lang=en` includes the contact block. Both accept `de` and `en`. The chart applies `showSkillLevels` to the page, JSON and PDF together.
 
 The image `ghcr.io/ostendorf-cloud/simon-ostendorf-api` runs `serve`. Prefix these variables with `SIMON_OSTENDORF_API_`.
 

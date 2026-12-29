@@ -9,10 +9,11 @@ The content is not part of that license. All rights reserved. The content is:
 - apps/site/app/components/privacy/PrivacyOtherSites.vue
 - apps/site/app/components/privacy/PrivacyOverview.vue
 - apps/site/app/components/privacy/sites/ (every file)
-- The built site includes CV data from ostendorf-cloud/cv, all rights reserved.
 - apps/site/i18n/locales/ (every file)
 - apps/site/public/favicon.svg
 - apps/site/shared/site-text.ts
+
+The built site also holds the CV data of ostendorf-cloud/cv, all rights reserved.
 
 The content stays reserved where another file, a test or a build of the site repeats it.
 
@@ -38,3 +39,4 @@ this one.
 Go dependencies and build tools
 - github.com/ostendorf-cloud/cv (code): Apache-2.0
 - github.com/oapi-codegen/oapi-codegen/v2: Apache-2.0
+- github.com/prometheus/client_golang: Apache-2.0

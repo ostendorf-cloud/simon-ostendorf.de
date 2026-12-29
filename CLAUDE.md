@@ -1,6 +1,6 @@
 # simon-ostendorf.de
 
-A Nuxt 4 site with an optional Go CV service (`apps/site`) served by static-server, with the central imprint and privacy policy of the owner. Read `README.md` and `CONTRIBUTING.md` first.
+A Nuxt 4 site (`apps/site`) served by static-server, with the central imprint and privacy policy of the owner. An optional Go service (`cmd/api`) gives it the current CV and the PDF. Read `README.md` and `CONTRIBUTING.md` first.
 
 - Rules come from the skills of the plugin `ostendorf-cloud-skills` (`.claude/settings.json`): `website`, `i18n`, `seo`, `theming`, `ui-components`, `checks`, `commit` and the others.
 - All visible text is a message key in `apps/site/i18n/locales/`. The exceptions are the legal text in `app/components/privacy/` (German and English in one component, the German text is binding), the shared legal text in `@ostendorf-cloud/ui` and `apps/site/shared/site-text.ts`.

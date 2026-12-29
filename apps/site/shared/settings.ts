@@ -24,6 +24,7 @@ export interface Settings {
   basePath: string
   /** Shows the level of each skill on the CV page. Any non-empty value shows the levels. */
   showSkillLevels: string
+  /** Loads the current CV and offers the PDF from the CV service below /api. Any non-empty value turns it on. */
   cvApi: string
 }
 
