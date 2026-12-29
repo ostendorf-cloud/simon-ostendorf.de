@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -235,15 +236,26 @@ class Fake:
 
 
 class CheckImageTest(unittest.TestCase):
+    def test_cv_versions_match(self) -> None:
+        root = Path(__file__).resolve().parents[1]
+        version = re.search(
+            r"github.com/ostendorf-cloud/cv v([\w.-]+)", (root / "go.mod").read_text()
+        )
+        assert version
+        self.assertIn(
+            f"ghcr.io/ostendorf-cloud/cv-api:{version[1]}@sha256:",
+            (root / "compose.yaml").read_text(),
+        )
+
     def run_check(self, fake: Fake) -> int:
         return image_run.check_image(fake.steps(), sleep=lambda _seconds: None)
 
-    def test_a_good_image_passes_all_three_runs(self) -> None:
+    def test_a_good_image_passes_all_four_runs(self) -> None:
         fake = Fake()
         self.assertEqual(self.run_check(fake), 0)
-        self.assertEqual(sum(call.startswith("up") for call in fake.calls), 2)
+        self.assertEqual(sum(call.startswith("up") for call in fake.calls), 3)
         self.assertEqual(sum(call.startswith("refuses") for call in fake.calls), 1)
-        self.assertEqual(sum(call == "browser" for call in fake.calls), 2)
+        self.assertEqual(sum(call == "browser" for call in fake.calls), 3)
 
     def test_an_image_that_starts_without_a_required_value_fails(self) -> None:
         self.assertEqual(self.run_check(Fake(refuses=False)), 1)

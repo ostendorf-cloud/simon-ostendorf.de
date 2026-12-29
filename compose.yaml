@@ -28,6 +28,7 @@ services:
       STATIC_SERVER_VAR_PRIVACY_CLOUDFLARE: ${PRIVACY_CLOUDFLARE-}
       STATIC_SERVER_VAR_PRIVACY_HETZNER_MAIL: ${PRIVACY_HETZNER_MAIL-}
       STATIC_SERVER_VAR_SHOW_SKILL_LEVELS: ${SHOW_SKILL_LEVELS-}
+      STATIC_SERVER_VAR_CV_API: ${CV_API-true}
       STATIC_SERVER_VAR_OPERATOR_NAME: ${OPERATOR_NAME-Max Mustermann}
       STATIC_SERVER_VAR_OPERATOR_STREET: ${OPERATOR_STREET-Musterstrasse 1}
       STATIC_SERVER_VAR_OPERATOR_POSTAL_CODE: ${OPERATOR_POSTAL_CODE-12345}
@@ -42,10 +43,76 @@ services:
       STATIC_SERVER_VAR_OPERATOR_DATA_PROTECTION: ${OPERATOR_DATA_PROTECTION-}
       STATIC_SERVER_LOG_LEVEL: info
     read_only: true
-    ports:
-      - "127.0.0.1:${SITE_PORT:-3300}:3000"
     healthcheck:
       test: ["CMD", "/static-server", "healthcheck"]
       interval: 5s
       timeout: 3s
       retries: 10
+
+  # The reader permits HTTP only over loopback. Keep cvd on loopback inside the
+  # shared network namespace and expose only the public API to the gateway.
+  cvd:
+    profiles: [app]
+    image: ghcr.io/ostendorf-cloud/cv-api:0.2.0@sha256:ed7d585e51ec6c07f06c6a943f292c7d8a016b56d30764aadb46d5c602c6a8e9
+    read_only: true
+    environment:
+      CVD_LISTEN_ADDR: "127.0.0.1:8181"
+      CVD_DATA_DIR: /data
+      CVD_GITHUB_ENABLED: "false"
+      CVD_API_TOKENS_FILE: /readers
+    volumes:
+      - ./build/compose/readers:/readers:ro
+    healthcheck:
+      test: ["CMD", "/cvd", "healthcheck"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    profiles: [app]
+    image: simon-ostendorf-api:local
+    build:
+      context: .
+      dockerfile: build/api/Containerfile
+    network_mode: service:cvd
+    depends_on:
+      cvd:
+        condition: service_healthy
+    read_only: true
+    environment:
+      SIMON_OSTENDORF_API_CVD_URL: http://127.0.0.1:8181
+      SIMON_OSTENDORF_API_CVD_TOKEN_FILE: /run/secrets/cvd/token
+      SIMON_OSTENDORF_API_SHOW_SKILL_LEVELS: ${SHOW_SKILL_LEVELS-}
+    volumes:
+      # Made-up local fixture matching build/compose/readers.
+      - ./build/compose/cvd-token:/run/secrets/cvd/token:ro
+    healthcheck:
+      test: ["CMD", "/api", "healthcheck"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  gateway:
+    profiles: [app]
+    # One address for the site and the API, as the Ingress gives them in the cluster.
+    image: docker.io/library/caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    read_only: true
+    user: "65532:65532"
+    cap_drop: [ALL]
+    tmpfs:
+      - /data
+      - /config
+    ports:
+      - "127.0.0.1:${SITE_PORT:-3300}:3000"
+    volumes:
+      - ./build/compose/Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      site:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1:3000/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 3

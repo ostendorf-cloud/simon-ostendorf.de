@@ -2,7 +2,7 @@
 
 ## Set up
 
-Install [mise](https://mise.jdx.dev), then run `mise install` in the repository. It installs the pinned tools: Go, Node.js, pnpm, Task, Python, Helm and the others. A container engine (Docker or Podman) is needed for `task image`, `task up` and the checks that run the image.
+Install [mise](https://mise.jdx.dev), then run `mise install` in the repository. It installs the pinned tools: Go, Node.js, pnpm, Task, Python, Helm and the others. A container engine (Docker or Podman) is needed for `task dev`, `task image`, `task up` and the checks that run the image.
 
 ```sh
 task install:web   # install the web dependencies
@@ -11,9 +11,11 @@ task up            # the built image with test operator values on http://localho
 task               # list every task
 ```
 
+For `task dev`, Compose starts cvd and the API. Nuxt proxies `/api` to port 8080. For `task up`, Caddy serves both images on one origin. The local reader fixture is made up. Run `task reset` before switching modes. A plain site build enables the API unless `SIMON_OSTENDORF_CV_API` is set to an empty string.
+
 ## Checks
 
-`task check` runs every check in parallel. Each check is its own task `check:<name>` and CI runs the same task in its own job. Run `task check` before every push. `task fmt` formats the code, and `task generate` renders the chart README.
+`task check` runs every check in parallel. Each check is its own task `check:<name>` and CI runs the same task in its own job. Run `task check` before every push. `task fmt` formats the code, and `task generate` renders the chart README, API models and CV data.
 
 ## Commits
 

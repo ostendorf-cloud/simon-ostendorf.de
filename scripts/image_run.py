@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Starts the built image of the site the way it ships and checks what the file server writes.
 
-Three runs, each in a project of its own on a free port:
+Four runs in an isolated project on a free port:
 
 1. Test operator values for every field. The imprint and the privacy policy hold them, no
    placeholder is left, the headers of the file server are there, and Chromium loads the site
@@ -9,7 +9,8 @@ Three runs, each in a project of its own on a free port:
    rented hosting, server logs, Cloudflare and mail.
 2. The same values with optional ones empty. Their lines are gone from the pages, and the CV page
    shows the skills without a level. The optional privacy blocks are absent.
-3. A required value missing. The server refuses to start.
+3. The site disables the CV API and makes no service request.
+4. A required value missing. The server refuses to start.
 
 It stops everything afterwards and runs next to `task up`.
 
@@ -261,14 +262,16 @@ class Steps:
 
 
 def check_image(steps: Steps, sleep: Callable[[float], None] = time.sleep) -> int:
-    """Runs the three runs and returns the exit code."""
+    """Runs the four runs and returns the exit code."""
     emptied = tuple(EMPTIED)
     try:
-        for label, values, gone in (
-            ("with every value", OPERATOR, ()),
-            ("with optional values empty", OPERATOR, emptied),
+        for label, values, gone, api in (
+            ("with every value", OPERATOR, (), "true"),
+            ("with optional values empty", OPERATOR, emptied, "true"),
+            ("without the CV service", OPERATOR, emptied, ""),
         ):
             env = environment(values, gone)
+            env["CV_API"] = api
             if steps.up(env) != 0:
                 print(f"image_run: the image did not start {label}", file=sys.stderr)
                 return 1
@@ -312,7 +315,12 @@ def real_steps(compose: str) -> Steps:
         except urllib.error.HTTPError as error:
             return error.code, dict(error.headers), error.read().decode()
 
+    enabled = False
+    variants: set[bytes] = set()
+
     def up(env: dict[str, str]) -> int:
+        nonlocal enabled
+        enabled = bool(env["CV_API"])
         return subprocess.run(
             [*base, "up", "--build", "--detach"],
             check=False,
@@ -323,10 +331,29 @@ def real_steps(compose: str) -> Steps:
         problems = site_problems(fetch)
         for problem in problems:
             print(f"image_run: {problem}", file=sys.stderr)
+        if enabled and not problems:
+            return fetch("/api/v1/cv?lang=en")[0] == 200
         return not problems
 
     def legal(emptied: tuple[str, ...]) -> list[str]:
-        return legal_problems(fetch, OPERATOR, emptied)
+        problems = legal_problems(fetch, OPERATOR, emptied)
+        if enabled:
+            data = json.loads(fetch("/api/v1/cv?lang=en")[2])
+            if not data["skills"] or any(
+                ("level" in skill) == bool(emptied) for skill in data["skills"]
+            ):
+                problems.append("wrong skill levels in JSON")
+            url = f"http://127.0.0.1:{port}/api/v1/cv.pdf?lang=en"
+            with urllib.request.urlopen(url, timeout=10) as response:  # noqa: S310
+                pdf = response.read()
+                if (
+                    response.headers.get_content_type() != "application/pdf"
+                    or not pdf.startswith(b"%PDF-")
+                    or pdf in variants
+                ):
+                    problems.append("missing PDF or identical skill variants")
+                variants.add(pdf)
+        return problems
 
     def browser(emptied: tuple[str, ...]) -> bool:
         command = [
@@ -339,6 +366,7 @@ def real_steps(compose: str) -> Steps:
         env = {
             **process_env(OPERATOR),
             **environment(OPERATOR, emptied, port),
+            "CV_API": "true" if enabled else "",
             "GONE_LABELS": json.dumps(gone),
         }
         return subprocess.run(command, check=False, env=env).returncode == 0
