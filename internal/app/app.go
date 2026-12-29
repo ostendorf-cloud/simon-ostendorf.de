@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
-// Package app owns the refresh loop and listeners.
+// Package app starts the refresh loop and the listeners.
 package app
 
 import (
@@ -12,6 +12,7 @@ import (
 
 	"github.com/ostendorf-cloud/simon-ostendorf.de/internal/config"
 	"github.com/ostendorf-cloud/simon-ostendorf.de/internal/httpserver"
+	"github.com/ostendorf-cloud/simon-ostendorf.de/internal/refresh"
 )
 
 // Run starts the listeners and stops them when the context ends.
@@ -27,16 +28,7 @@ func Run(ctx context.Context) error {
 	}
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	go func() {
-		for {
-			service.Refresh(ctx)
-			select {
-			case <-ctx.Done():
-				return
-			case <-time.After(cfg.Reader.RefreshInterval):
-			}
-		}
-	}()
+	go refresh.Run(ctx, cfg.Reader.RefreshInterval, service.Refresh)
 	failures := make(chan error, 2)
 	start := func(addr string, h http.Handler) *http.Server {
 		srv := &http.Server{Addr: addr, Handler: h, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: time.Minute}
@@ -46,7 +38,7 @@ func Run(ctx context.Context) error {
 	servers := []*http.Server{start(cfg.Listen, service)}
 	if cfg.Metrics != "" {
 		mux := http.NewServeMux()
-		mux.HandleFunc("GET /metrics", service.Metrics)
+		mux.Handle("GET /metrics", service.Metrics())
 		servers = append(servers, start(cfg.Metrics, mux))
 	}
 	select {

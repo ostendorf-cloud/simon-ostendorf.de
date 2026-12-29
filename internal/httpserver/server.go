@@ -5,6 +5,7 @@ package httpserver
 
 import (
 	"context"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
@@ -12,6 +13,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -34,12 +36,11 @@ type (
 	documents map[string]document
 	// Server holds the public cache and refresh statistics.
 	Server struct {
-		reader                  *cv.Reader
-		levels                  bool
-		log                     *slog.Logger
-		current                 atomic.Pointer[documents]
-		requests, success, fail atomic.Uint64
-		last                    atomic.Int64
+		reader  *cv.Reader
+		levels  bool
+		log     *slog.Logger
+		current atomic.Pointer[documents]
+		metrics *metrics
 	}
 )
 
@@ -52,18 +53,22 @@ func New(cfg cv.Config, log *slog.Logger) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Server{reader: reader, levels: *cfg.SkillLevels, log: log}, nil
+	return &Server{reader: reader, levels: *cfg.SkillLevels, log: log, metrics: newMetrics()}, nil
 }
 
-// Refresh publishes both formats together. The next interval retries a failed round.
-func (s *Server) Refresh(ctx context.Context) {
+// Refresh publishes both formats together and reports whether it did. A failed round keeps the
+// last good answer. The errors of the reader hold no credential and no response body.
+func (s *Server) Refresh(ctx context.Context) bool {
 	if err := s.update(ctx); err != nil {
-		s.fail.Add(1)
-		s.log.WarnContext(ctx, "CV refresh failed")
-		return
+		if ctx.Err() == nil {
+			s.metrics.refreshes.WithLabelValues("failure").Inc()
+			s.log.WarnContext(ctx, "CV refresh failed", "error", err)
+		}
+		return false
 	}
-	s.last.Store(time.Now().Unix())
-	s.success.Add(1)
+	s.metrics.lastSuccess.SetToCurrentTime()
+	s.metrics.refreshes.WithLabelValues("success").Inc()
+	return true
 }
 
 func (s *Server) update(ctx context.Context) error {
@@ -74,7 +79,7 @@ func (s *Server) update(ctx context.Context) error {
 	for _, lang := range []string{"de", "en"} {
 		snapshot, ok := s.reader.Snapshot(lang)
 		if !ok {
-			return fmt.Errorf("missing snapshot")
+			return fmt.Errorf("missing snapshot for %s", lang)
 		}
 		data, err := json.Marshal(snapshot.CV)
 		if err != nil {
@@ -89,7 +94,7 @@ func (s *Server) update(ctx context.Context) error {
 		w := httptest.NewRecorder()
 		s.reader.Handler().ServeHTTP(w, httptest.NewRequestWithContext(ctx, "GET", "/cv.pdf?lang="+lang, nil))
 		if w.Code != 200 {
-			return fmt.Errorf("missing PDF")
+			return fmt.Errorf("missing PDF for %s", lang)
 		}
 		next["/v1/cv.pdf"+lang] = encode(w.Body.Bytes())
 	}
@@ -97,19 +102,10 @@ func (s *Server) update(ctx context.Context) error {
 	return nil
 }
 
-// Metrics writes the Prometheus text representation.
-func (s *Server) Metrics(w http.ResponseWriter, _ *http.Request) {
-	w.Header().Set("Content-Type", "text/plain; version=0.0.4")
-	_, _ = fmt.Fprintf(w, `simon_ostendorf_api_requests_total %d
-simon_ostendorf_api_refreshes_total{result="success"} %d
-simon_ostendorf_api_refreshes_total{result="failure"} %d
-simon_ostendorf_api_last_success_timestamp_seconds %d
-`, s.requests.Load(), s.success.Load(), s.fail.Load(), s.last.Load())
-}
-
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	start := time.Now()
-	id := s.requests.Add(1)
+	id := requestID(r.Header.Get("X-Request-ID"))
+	w.Header().Set("X-Request-ID", id)
 	path := strings.TrimPrefix(r.URL.Path, "/api/")
 	if path != r.URL.Path {
 		path = "/" + path
@@ -120,7 +116,33 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		path = "unknown"
 	}
 	status := respond(w, r, path, s.current.Load())
-	s.log.InfoContext(r.Context(), "request", "request_id", id, "method", r.Method, "path", path, "status", status, "duration", time.Since(start))
+	took := time.Since(start)
+	s.metrics.observe(path, r.Method, status, took)
+	s.log.Log(r.Context(), requestLevel(path, status), "request", "request_id", id, "method", r.Method, "path", path, "status", status, "duration_ms", took.Milliseconds())
+}
+
+var validRequestID = regexp.MustCompile(`^[a-zA-Z0-9._-]{1,64}$`)
+
+// requestID keeps a well-formed ID of the proxy in front, so its log lines match. Otherwise it
+// makes a random one.
+func requestID(sent string) string {
+	if validRequestID.MatchString(sent) {
+		return sent
+	}
+	return rand.Text()
+}
+
+func requestLevel(path string, status int) slog.Level {
+	switch {
+	case status == http.StatusServiceUnavailable:
+		return slog.LevelWarn
+	case status >= 500:
+		return slog.LevelError
+	case path == "/healthz" || path == "/readyz":
+		return slog.LevelDebug
+	default:
+		return slog.LevelInfo
+	}
 }
 
 func respond(w http.ResponseWriter, r *http.Request, path string, docs *documents) int {
