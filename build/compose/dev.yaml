@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
 services:
-  cvd:
+  api:
     ports:
       - "127.0.0.1:8080:8080"

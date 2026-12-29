@@ -10,7 +10,7 @@
 
 :3000 {
 	handle_path /api/* {
-		reverse_proxy cvd:8080
+		reverse_proxy api:8080
 	}
 
 	handle {

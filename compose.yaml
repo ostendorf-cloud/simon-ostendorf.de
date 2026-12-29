@@ -49,11 +49,16 @@ services:
       timeout: 3s
       retries: 10
 
-  # The reader permits HTTP only over loopback. Keep cvd on loopback inside the
-  # shared network namespace and expose only the public API to the gateway.
+  # The API reads cvd over plain HTTP only on loopback, so both share one network. The API owns it:
+  # when cvd stops, the API stays reachable and serves its last good answer. The API starts first
+  # and retries until cvd answers.
   cvd:
     profiles: [app]
     image: ghcr.io/ostendorf-cloud/cv-api:0.2.0@sha256:ed7d585e51ec6c07f06c6a943f292c7d8a016b56d30764aadb46d5c602c6a8e9
+    network_mode: service:api
+    depends_on:
+      api:
+        condition: service_healthy
     read_only: true
     environment:
       CVD_LISTEN_ADDR: "127.0.0.1:8181"
@@ -74,11 +79,11 @@ services:
     build:
       context: .
       dockerfile: build/api/Containerfile
-    network_mode: service:cvd
-    depends_on:
-      cvd:
-        condition: service_healthy
+      args:
+        VERSION: ${VERSION:-dev}
+        REVISION: ${REVISION:-unknown}
     read_only: true
+    cap_drop: [ALL]
     environment:
       SIMON_OSTENDORF_API_CVD_URL: http://127.0.0.1:8181
       SIMON_OSTENDORF_API_CVD_TOKEN_FILE: /run/secrets/cvd/token

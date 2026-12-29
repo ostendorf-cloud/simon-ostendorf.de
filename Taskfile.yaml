@@ -259,7 +259,7 @@ tasks:
     vars:
       SITE_PORT: '{{.SITE_PORT | default "3300"}}'
     cmds:
-      - "{{.COMPOSE}} -f compose.yaml -f build/compose/dev.yaml --profile app up --build --detach api"
+      - "{{.COMPOSE}} -f compose.yaml -f build/compose/dev.yaml --profile app up --build --detach api cvd"
       - pnpm --filter @simon-ostendorf/site exec nuxt dev --host 127.0.0.1 --port {{.SITE_PORT}}
 
   generate:cv:

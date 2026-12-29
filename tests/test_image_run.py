@@ -247,6 +247,17 @@ class CheckImageTest(unittest.TestCase):
             (root / "compose.yaml").read_text(),
         )
 
+    def test_the_api_stays_reachable_when_cvd_stops(self) -> None:
+        root = Path(__file__).resolve().parents[1]
+        compose = (root / "compose.yaml").read_text(encoding="utf-8")
+        cvd = compose.split("\n  cvd:\n")[1].split("\n  api:\n")[0]
+        self.assertIn("network_mode: service:api", cvd)
+        self.assertEqual(compose.count("network_mode:"), 1)
+        caddyfile = (root / "build/compose/Caddyfile").read_text(encoding="utf-8")
+        self.assertIn("reverse_proxy api:8080", caddyfile)
+        dev = (root / "build/compose/dev.yaml").read_text(encoding="utf-8")
+        self.assertIn("  api:\n    ports:", dev)
+
     def run_check(self, fake: Fake) -> int:
         return image_run.check_image(fake.steps(), sleep=lambda _seconds: None)
 

@@ -335,6 +335,17 @@ def real_steps(compose: str) -> Steps:
             return fetch("/api/v1/cv?lang=en")[0] == 200
         return not problems
 
+    def outage_problems() -> list[str]:
+        """Stops cvd. The API keeps its last good answer, and the browser check runs without cvd."""
+        stop = [*base, "stop", "cvd"]
+        if subprocess.run(stop, check=False, env=os.environ).returncode != 0:
+            return ["cvd did not stop"]
+        try:
+            status = fetch("/api/v1/cv?lang=en")[0]
+        except OSError as error:
+            return [f"the API is gone without cvd: {error}"]
+        return [] if status == 200 else [f"the API answers {status} without cvd"]
+
     def legal(emptied: tuple[str, ...]) -> list[str]:
         problems = legal_problems(fetch, OPERATOR, emptied)
         if enabled:
@@ -353,6 +364,7 @@ def real_steps(compose: str) -> Steps:
                 ):
                     problems.append("missing PDF or identical skill variants")
                 variants.add(pdf)
+            problems.extend(outage_problems())
         return problems
 
     def browser(emptied: tuple[str, ...]) -> bool:
