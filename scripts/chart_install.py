@@ -155,7 +155,6 @@ def setup_steps(engine: str, name: str, archive_dir: str, port: int) -> list[Ste
     """The cluster, the image and the namespace."""
     kubeconfig = str(Path(archive_dir) / "kubeconfig")
     kubectl = ["kubectl", "--kubeconfig", kubeconfig]
-    archive = str(Path(archive_dir) / "site.tar")
     return [
         Step("start the cluster", cluster_command(engine, name, port)),
         Step(
@@ -170,11 +169,11 @@ def setup_steps(engine: str, name: str, archive_dir: str, port: int) -> list[Ste
             [*kubectl, "wait", "--for=condition=Ready", "node", "--all", "--timeout=10s"],
             retries=30,
         ),
-        *load_image(engine, name, archive, BUILT_IMAGE, IMAGE),
+        *load_image(engine, name, archive_dir, BUILT_IMAGE, IMAGE),
         *load_image(
             engine,
             name,
-            archive,
+            archive_dir,
             "simon-ostendorf-api:local",
             "localhost/simon-ostendorf-api:local",
         ),
@@ -182,11 +181,15 @@ def setup_steps(engine: str, name: str, archive_dir: str, port: int) -> list[Ste
     ]
 
 
-def load_image(engine: str, name: str, archive: str, built: str, image: str) -> list[Step]:
+def load_image(engine: str, name: str, archive_dir: str, built: str, image: str) -> list[Step]:
+    """Copies one image into the cluster. Each image has its own archive, because `podman save`
+    refuses a file that already holds an image."""
+    file = f"{built.partition(':')[0]}.tar"
+    archive = str(Path(archive_dir) / file)
     return [
         Step(f"tag {image}", [engine, "tag", built, image]),
         Step(f"save {image}", save_command(engine, image, archive, platform.machine())),
-        Step(f"copy {image}", [engine, "cp", archive, f"{name}:/tmp/site.tar"]),
+        Step(f"copy {image}", [engine, "cp", archive, f"{name}:/tmp/{file}"]),
         Step(
             f"import {image}",
             [
@@ -198,7 +201,7 @@ def load_image(engine: str, name: str, archive: str, built: str, image: str) -> 
                 "k8s.io",
                 "images",
                 "import",
-                "/tmp/site.tar",
+                f"/tmp/{file}",
             ],
         ),  # fmt: skip
     ]

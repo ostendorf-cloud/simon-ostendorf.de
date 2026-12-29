@@ -103,6 +103,17 @@ class RunInstallTest(unittest.TestCase):
         self.assertTrue(any("tag simon-ostendorf-api:local" in command for command in flat))
         self.assertTrue(flat[-1].startswith("docker rm --force --volumes c1"))
 
+    def test_each_image_has_its_own_archive(self) -> None:
+        recorder = Recorder()
+        self.assertEqual(recorder.go("podman"), 0)
+        saved = [c[c.index("--output") + 1] for c in recorder.commands if c[1] == "save"]
+        copied = [c[2] for c in recorder.commands if c[1] == "cp"]
+        imported = [c[-1] for c in recorder.commands if "import" in c]
+        self.assertEqual(len(saved), 2)
+        self.assertEqual(len(set(saved)), 2)
+        self.assertEqual(copied, saved)
+        self.assertEqual(imported, [f"/tmp/{Path(path).name}" for path in saved])
+
     def test_the_install_without_operator_values_is_refused_first(self) -> None:
         recorder = Recorder()
         recorder.go()
