@@ -23,7 +23,7 @@ function newestOpenTitle(): string {
   const open = cv.experience
     .filter((entry) => entry.end === null)
     .sort((a, b) => (a.start < b.start ? 1 : -1))
-  return open[0]!.title
+  return (open[0] ?? cv.experience.sort((a, b) => b.start.localeCompare(a.start))[0]!).title
 }
 
 async function useTheme(page: Page, theme: (typeof themes)[number]) {
@@ -348,8 +348,10 @@ for (const { code } of locales) {
       const data = JSON.parse(readFileSync(new URL(`../data/cv/cv.${lang}.json`, import.meta.url), 'utf8'))
       await page.route('**/api/v1/cv*', (route) => {
         if (failure === 'offline') return route.abort()
-        if (failure === 'language')
-          return route.fulfill({ json: { ...data, language: lang === 'de' ? 'en' : 'de', experience: [] } })
+        if (failure === 'language') {
+          data.experience[0].title = 'Wrong language'
+          return route.fulfill({ json: { ...data, language: lang === 'de' ? 'en' : 'de' } })
+        }
         return route.fulfill({
           status: failure === '503' ? 503 : failure === 'html' ? 404 : 200,
           contentType: 'text/html',
@@ -362,6 +364,23 @@ for (const { code } of locales) {
       await expect(page.locator('a[download]')).toHaveCount(0)
     })
   }
+  test(code + ' makes no API requests when disabled', async ({ page }) => {
+    const calls: string[] = []
+    page.on('request', (req) => {
+      if (new URL(req.url()).pathname.startsWith('/api/')) calls.push(req.method())
+    })
+    await page.route('**/' + code + '/cv', async (route) => {
+      const response = await route.fetch()
+      const html = await response.text()
+      const disabled = html.replace('cvApi:"true"', 'cvApi:""')
+      expect(disabled).not.toEqual(html)
+      await route.fulfill({ response, body: disabled })
+    })
+    await page.goto('/' + code + '/cv', { waitUntil: 'networkidle' })
+    await expect(page.locator('#experience')).toBeVisible()
+    await expect(page.locator('a[download]')).toHaveCount(0)
+    expect(calls).toEqual([])
+  })
   test.describe(code + ' static CV', () => {
     test.use({ javaScriptEnabled: false })
     test('works without scripts', async ({ page }) => {

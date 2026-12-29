@@ -180,7 +180,13 @@ it('accepts a CV without skill levels and refuses incomplete or mismatched answe
   const cv = { ...cvFor('de-DE'), skills: [{ id: 'one', name: 'One', category: 'other' }] }
   expect(validCv(cv, 'de')).toBe(true)
   expect(validCv(cv, 'en')).toBe(false)
-  for (const change of [{ schema_version: 2 }, { projects: null }, { experience: [] }])
+  for (const change of [
+    { schema_version: 2 },
+    { projects: null },
+    { experience: [] },
+    { experience: [{ id: 'one', start: 'invalid', end: null }] },
+    { projects: [{ id: 'one', links: [null] }] },
+  ])
     expect(validCv({ ...cv, ...change }, 'de')).toBe(false)
   expect(knownState('future')).toBe(false)
 })

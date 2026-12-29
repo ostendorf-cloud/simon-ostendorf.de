@@ -169,8 +169,12 @@ export function knownState(state?: string): state is ProjectState {
   return ['active', 'maintained', 'archived', 'in_development'].includes(state ?? '')
 }
 
+function validMonth(value: unknown): boolean {
+  return typeof value === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(value)
+}
+
 export function validCv(value: unknown, lang: string): value is Cv {
-  const cv = value as Partial<Cv> | null
+  const cv = value as Cv | null
   return (
     cv?.schema_version === 1 &&
     cv.language === lang &&
@@ -184,6 +188,24 @@ export function validCv(value: unknown, lang: string): value is Cv {
       cv.skill_categories,
       cv.projects,
       cv.languages,
-    ].every((list) => Array.isArray(list) && list.every((item) => item && typeof item.id === 'string'))
+    ].every((list) => Array.isArray(list) && list.every((item) => item && typeof item.id === 'string')) &&
+    [...cv.experience, ...cv.education].every(
+      (entry) => validMonth(entry.start) && (entry.end === null || validMonth(entry.end)),
+    ) &&
+    cv.certificates.every(
+      (entry) => validMonth(entry.issued) && (entry.valid_until === null || validMonth(entry.valid_until)),
+    ) &&
+    cv.projects.every(
+      (project) =>
+        project.links == null ||
+        (Array.isArray(project.links) &&
+          project.links.every(
+            (link) =>
+              link &&
+              linkTypes.includes(link.type) &&
+              typeof link.url === 'string' &&
+              /^https?:\/\//i.test(link.url),
+          )),
+    )
   )
 }
