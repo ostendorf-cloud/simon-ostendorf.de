@@ -16,11 +16,11 @@
 
 ## ✨ What it is
 
-A static site in German and English with four pages: a home page with links to ostendorf.dev and ostendorf.tech, the CV, the imprint and the privacy policy. The other sites of the owner link their footers here, so the legal text exists once.
+A site in German and English with four pages: a home page with links to ostendorf.dev and ostendorf.tech, the CV, the imprint and the privacy policy. The pages are static files. An optional small service adds the current CV and its PDF. The other sites of the owner link their footers here, so the legal text exists once.
 
 - The German text of the legal pages is binding. The English text is a translation.
 - The privacy policy has one section for each other site. A new site is one file and one line (see [CONTRIBUTING](CONTRIBUTING.md)).
-- The CV reads a copy of the website data of [ostendorf-cloud/cv](https://github.com/ostendorf-cloud/cv) in `apps/site/data/cv`, at build time. The page requests nothing from another service. See [CONTRIBUTING](CONTRIBUTING.md) to update it.
+- The build renders both CV languages from the pinned [CV release](https://github.com/ostendorf-cloud/cv). With the optional API, the browser checks this site for current data and a downloadable PDF. Without JavaScript or the service, the built pages still show the full web CV.
 - The addresses `/`, `/cv`, `/imprint` and `/privacy` never change. They lead to the page in the language of the visitor, from the stored choice or the language of the browser, and offer both languages without a script.
 - The site sets no cookie and uses no tracking. It stores the color mode and the language in the local storage of the browser after you choose them. The language switch writes `ui-locale`. If you chose a language on an earlier version, the start pages use your browser language until you choose again.
 - The name and address of the operator are not in this repository. The deployment sets them when the container starts.
@@ -53,6 +53,24 @@ The following image settings control the privacy policy. All four are off by def
 Choose only one hosting setting. Without either one, the privacy policy omits the hosting and server log sections.
 
 The CV page hides the level of each skill by default. The levels of languages always show. Any non-empty value of `STATIC_SERVER_VAR_SHOW_SKILL_LEVELS` shows the levels of the skills, also `false`, so leave it unset or empty to hide them. In the chart the value is `showSkillLevels: true`.
+
+## 📇 CV service
+
+Enable `api.enabled` in the chart and set `api.cvdUrl` and `api.cvdTokenSecretName`. The chart sets `STATIC_SERVER_VAR_CV_API` for the site. Outside Helm, leave this variable empty unless the same host routes `/api` to the service. Any non-empty value enables the browser requests. The site image defaults to off.
+
+The service refreshes both languages together and keeps the last successful response if a refresh fails. It retries after one second, then with growing pauses of up to a minute. The JSON at `/api/v1/cv?lang=de` omits contact details and references. The download at `/api/v1/cv.pdf?lang=en` includes the contact block. Both accept `de` and `en`. The chart applies `showSkillLevels` to the page, JSON and PDF together.
+
+The image `ghcr.io/ostendorf-cloud/simon-ostendorf-api` runs `serve`. Prefix these variables with `SIMON_OSTENDORF_API_`.
+
+| Variable | Value |
+| --- | --- |
+| `CVD_URL` | Required HTTPS origin. Local development uses HTTP on loopback. |
+| `CVD_TOKEN_FILE` | Required path to the mounted reader credential. Restart after rotation. A plain `CVD_TOKEN` stops startup. |
+| `CVD_REFRESH_INTERVAL` | Default `10m`, between `1m` and `24h`. |
+| `SHOW_SKILL_LEVELS` | Empty hides skill levels. Any other value shows them. |
+| `LISTEN_ADDR` | Default `:8080`. Health checks use `/healthz` and `/readyz` even while cvd is offline. |
+| `METRICS_ADDR` | Optional separate listener for `/metrics`. |
+| `LOG_LEVEL` | Default `info`. |
 
 ## 🔒 Security
 

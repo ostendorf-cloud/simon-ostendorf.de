@@ -48,6 +48,7 @@ try {
   })
   page.on('request', (request) => {
     const url = request.url()
+    if (!process.env.CV_API && url.startsWith(at('/api/'))) problems.push('Disabled CV service was called')
     if (!url.startsWith('data:') && !url.startsWith('blob:') && new URL(url).origin !== origin) {
       problems.push(`request to another origin: ${url}`)
     }
@@ -188,6 +189,9 @@ try {
   const checkCv = async (locale: string, where: string) => {
     await page.locator('#skills li').first().waitFor({ timeout: 10_000 })
     await page.waitForLoadState('networkidle')
+    const link = page.locator('a[download]')
+    if (process.env.CV_API) await link.waitFor({ timeout: 10000 })
+    else if (await link.count()) problems.push('PDF link visible without API')
     const file = new URL(`../data/cv/cv.${locale.slice(0, 2)}.json`, import.meta.url)
     const messages = new URL(`../i18n/locales/${locale}.json`, import.meta.url)
     const data = JSON.parse(readFileSync(file, 'utf8')) as { skills: unknown[] }

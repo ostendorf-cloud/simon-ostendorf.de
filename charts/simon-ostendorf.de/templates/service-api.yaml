@@ -1,0 +1,18 @@
+{{- /* SPDX-License-Identifier: Apache-2.0 */ -}}
+{{- if .Values.api.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "site.apiFullname" . }}
+  labels:
+    {{- include "site.apiLabels" . | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "site.apiSelectorLabels" . | nindent 4 }}
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      protocol: TCP
+{{- end }}

@@ -24,6 +24,8 @@ export interface Settings {
   basePath: string
   /** Shows the level of each skill on the CV page. Any non-empty value shows the levels. */
   showSkillLevels: string
+  /** Loads the current CV and offers the PDF from the CV service below /api. Any non-empty value turns it on. */
+  cvApi: string
 }
 
 const defaults: Settings = {
@@ -33,6 +35,7 @@ const defaults: Settings = {
   privacyUrl: 'https://simon-ostendorf.de/privacy',
   basePath: '',
   showSkillLevels: '',
+  cvApi: 'true',
 }
 
 // The environment variable of each setting.
@@ -42,12 +45,13 @@ export const variables: Record<keyof Settings, string> = {
   imprintUrl: 'SIMON_OSTENDORF_IMPRINT_URL',
   privacyUrl: 'SIMON_OSTENDORF_PRIVACY_URL',
   basePath: 'SIMON_OSTENDORF_SITE_BASE',
+  cvApi: 'SIMON_OSTENDORF_CV_API',
   showSkillLevels: 'SIMON_OSTENDORF_SHOW_SKILL_LEVELS',
 }
 
 // A setting that may be empty, and a setting that is a plain value and no address.
 const optional: (keyof Settings)[] = ['imprintUrl', 'privacyUrl', 'basePath', 'showSkillLevels']
-const plain: (keyof Settings)[] = ['basePath', 'showSkillLevels']
+const plain: (keyof Settings)[] = ['cvApi', 'basePath', 'showSkillLevels']
 
 /** Checks that a value is an http or https address and returns it without a trailing slash. */
 export function normalizeUrl(name: string, value: string): string {
@@ -75,7 +79,7 @@ export function readSettings(env: Record<string, string | undefined>): Settings 
     if (!value && optional.includes(key)) {
       result[key] = defaults[key]
     } else if (plain.includes(key)) {
-      result[key] = value ?? ''
+      result[key] = value ?? defaults[key]
     } else {
       result[key] = normalizeUrl(name, value || defaults[key])
     }

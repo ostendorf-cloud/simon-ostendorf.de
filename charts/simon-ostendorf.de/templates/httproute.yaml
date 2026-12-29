@@ -14,6 +14,21 @@ spec:
   hostnames:
     - {{ .Values.ingressHost | quote }}
   rules:
+{{- if .Values.api.enabled }}
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /api
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            path:
+              type: ReplacePrefixMatch
+              replacePrefixMatch: /
+      backendRefs:
+        - name: {{ include "site.apiFullname" . }}
+          port: 8080
+{{- end }}
     - matches:
         - path:
             type: PathPrefix

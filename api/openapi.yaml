@@ -1,0 +1,345 @@
+# SPDX-License-Identifier: Apache-2.0
+openapi: 3.0.3
+info:
+  title: Public CV
+  version: 1.0.0
+servers:
+- url: /api
+paths:
+  /v1/cv:
+    get:
+      operationId: getCv
+      summary: Read the public CV
+      description: Supports HEAD and conditional requests with If-None-Match. Only
+        lang is accepted.
+      parameters:
+      - name: lang
+        required: true
+        schema:
+          type: string
+          enum:
+          - de
+          - en
+        example: de
+        in: query
+      responses:
+        '200':
+          description: Cached document
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cv'
+        '304':
+          description: Unchanged
+        default:
+          description: Request failed
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /v1/cv.pdf:
+    get:
+      operationId: getCvPdf
+      summary: Download the CV with contact details
+      description: Supports HEAD and conditional requests with If-None-Match. Only
+        lang is accepted.
+      parameters:
+      - name: lang
+        required: true
+        schema:
+          type: string
+          enum:
+          - de
+          - en
+        example: de
+        in: query
+      responses:
+        '200':
+          description: Cached document
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '304':
+          description: Unchanged
+        default:
+          description: Request failed
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+components:
+  schemas:
+    Cv:
+      type: object
+      description: Public fields of the CV.
+      required:
+      - schema_version
+      - language
+      - experience
+      - education
+      - certificates
+      - skills
+      - projects
+      - languages
+      - skill_categories
+      properties:
+        schema_version:
+          type: integer
+          example: 1
+        language:
+          type: string
+          enum:
+          - de
+          - en
+        experience:
+          type: array
+          items:
+            $ref: '#/components/schemas/Experience'
+        education:
+          type: array
+          items:
+            $ref: '#/components/schemas/Education'
+        certificates:
+          type: array
+          items:
+            $ref: '#/components/schemas/Certificate'
+        skills:
+          type: array
+          items:
+            $ref: '#/components/schemas/Skill'
+        projects:
+          type: array
+          items:
+            $ref: '#/components/schemas/Project'
+        languages:
+          type: array
+          items:
+            $ref: '#/components/schemas/Language'
+        skill_categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/SkillCategory'
+    Experience:
+      type: object
+      required:
+      - id
+      - employer
+      - title
+      - start
+      - end
+      - summary
+      - location
+      - employment_type
+      properties:
+        id:
+          type: string
+          example: example-employer-engineer
+        employer:
+          type: string
+          example: Example Employer
+        title:
+          type: string
+          example: Engineer
+        start:
+          type: string
+          description: YYYY-MM
+          example: 2024-01
+        end:
+          type: string
+          nullable: true
+          description: YYYY-MM. Null while the role goes on.
+          example: 2025-06
+        summary:
+          type: string
+          nullable: true
+        location:
+          type: string
+          nullable: true
+          example: Remote
+        employment_type:
+          type: string
+          nullable: true
+          example: Full-time
+    Education:
+      type: object
+      required:
+      - id
+      - institution
+      - degree
+      - start
+      - end
+      - summary
+      - grade
+      properties:
+        id:
+          type: string
+        institution:
+          type: string
+        degree:
+          type: string
+        start:
+          type: string
+          description: YYYY-MM
+        end:
+          type: string
+          nullable: true
+        summary:
+          type: string
+          nullable: true
+        grade:
+          type: string
+          nullable: true
+    Certificate:
+      type: object
+      required:
+      - id
+      - name
+      - issuer
+      - issued
+      - valid_until
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        issuer:
+          type: string
+        issued:
+          type: string
+          description: YYYY-MM
+        valid_until:
+          type: string
+          nullable: true
+          description: YYYY-MM. Null when the certificate does not expire.
+    Level:
+      type: string
+      description: The four step scale of skills and languages.
+      enum:
+      - familiar
+      - working
+      - proficient
+      - expert
+      example: proficient
+    Skill:
+      type: object
+      required:
+      - id
+      - name
+      - category
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        category:
+          type: string
+          description: The id of a skill category.
+        level:
+          $ref: '#/components/schemas/Level'
+    SkillCategory:
+      type: object
+      description: A group of skills. The list is in display order.
+      required:
+      - id
+      - name
+      - order
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        order:
+          type: integer
+          nullable: true
+    Project:
+      type: object
+      required:
+      - id
+      - github_repo
+      - description
+      - category
+      - state
+      - emoji
+      - name
+      properties:
+        id:
+          type: string
+        github_repo:
+          type: string
+          description: The repository, spelled owner/name.
+          example: ostendorf-cloud/cv
+        description:
+          type: string
+        category:
+          type: string
+          description: The heading the project is listed under.
+        emoji:
+          type: string
+          nullable: true
+        name:
+          type: string
+          description: The display name of the project. The same in every language.
+        summary:
+          type: string
+          description: A short text in the language of the document.
+        links:
+          type: array
+          description: Typed links of the project. The same in every language.
+          items:
+            type: object
+            required:
+            - type
+            - url
+            properties:
+              type:
+                type: string
+                enum:
+                - repository
+                - docs
+                - website
+              url:
+                type: string
+                format: uri
+        state:
+          type: string
+          description: How far the project is. The same in every language.
+          enum:
+          - active
+          - maintained
+          - in_development
+          - archived
+    Language:
+      type: object
+      required:
+      - id
+      - name
+      - level
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        level:
+          $ref: '#/components/schemas/Level'
+    Problem:
+      type: object
+      required:
+      - code
+      - status
+      - detail
+      properties:
+        status:
+          type: integer
+        detail:
+          type: string
+        code:
+          type: string
+          enum:
+          - invalid_request
+          - not_found
+          - method_not_allowed
+          - data_unavailable
+          - pdf_unavailable
+          - internal_error

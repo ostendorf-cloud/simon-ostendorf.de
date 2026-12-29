@@ -54,7 +54,6 @@
       "title": "CV | Simon Ostendorf",
       "description": "The curriculum vitae of Simon Ostendorf: experience, education, certificates, skills, projects and languages."
     },
-    "print": "Print",
     "sections": {
       "experience": "Experience",
       "education": "Education",
@@ -83,14 +82,16 @@
     "state": {
       "active": "Active",
       "maintained": "Maintained",
-      "archived": "Archived"
+      "archived": "Archived",
+      "in_development": "In development"
     },
     "link": {
       "repository": "Repository",
-      "demo": "Demo",
       "website": "Website",
       "docs": "Documentation"
-    }
+    },
+    "pdf": "PDF",
+    "download": "Download CV as PDF"
   },
   "legal": {
     "missing": "The details of the operator are missing."

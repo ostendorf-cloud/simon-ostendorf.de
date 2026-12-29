@@ -14,6 +14,30 @@ helm install simon-ostendorf oci://ghcr.io/ostendorf-cloud/charts/simon-ostendor
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | affinity | object | `{}` | Affinity. |
+| api | object | `{"affinity":{},"cvdRefreshInterval":"10m","cvdTokenSecretKey":"token","cvdTokenSecretName":"","cvdUrl":"","enabled":false,"extraEnv":[],"hardeningEnabled":true,"imageDigest":"","imagePullPolicy":"IfNotPresent","imageRepository":"ghcr.io/ostendorf-cloud/simon-ostendorf-api","imageTag":"","logLevel":"info","metricsEnabled":false,"networkPolicyCvdTo":[],"nodeSelector":{},"podAnnotations":{},"podLabels":{},"podSecurityContext":{},"replicaCount":1,"resources":{},"securityContext":{},"tolerations":[]}` | Optional CV service. |
+| api.affinity | object | `{}` | Affinity. |
+| api.cvdRefreshInterval | string | `"10m"` | Time between refreshes, from 1m to 24h. |
+| api.cvdTokenSecretKey | string | `"token"` | Key in the reader Secret. |
+| api.cvdTokenSecretName | string | `""` | Secret holding the reader credential. |
+| api.cvdUrl | string | `""` | HTTPS origin of cvd. |
+| api.enabled | bool | `false` | Enable the CV service and the PDF download. |
+| api.extraEnv | list | `[]` | Extra container variables. The API prefix, STATIC_SERVER_ and GODEBUG are reserved. |
+| api.hardeningEnabled | bool | `true` | Container hardening: user 65532 that is not root, read-only root file system, no capabilities, no privilege escalation and seccomp `RuntimeDefault`. Turn it off only when your platform needs other settings, for example a user that it assigns. With it off the chart sets no security context of its own and `podSecurityContext` and `securityContext` apply. With it on they must be empty, and the schema rejects any other value. |
+| api.imageDigest | string | `""` | Image digest, for example `sha256:...`. It wins over the tag. |
+| api.imagePullPolicy | string | `"IfNotPresent"` | Image pull policy. |
+| api.imageRepository | string | `"ghcr.io/ostendorf-cloud/simon-ostendorf-api"` | Image repository. |
+| api.imageTag | string | `""` | Image tag. Empty means the `appVersion` of the chart. |
+| api.logLevel | string | `"info"` | Log level: `debug`, `info`, `warn` or `error`. |
+| api.metricsEnabled | bool | `false` | Turn on the Prometheus endpoint of the server, with a Service of its own. The server binds the port to all addresses of the pod, because the Service reaches it through the pod address. It has no sign-in: with `networkPolicyEnabled` only the sources in `networkPolicyMetricsFrom` may reach it, and without a network policy keep the Service off the public network. |
+| api.networkPolicyCvdTo | list | `[]` | Destination peers for cvd. Empty allows all on its port. |
+| api.nodeSelector | object | `{}` | Node selector. |
+| api.podAnnotations | object | `{}` | Annotations of the pod. |
+| api.podLabels | object | `{}` | Labels of the pod. |
+| api.podSecurityContext | object | `{}` | Security context of the pod. It applies only when `hardeningEnabled` is `false`. |
+| api.replicaCount | int | `1` | Number of pods. |
+| api.resources | object | `{}` | Resources of the container. Empty means none are set. For example `{requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 64Mi}}`. |
+| api.securityContext | object | `{}` | Security context of the container. It applies only when `hardeningEnabled` is `false`. |
+| api.tolerations | list | `[]` | Tolerations. |
 | behindTlsProxy | bool | `false` | A proxy ends TLS in front of the server. The server then sends `Strict-Transport-Security`. |
 | extraEnv | list | `[]` | Extra environment variables of the container, as a list of Kubernetes `env` entries. A name that the chart sets itself, `STATIC_SERVER_VAR_OPERATOR_*`, any other `STATIC_SERVER_` name except `STATIC_SERVER_VAR_*`, and `GODEBUG` fail the install. Use the values of the chart for these settings. |
 | fullnameOverride | string | `""` | Override of the base name of the resources. |

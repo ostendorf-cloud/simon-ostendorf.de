@@ -155,7 +155,6 @@ def setup_steps(engine: str, name: str, archive_dir: str, port: int) -> list[Ste
     """The cluster, the image and the namespace."""
     kubeconfig = str(Path(archive_dir) / "kubeconfig")
     kubectl = ["kubectl", "--kubeconfig", kubeconfig]
-    archive = str(Path(archive_dir) / "site.tar")
     return [
         Step("start the cluster", cluster_command(engine, name, port)),
         Step(
@@ -170,11 +169,29 @@ def setup_steps(engine: str, name: str, archive_dir: str, port: int) -> list[Ste
             [*kubectl, "wait", "--for=condition=Ready", "node", "--all", "--timeout=10s"],
             retries=30,
         ),
-        Step(f"tag {IMAGE}", [engine, "tag", BUILT_IMAGE, IMAGE]),
-        Step(f"save {IMAGE}", save_command(engine, IMAGE, archive, platform.machine())),
-        Step(f"copy {IMAGE}", [engine, "cp", archive, f"{name}:/tmp/site.tar"]),
+        *load_image(engine, name, archive_dir, BUILT_IMAGE, IMAGE),
+        *load_image(
+            engine,
+            name,
+            archive_dir,
+            "simon-ostendorf-api:local",
+            "localhost/simon-ostendorf-api:local",
+        ),
+        Step("create the namespace", [*kubectl, "create", "namespace", NAMESPACE]),
+    ]
+
+
+def load_image(engine: str, name: str, archive_dir: str, built: str, image: str) -> list[Step]:
+    """Copies one image into the cluster. Each image has its own archive, because `podman save`
+    refuses a file that already holds an image."""
+    file = f"{built.partition(':')[0]}.tar"
+    archive = str(Path(archive_dir) / file)
+    return [
+        Step(f"tag {image}", [engine, "tag", built, image]),
+        Step(f"save {image}", save_command(engine, image, archive, platform.machine())),
+        Step(f"copy {image}", [engine, "cp", archive, f"{name}:/tmp/{file}"]),
         Step(
-            f"import {IMAGE}",
+            f"import {image}",
             [
                 engine,
                 "exec",
@@ -184,10 +201,9 @@ def setup_steps(engine: str, name: str, archive_dir: str, port: int) -> list[Ste
                 "k8s.io",
                 "images",
                 "import",
-                "/tmp/site.tar",
+                f"/tmp/{file}",
             ],
         ),  # fmt: skip
-        Step("create the namespace", [*kubectl, "create", "namespace", NAMESPACE]),
     ]
 
 
@@ -235,7 +251,19 @@ def helm_steps(kubeconfig: str) -> list[Step]:
         Step("run the chart tests", chart_test),
         Step("see the chart test pod pass", test_pod, "Succeeded"),
         *address_steps(kubeconfig),
-        Step("upgrade with a changed log level", [*upgrade, "--set", "logLevel=debug"]),
+        Step(
+            "create a dummy reader Secret",
+            [*kubectl, "create", "secret", "generic", "reader", "--from-literal=token=fixture"],
+        ),
+        Step(
+            "enable the CV service without reachable cvd",
+            [
+                *upgrade,
+                "--set",
+                "logLevel=debug,api.enabled=true,api.cvdUrl=https://cvd.invalid,api.cvdTokenSecretName=reader,api.imageRepository=localhost/simon-ostendorf-api,api.imageTag=local,api.imagePullPolicy=Never",
+            ],
+        ),
+        *address_steps(kubeconfig),
         Step("run the chart tests after the upgrade", chart_test),
         Step("see the chart test pod pass after the upgrade", test_pod, "Succeeded"),
         Step("upgrade with an empty phone number", [*upgrade, "--set-string", "operator.phone="]),

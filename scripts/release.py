@@ -40,7 +40,7 @@ DIST = ROOT / "dist"
 CHART_FILE = ROOT / "charts" / "simon-ostendorf.de" / "Chart.yaml"
 REGISTRY = "ghcr.io"
 IMAGE_PLATFORMS = ("linux/amd64", "linux/arm64")
-IMAGES = ("site",)
+IMAGES = ("site", "api")
 
 
 WORKFLOW = "release"

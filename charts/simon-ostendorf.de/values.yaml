@@ -127,3 +127,52 @@ nodeSelector: {}
 tolerations: []
 # -- Affinity.
 affinity: {}
+
+# -- Optional CV service.
+api:
+  # -- Enable the CV service and the PDF download.
+  enabled: false
+  # -- HTTPS origin of cvd.
+  cvdUrl: ""
+  # -- Secret holding the reader credential.
+  cvdTokenSecretName: ""
+  # -- Key in the reader Secret.
+  cvdTokenSecretKey: "token"
+  # -- Time between refreshes, from 1m to 24h.
+  cvdRefreshInterval: 10m
+  # -- Destination peers for cvd. Empty allows all on its port.
+  networkPolicyCvdTo: []
+  # -- Number of pods.
+  replicaCount: 1
+  # -- Image repository.
+  imageRepository: "ghcr.io/ostendorf-cloud/simon-ostendorf-api"
+  # -- Image tag. Empty means the `appVersion` of the chart.
+  imageTag: ""
+  # -- Image digest, for example `sha256:...`. It wins over the tag.
+  imageDigest: ""
+  # -- Image pull policy.
+  imagePullPolicy: IfNotPresent
+  # -- Turn on the Prometheus endpoint of the server, with a Service of its own. The server binds the port to all addresses of the pod, because the Service reaches it through the pod address. It has no sign-in: with `networkPolicyEnabled` only the sources in `networkPolicyMetricsFrom` may reach it, and without a network policy keep the Service off the public network.
+  metricsEnabled: false
+  # -- Log level: `debug`, `info`, `warn` or `error`.
+  logLevel: info
+  # -- Resources of the container. Empty means none are set. For example `{requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 64Mi}}`.
+  resources: {}
+  # -- Extra container variables. The API prefix, STATIC_SERVER_ and GODEBUG are reserved.
+  extraEnv: []
+  # -- Annotations of the pod.
+  podAnnotations: {}
+  # -- Labels of the pod.
+  podLabels: {}
+  # -- Container hardening: user 65532 that is not root, read-only root file system, no capabilities, no privilege escalation and seccomp `RuntimeDefault`. Turn it off only when your platform needs other settings, for example a user that it assigns. With it off the chart sets no security context of its own and `podSecurityContext` and `securityContext` apply. With it on they must be empty, and the schema rejects any other value.
+  hardeningEnabled: true
+  # -- Security context of the pod. It applies only when `hardeningEnabled` is `false`.
+  podSecurityContext: {}
+  # -- Security context of the container. It applies only when `hardeningEnabled` is `false`.
+  securityContext: {}
+  # -- Node selector.
+  nodeSelector: {}
+  # -- Tolerations.
+  tolerations: []
+  # -- Affinity.
+  affinity: {}

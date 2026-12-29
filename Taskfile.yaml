@@ -24,6 +24,10 @@ tasks:
       - check:commit-signatures
       - check:commit-signoff
       - check:commit-subjects
+      - check:api-generated
+      - check:go-fmt
+      - check:go-lint
+      - check:go-test
       - check:gitignore
       - check:image-build
       - check:image-run
@@ -63,7 +67,7 @@ tasks:
     vars:
       SCHEMAS: "https://raw.githubusercontent.com/datreeio/CRDs-catalog/3b743852b824013b4c6f16fbe7668882adb3e9af/{{`{{.Group}}`}}/{{`{{.ResourceKind}}`}}_{{`{{.ResourceAPIVersion}}`}}.json"
     cmds:
-      - for: [minimal-values.yaml, all-values.yaml, route-values.yaml]
+      - for: [minimal-values.yaml, all-values.yaml, route-values.yaml, api-values.yaml]
         cmd: helm template simon-ostendorf charts/simon-ostendorf.de --values charts/simon-ostendorf.de/ci/{{.ITEM}} | kubeconform -strict -summary -kubernetes-version 1.33.0 -schema-location default -schema-location "{{.SCHEMAS}}" -
       - cmd: helm template simon-ostendorf charts/simon-ostendorf.de --values charts/simon-ostendorf.de/ci/minimal-values.yaml --values charts/simon-ostendorf.de/ci/hardening-off.yaml | kubeconform -strict -summary -kubernetes-version 1.33.0 -schema-location default -schema-location "{{.SCHEMAS}}" -
 
@@ -101,6 +105,35 @@ tasks:
     cmds:
       - python scripts/check_commits.py subjects "{{.BASE}}" "{{.HEAD}}"
 
+  check:api-generated:
+    desc: Fails when a generated file is not the one its generator writes. Runs oapi-codegen on api/openapi.yaml and lists every changed or new generated file
+    deps: [generate:api]
+    cmds:
+      - |
+        changed=$(git status --porcelain -- internal/api/gen)
+        if [ -n "$changed" ]; then
+          echo "check:api-generated: the generated files are stale, run task generate and commit them:" >&2
+          echo "$changed" >&2
+          exit 1
+        fi
+
+  check:go-fmt:
+    desc: gofumpt and goimports list no Go file that they would change
+    cmds:
+      - golangci-lint fmt --diff
+
+  check:go-lint:
+    desc: golangci-lint of the Go code
+    cmds:
+      - golangci-lint run ./...
+
+  check:go-test:
+    desc: Go tests with the race detector, which needs cgo and so a C compiler
+    env:
+      CGO_ENABLED: "1"
+    cmds:
+      - go test -race ./...
+
   check:gitignore:
     desc: The .gitignore matches the stacks of its managed region
     cmds:
@@ -123,7 +156,7 @@ tasks:
 
   check:image-run:
     desc: Starts the built image as it ships with test operator values, checks the imprint, the privacy policy and the headers, that an empty optional value removes its line and that a missing required value stops the start, then loads the site in Chromium and checks that the CV page shows the levels of the skills only when the setting is on. Uses free ports and its own project, so it runs next to task up.
-    deps: [install:site-browsers]
+    deps: [generate:cv, install:site-browsers]
     cmds:
       - python scripts/image_run.py "{{.COMPOSE}}"
 
@@ -175,7 +208,7 @@ tasks:
 
   check:site-test:
     desc: Vitest tests of the settings, the head, the CV and the site-specific legal text
-    deps: [install:web]
+    deps: [generate:cv, install:web]
     cmds:
       - pnpm --filter @simon-ostendorf/site exec vitest run
 
@@ -226,12 +259,26 @@ tasks:
     vars:
       SITE_PORT: '{{.SITE_PORT | default "3300"}}'
     cmds:
+      - "{{.COMPOSE}} -f compose.yaml -f build/compose/dev.yaml --profile app up --build --detach api cvd"
       - pnpm --filter @simon-ostendorf/site exec nuxt dev --host 127.0.0.1 --port {{.SITE_PORT}}
 
-  cv:import:
-    desc: Copy the website data of the CV into apps/site/data/cv. Pass the folder that `cv render json` wrote, as in `task cv:import -- <dir>`
+  generate:cv:
+    desc: Build the public CV from the pinned module
+    run: once
     cmds:
-      - python scripts/cv_import.py {{.CLI_ARGS}}
+      - go mod download
+      - |
+        set -eu
+        tmp=$(mktemp -d)
+        trap 'rm -rf "$tmp"' EXIT
+        module=$(go list -m -f '{{"{{.Dir}}"}}' github.com/ostendorf-cloud/cv)
+        go tool cv render json --dir "$module/data" --out "$tmp"
+        go run ./cmd/site-data "$tmp" apps/site/data/cv
+
+  generate:api:
+    desc: Generate the public API models
+    cmds:
+      - go tool oapi-codegen -config api/oapi-codegen.yaml api/openapi.yaml
 
   down:
     desc: Stop the Compose services
@@ -247,12 +294,14 @@ tasks:
     desc: Format the Python scripts and the web workspace
     deps: [install:web]
     cmds:
+      - golangci-lint fmt
       - ruff format .
       - ruff check --fix .
       - pnpm --filter @simon-ostendorf/site exec prettier --write ../../apps --ignore-path ../../.prettierignore
 
   generate:
     desc: Run every generator
+    deps: [generate:cv, generate:api]
     cmds:
       - helm-docs --chart-search-root charts --log-level error
 
@@ -263,7 +312,12 @@ tasks:
 
   image:
     desc: Build every container image through Compose
-    deps: [image:site]
+    deps: [image:site, image:api]
+
+  image:api:
+    desc: Build the CV service
+    cmds:
+      - "{{.COMPOSE}} --profile app build api"
 
   image:site:
     desc: Build the image of the site on static-server
@@ -294,7 +348,7 @@ tasks:
   prepare:site:
     desc: Generate the types and the ESLint config of the site
     run: once
-    deps: [install:web]
+    deps: [generate:cv, install:web]
     cmds:
       - pnpm --filter @simon-ostendorf/site exec nuxt prepare
 

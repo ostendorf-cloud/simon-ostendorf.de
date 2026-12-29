@@ -3,13 +3,13 @@
 import cvDe from '../data/cv/cv.de.json'
 import cvEn from '../data/cv/cv.en.json'
 
-// The CV of the site. The data is the website data of ostendorf-cloud/cv, copied into
-// apps/site/data/cv by scripts/cv_import.py and bundled at build time. Pure functions, so tests can
-// read them. The types follow the schema `Cv` of that project (schema_version 1), reduced to what the
-// page shows.
+// The CV of the site. The data is the public part of the release of ostendorf-cloud/cv that go.mod
+// pins. `task generate:cv` writes it into apps/site/data/cv, and the build bundles it. With the CV
+// service the browser loads the same shape again (app/composables/useCv.ts). Pure functions, so tests
+// can read them. The types follow the schema `Cv` in api/openapi.yaml.
 
 export type Level = 'familiar' | 'working' | 'proficient' | 'expert'
-export type ProjectState = 'active' | 'maintained' | 'archived'
+export type ProjectState = 'active' | 'maintained' | 'archived' | 'in_development'
 
 export interface Experience {
   id: string
@@ -43,7 +43,7 @@ export interface Certificate {
 export interface Skill {
   id: string
   name: string
-  level: Level
+  level?: Level
   category: string
 }
 
@@ -54,7 +54,7 @@ export interface SkillCategory {
 }
 
 // The types of a project link, in the order the page shows them.
-export const linkTypes = ['repository', 'docs', 'website', 'demo'] as const
+export const linkTypes = ['repository', 'docs', 'website'] as const
 
 export interface ProjectLink {
   type: (typeof linkTypes)[number]
@@ -168,4 +168,49 @@ export function currentRole(cv: Pick<Cv, 'experience'>): Experience | null {
       null,
     )
   return latest(cv.experience.filter((entry) => entry.end === null)) ?? latest(cv.experience)
+}
+
+export function knownState(state?: string): state is ProjectState {
+  return ['active', 'maintained', 'archived', 'in_development'].includes(state ?? '')
+}
+
+function validMonth(value: unknown): boolean {
+  return typeof value === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(value)
+}
+
+export function validCv(value: unknown, lang: string): value is Cv {
+  const cv = value as Cv | null
+  return (
+    cv?.schema_version === 1 &&
+    cv.language === lang &&
+    Array.isArray(cv.experience) &&
+    cv.experience.length > 0 &&
+    [
+      cv.experience,
+      cv.education,
+      cv.certificates,
+      cv.skills,
+      cv.skill_categories,
+      cv.projects,
+      cv.languages,
+    ].every((list) => Array.isArray(list) && list.every((item) => item && typeof item.id === 'string')) &&
+    [...cv.experience, ...cv.education].every(
+      (entry) => validMonth(entry.start) && (entry.end === null || validMonth(entry.end)),
+    ) &&
+    cv.certificates.every(
+      (entry) => validMonth(entry.issued) && (entry.valid_until === null || validMonth(entry.valid_until)),
+    ) &&
+    cv.projects.every(
+      (project) =>
+        project.links == null ||
+        (Array.isArray(project.links) &&
+          project.links.every(
+            (link) =>
+              link &&
+              linkTypes.includes(link.type) &&
+              typeof link.url === 'string' &&
+              /^https?:\/\//i.test(link.url),
+          )),
+    )
+  )
 }
