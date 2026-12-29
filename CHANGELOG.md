@@ -1,5 +1,15 @@
 # Changelog
 
+## [v0.4.0](https://github.com/ostendorf-cloud/simon-ostendorf.de/compare/v0.3.1...v0.4.0) (2026-12-29)
+
+### Features
+
+- **cv:** load the CV page and PDF download from cvd ([#24](https://github.com/ostendorf-cloud/simon-ostendorf.de/pull/24))
+
+### Bug Fixes
+
+- **deps:** update minor and patch updates ([#26](https://github.com/ostendorf-cloud/simon-ostendorf.de/pull/26))
+
 ## [v0.3.1](https://github.com/ostendorf-cloud/simon-ostendorf.de/compare/v0.3.0...v0.3.1) (2026-12-26)
 
 ### Bug Fixes
