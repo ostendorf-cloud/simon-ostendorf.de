@@ -94,6 +94,13 @@ class RunInstallTest(unittest.TestCase):
         self.assertEqual(sum(1 for line in flat if line.startswith("helm install")), 1)
         self.assertEqual(sum(1 for line in flat if line.startswith("helm upgrade")), 3)
         self.assertEqual(sum(1 for line in flat if line.startswith("helm test")), 3)
+        self.assertTrue(
+            any(
+                "api.enabled=true" in command and "api.cvdTokenSecretName=reader" in command
+                for command in flat
+            )
+        )
+        self.assertTrue(any("tag simon-ostendorf-api:local" in command for command in flat))
         self.assertTrue(flat[-1].startswith("docker rm --force --volumes c1"))
 
     def test_the_install_without_operator_values_is_refused_first(self) -> None:

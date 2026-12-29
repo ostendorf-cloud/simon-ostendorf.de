@@ -1,0 +1,90 @@
+# SPDX-License-Identifier: Apache-2.0
+suite: CV service
+values:
+  - ../ci/minimal-values.yaml
+tests:
+  - it: leaves out the API by default
+    templates: [deployment-api.yaml, service-api.yaml, service-metrics-api.yaml, networkpolicy-api.yaml]
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: preserves the site selector on upgrade
+    template: deployment.yaml
+    values: [../ci/api-values.yaml]
+    asserts:
+      - equal:
+          path: spec.selector.matchLabels
+          value:
+            app.kubernetes.io/name: simon-ostendorf
+            app.kubernetes.io/instance: RELEASE-NAME
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: STATIC_SERVER_VAR_SHOW_SKILL_LEVELS, value: "true"}
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: STATIC_SERVER_VAR_CV_API, value: "true"}
+  - it: selects only API pods and enables skill levels
+    template: deployment-api.yaml
+    values: [../ci/api-values.yaml]
+    asserts:
+      - equal:
+          path: spec.selector.matchLabels
+          value:
+            app.kubernetes.io/name: simon-ostendorf-api
+            app.kubernetes.io/instance: RELEASE-NAME
+            app.kubernetes.io/component: api
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: SIMON_OSTENDORF_API_SHOW_SKILL_LEVELS, value: "true"}
+      - equal:
+          path: spec.template.spec.volumes[0].secret.secretName
+          value: reader
+  - it: requires the URL
+    template: deployment-api.yaml
+    set: {api.enabled: true, api.cvdTokenSecretName: reader}
+    asserts:
+      - failedTemplate:
+          errorMessage: api.cvdUrl is required when the API is enabled
+  - it: requires the Secret
+    template: deployment-api.yaml
+    set: {api.enabled: true, api.cvdUrl: "https://example.test"}
+    asserts:
+      - failedTemplate:
+          errorMessage: api.cvdTokenSecretName is required when the API is enabled
+  - it: rejects credentials in extraEnv
+    template: deployment-api.yaml
+    values: [../ci/api-values.yaml]
+    set:
+      api.extraEnv: [{name: SIMON_OSTENDORF_API_CVD_TOKEN, value: ""}]
+    asserts:
+      - failedTemplate:
+          errorMessage: api.extraEnv cannot override service settings
+  - it: limits egress to the configured peers and port
+    template: networkpolicy-api.yaml
+    values: [../ci/api-values.yaml]
+    asserts:
+      - equal:
+          path: spec.egress[1]
+          value:
+            ports: [{port: 8443, protocol: TCP}]
+            to: [{namespaceSelector: {}}]
+  - it: rewrites the API prefix for Gateway
+    template: httproute.yaml
+    values: [../ci/api-values.yaml]
+    asserts:
+      - equal:
+          path: spec.rules[0].filters[0].urlRewrite.path.replacePrefixMatch
+          value: /
+      - equal:
+          path: spec.rules[0].backendRefs[0].port
+          value: 8080
+  - it: sends the API prefix to the API service
+    template: ingress.yaml
+    values: [../ci/api-values.yaml]
+    asserts:
+      - equal:
+          path: spec.rules[0].http.paths[0].path
+          value: /api
+      - equal:
+          path: spec.rules[0].http.paths[0].backend.service.name
+          value: RELEASE-NAME-simon-ostendorf-api

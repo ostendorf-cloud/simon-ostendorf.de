@@ -59,6 +59,9 @@ spec:
             done
             echo "GET $path: $status"
           done
+          {{- if .Values.api.enabled }}
+          curl -fsS --retry 10 --retry-connrefused --max-time 10 http://{{ include "site.apiFullname" . }}:8080/healthz
+          {{- end }}
       {{- if $tls }}
       volumeMounts:
         - name: tls

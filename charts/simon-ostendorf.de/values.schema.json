@@ -241,6 +241,113 @@
     },
     "affinity": {
       "type": "object"
+    },
+    "api": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "replicaCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "imageRepository": {
+          "type": "string",
+          "minLength": 1
+        },
+        "imageTag": {
+          "type": "string"
+        },
+        "imageDigest": {
+          "type": "string",
+          "pattern": "^$|^sha256:[0-9a-f]{64}$"
+        },
+        "imagePullPolicy": {
+          "enum": [
+            "Always",
+            "IfNotPresent",
+            "Never"
+          ]
+        },
+        "metricsEnabled": {
+          "type": "boolean"
+        },
+        "logLevel": {
+          "enum": [
+            "debug",
+            "info",
+            "warn",
+            "error"
+          ]
+        },
+        "resources": {
+          "type": "object"
+        },
+        "extraEnv": {
+          "type": "array"
+        },
+        "podAnnotations": {
+          "type": "object"
+        },
+        "podLabels": {
+          "type": "object"
+        },
+        "hardeningEnabled": {
+          "type": "boolean"
+        },
+        "podSecurityContext": {
+          "type": "object"
+        },
+        "securityContext": {
+          "type": "object"
+        },
+        "nodeSelector": {
+          "type": "object"
+        },
+        "tolerations": {
+          "type": "array"
+        },
+        "affinity": {
+          "type": "object"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "cvdUrl": {
+          "type": "string",
+          "pattern": "^$|^https://[a-zA-Z0-9.-]+(:[0-9]{1,5})?/?$"
+        },
+        "cvdTokenSecretName": {
+          "type": "string"
+        },
+        "cvdTokenSecretKey": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9._-]+$"
+        },
+        "cvdRefreshInterval": {
+          "type": "string",
+          "minLength": 2
+        },
+        "networkPolicyCvdTo": {
+          "type": "array"
+        }
+      },
+      "if": {
+        "properties": {
+          "hardeningEnabled": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "podSecurityContext": {
+            "maxProperties": 0
+          },
+          "securityContext": {
+            "maxProperties": 0
+          }
+        }
+      }
     }
   },
   "if": {

@@ -30,6 +30,7 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- define "site.labels" -}}
 helm.sh/chart: {{ include "site.chart" . }}
 {{ include "site.selectorLabels" . }}
+app.kubernetes.io/component: site
 app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
 app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- end }}
@@ -87,7 +88,7 @@ seccompProfile:
 
 {{/* The variables the chart sets itself. extraEnv may not name one of them. */}}
 {{- define "site.ownedEnv" -}}
-STATIC_SERVER_LISTEN_ADDR STATIC_SERVER_PUBLIC_URL STATIC_SERVER_VAR_IMPRINT_URL STATIC_SERVER_VAR_PRIVACY_URL STATIC_SERVER_VAR_PRIVACY_SELF_HOSTING STATIC_SERVER_VAR_PRIVACY_HETZNER_HOSTING STATIC_SERVER_VAR_PRIVACY_CLOUDFLARE STATIC_SERVER_VAR_PRIVACY_HETZNER_MAIL STATIC_SERVER_VAR_REPOSITORY_URL STATIC_SERVER_VAR_SHOW_SKILL_LEVELS STATIC_SERVER_METRICS_LISTEN_ADDR STATIC_SERVER_TLS_CERT_FILE STATIC_SERVER_TLS_KEY_FILE STATIC_SERVER_BEHIND_TLS_PROXY STATIC_SERVER_LOG_LEVEL STATIC_SERVER_DIR STATIC_SERVER_MANIFEST STATIC_SERVER_MODE
+STATIC_SERVER_LISTEN_ADDR STATIC_SERVER_PUBLIC_URL STATIC_SERVER_VAR_IMPRINT_URL STATIC_SERVER_VAR_PRIVACY_URL STATIC_SERVER_VAR_PRIVACY_SELF_HOSTING STATIC_SERVER_VAR_PRIVACY_HETZNER_HOSTING STATIC_SERVER_VAR_PRIVACY_CLOUDFLARE STATIC_SERVER_VAR_PRIVACY_HETZNER_MAIL STATIC_SERVER_VAR_REPOSITORY_URL STATIC_SERVER_VAR_CV_API STATIC_SERVER_VAR_SHOW_SKILL_LEVELS STATIC_SERVER_METRICS_LISTEN_ADDR STATIC_SERVER_TLS_CERT_FILE STATIC_SERVER_TLS_KEY_FILE STATIC_SERVER_BEHIND_TLS_PROXY STATIC_SERVER_LOG_LEVEL STATIC_SERVER_DIR STATIC_SERVER_MANIFEST STATIC_SERVER_MODE
 {{- end }}
 
 {{/* Fails when extraEnv names a variable that the chart owns, any other setting of the server
@@ -140,6 +141,8 @@ the pages. The values are made into the variables STATIC_SERVER_VAR_OPERATOR_*. 
   value: "{{ if .Values.privacyHetznerMail }}true{{ end }}"
 - name: STATIC_SERVER_VAR_REPOSITORY_URL
   value: {{ .Values.repositoryUrl | quote }}
+- name: STATIC_SERVER_VAR_CV_API
+  value: "{{ if .Values.api.enabled }}true{{ end }}"
 - name: STATIC_SERVER_VAR_SHOW_SKILL_LEVELS
   value: "{{ if .Values.showSkillLevels }}true{{ end }}"
 {{ include "site.operatorEnv" . }}
@@ -170,4 +173,48 @@ the pages. The values are made into the variables STATIC_SERVER_VAR_OPERATOR_*. 
 {{- else -}}
 {{- printf "%s:%s" .repository .tag -}}
 {{- end -}}
+{{- end }}
+
+{{- define "site.apiFullname" -}}
+{{- printf "%s-api" (include "site.fullname" . | trunc 51 | trimSuffix "-") }}
+{{- end }}
+
+{{- define "site.apiSelectorLabels" -}}
+app.kubernetes.io/name: {{ printf "%s-api" (include "site.name" . | trunc 59 | trimSuffix "-") }}
+app.kubernetes.io/instance: {{ .Release.Name }}
+app.kubernetes.io/component: api
+{{- end }}
+
+{{- define "site.apiLabels" -}}
+helm.sh/chart: {{ include "site.chart" . }}
+{{ include "site.apiSelectorLabels" . }}
+app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
+app.kubernetes.io/managed-by: {{ .Release.Service }}
+{{- end }}
+
+{{- define "site.apiEnv" -}}
+- name: SIMON_OSTENDORF_API_LISTEN_ADDR
+  value: ":8080"
+- name: SIMON_OSTENDORF_API_LOG_LEVEL
+  value: {{ .Values.api.logLevel | quote }}
+- name: SIMON_OSTENDORF_API_CVD_URL
+  value: {{ required "api.cvdUrl is required when the API is enabled" .Values.api.cvdUrl | quote }}
+- name: SIMON_OSTENDORF_API_CVD_TOKEN_FILE
+  value: /run/secrets/cvd/token
+- name: SIMON_OSTENDORF_API_CVD_REFRESH_INTERVAL
+  value: {{ .Values.api.cvdRefreshInterval | quote }}
+- name: SIMON_OSTENDORF_API_SHOW_SKILL_LEVELS
+  value: "{{ if .Values.showSkillLevels }}true{{ end }}"
+{{- if .Values.api.metricsEnabled }}
+- name: SIMON_OSTENDORF_API_METRICS_ADDR
+  value: ":9092"
+{{- end }}
+{{- range .Values.api.extraEnv }}
+{{- if or (hasPrefix "SIMON_OSTENDORF_API_" .name) (hasPrefix "STATIC_SERVER_" .name) (eq .name "GODEBUG") }}
+{{- fail "api.extraEnv cannot override service settings" }}
+{{- end }}
+{{- end }}
+{{- with .Values.api.extraEnv }}
+{{ toYaml . }}
+{{- end }}
 {{- end }}

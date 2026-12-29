@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: Apache-2.0
+
+operator:
+  name: Test Person
+  street: Teststrasse 1
+  postalCode: "12345"
+  city: Teststadt
+  email: kontakt@example.test
+ingressEnabled: true
+ingressHost: example.test
+httpRouteEnabled: true
+httpRouteParentRefs:
+  - name: gateway
+networkPolicyEnabled: true
+showSkillLevels: true
+api:
+  enabled: true
+  cvdUrl: https://cvd.example.test:8443
+  cvdTokenSecretName: reader
+  metricsEnabled: true
+  networkPolicyCvdTo:
+    - namespaceSelector: {}

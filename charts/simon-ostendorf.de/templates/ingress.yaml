@@ -24,6 +24,15 @@ spec:
     - host: {{ .Values.ingressHost | quote }}
       http:
         paths:
+{{- if .Values.api.enabled }}
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "site.apiFullname" . }}
+                port:
+                  name: http
+{{- end }}
           - path: /
             pathType: Prefix
             backend:
