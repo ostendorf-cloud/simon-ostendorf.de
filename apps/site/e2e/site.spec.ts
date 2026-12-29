@@ -349,8 +349,9 @@ for (const { code } of locales) {
       await page.route('**/api/v1/cv*', (route) => {
         if (failure === 'offline') return route.abort()
         if (failure === 'language') {
-          data.experience[0].title = 'Wrong language'
-          return route.fulfill({ json: { ...data, language: lang === 'de' ? 'en' : 'de' } })
+          const other = structuredClone(data)
+          other.experience[0].title = 'Wrong language'
+          return route.fulfill({ json: { ...other, language: lang === 'de' ? 'en' : 'de' } })
         }
         return route.fulfill({
           status: failure === '503' ? 503 : failure === 'html' ? 404 : 200,
