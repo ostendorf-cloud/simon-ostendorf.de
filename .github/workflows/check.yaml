@@ -33,6 +33,18 @@ jobs:
           fail-on-severity: moderate
           license-check: false
 
+  native-image-build:
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+    uses: ostendorf-cloud/workflows/.github/workflows/common-image-build.yaml@276a8791650b0023834d02d721ac3f2cc8f06e9b # v0.3.0
+    with:
+      images: >-
+        [{"name":"ghcr.io/${{ github.repository_owner }}/simon-ostendorf-site","context":".",
+          "file":"build/site/Containerfile","provenance":"min"},
+         {"name":"ghcr.io/${{ github.repository_owner }}/simon-ostendorf-api","context":".",
+          "file":"build/api/Containerfile","provenance":"min"}]
+
   api-generated:
     runs-on: ubuntu-latest
     timeout-minutes: 15

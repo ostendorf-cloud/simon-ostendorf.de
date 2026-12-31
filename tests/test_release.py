@@ -1,13 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
 """Tests of the release steps, with every command replaced."""
 
-import json
 import subprocess
 import sys
 import tempfile
 import unittest
 from collections.abc import Mapping, Sequence
-from datetime import UTC, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -17,7 +15,6 @@ import release  # noqa: E402
 
 DIGEST = "sha256:" + "a" * 64
 REVISION = "b" * 40
-NOW = datetime(2026, 12, 17, 12, 0, 0, tzinfo=UTC)
 REPO = "Owner/windkraft"
 
 
@@ -43,9 +40,6 @@ class Recorder:
         for prefix, output in self.fail.items():
             if line.startswith(prefix):
                 raise subprocess.CalledProcessError(1, command, output=output)
-        if "--metadata-file" in command:
-            path = command[command.index("--metadata-file") + 1]
-            Path(path).write_text(json.dumps({"containerimage.digest": DIGEST}))
         if command[0] == "go":
             Path(command[command.index("-o") + 1]).write_bytes(b"binary")
         for prefix, answer in self.answers.items():
@@ -59,7 +53,6 @@ class Recorder:
 
 # A registry that has nothing, a signature check that finds none.
 ABSENT = {
-    "docker buildx imagetools": "ERROR: ghcr.io/o/i:1.0.0: not found",
     "helm pull": "Error: manifest unknown",
     "cosign verify": "Error: no signatures found",
 }
@@ -123,8 +116,8 @@ class RegistryTest(unittest.TestCase):
 
 
 class BuildCommandTest(unittest.TestCase):
-    def test_publishing_builds_both_platforms_with_sbom_labels_and_tags(self) -> None:
-        command = release.build_command("site", "1.0.0", REVISION, "Owner", "now", "m.json", True)
+    def test_local_build_has_both_platforms_and_release_metadata(self) -> None:
+        command = release.build_command("site", "1.0.0", REVISION, "Owner", "now")
         joined = " ".join(command)
         self.assertIn("--platform linux/amd64,linux/arm64", joined)
         self.assertIn("--file build/site/Containerfile", joined)
@@ -133,8 +126,6 @@ class BuildCommandTest(unittest.TestCase):
         self.assertIn("--label org.opencontainers.image.created=now", joined)
         self.assertIn("--tag ghcr.io/owner/simon-ostendorf-site:1.0.0", joined)
         self.assertIn("--tag ghcr.io/owner/simon-ostendorf-site:latest", joined)
-        self.assertIn("--sbom generator=docker/buildkit-syft-scanner:1.9.0@sha256:", joined)
-        self.assertIn("--push", command)
         self.assertEqual(command[-1], ".")
 
     def test_every_image_has_a_containerfile(self) -> None:
@@ -143,24 +134,16 @@ class BuildCommandTest(unittest.TestCase):
             self.assertTrue((release.ROOT / "build" / name / "Containerfile").is_file(), name)
 
     def test_a_pre_release_gets_no_latest(self) -> None:
-        command = release.build_command("site", "1.0.0-rc.1", "abc", "o", "now", "m", True)
+        command = release.build_command("site", "1.0.0-rc.1", "abc", "o", "now")
         self.assertNotIn("latest", " ".join(command))
 
     def test_without_publish_nothing_is_pushed(self) -> None:
-        command = release.build_command("site", "1.0.0", "abc", "o", "now", "", False)
+        command = release.build_command("site", "1.0.0", "abc", "o", "now")
         for flag in ("--push", "--sbom", "--metadata-file"):
             self.assertNotIn(flag, command)
 
 
 class DigestTest(unittest.TestCase):
-    def test_reads_the_build_metadata(self) -> None:
-        text = json.dumps({"containerimage.digest": DIGEST})
-        self.assertEqual(release.digest_from_metadata(text), DIGEST)
-
-    def test_refuses_metadata_without_a_digest(self) -> None:
-        with self.assertRaises(ValueError):
-            release.digest_from_metadata("{}")
-
     def test_reads_the_digest_from_helm(self) -> None:
         self.assertEqual(release.digest_from_output(f"Pushed: x\nDigest: {DIGEST}\n"), DIGEST)
         with self.assertRaises(ValueError):
@@ -193,13 +176,6 @@ class LookupTest(unittest.TestCase):
         ):
             with self.subTest(output=output), self.assertRaises(subprocess.CalledProcessError):
                 release.lookup(Recorder(fail={"x": output}), ["x"])
-
-    def test_an_image_lookup_returns_none_only_when_not_found(self) -> None:
-        run = Recorder(fail=ABSENT)
-        self.assertIsNone(release.published_digest(run, "o", "simon-ostendorf-site", "1.0.0"))
-        run = Recorder(fail={"docker buildx imagetools": "connection reset"})
-        with self.assertRaises(subprocess.CalledProcessError):
-            release.published_digest(run, "o", "simon-ostendorf-site", "1.0.0")
 
 
 class DeniedLookupTest(unittest.TestCase):
@@ -236,17 +212,6 @@ class DeniedLookupTest(unittest.TestCase):
         with self.assertRaises(subprocess.CalledProcessError):
             release.package_exists(Recorder(fail={"gh api": "HTTP 500"}), "o", "p")
 
-    def test_a_first_push_of_an_image_package_is_not_blocked_by_denied(self) -> None:
-        run = Recorder(
-            fail={
-                "docker buildx imagetools": "denied: requested access to the resource is denied",
-                "gh api": "HTTP 404: Not Found",
-                "cosign verify": "no signatures found",
-            }
-        )
-        release.release_image(run, "site", "v1.0.0", "Owner", REPO, REVISION, True, NOW)
-        self.assertTrue(any(c[:3] == ["docker", "buildx", "build"] for c in run.commands))
-
 
 class SigningTest(unittest.TestCase):
     def test_an_unsigned_digest_is_signed(self) -> None:
@@ -264,60 +229,6 @@ class SigningTest(unittest.TestCase):
         run = Recorder(fail={"cosign verify": "Error: unauthorized"})
         with self.assertRaises(subprocess.CalledProcessError):
             release.sign_if_missing(run, "ghcr.io/o/i", DIGEST, REPO)
-
-
-class ReleaseImageTest(unittest.TestCase):
-    def test_publish_builds_and_signs_the_digest(self) -> None:
-        run = Recorder(fail=ABSENT)
-        release.release_image(run, "site", "v1.0.0", "Owner", REPO, REVISION, True, NOW)
-        lines = run.lines()
-        build = next(c for c in run.commands if c[:3] == ["docker", "buildx", "build"])
-        self.assertIn("--push", build)
-        self.assertEqual(
-            lines[-1], f"cosign sign --yes ghcr.io/owner/simon-ostendorf-site@{DIGEST}"
-        )
-
-    def test_an_image_that_exists_is_signed_not_built_again(self) -> None:
-        run = Recorder(
-            {"docker buildx imagetools": DIGEST + "\n"}, {"cosign verify": "no signatures found"}
-        )
-        release.release_image(run, "site", "v1.0.0", "Owner", REPO, REVISION, True, NOW)
-        self.assertFalse(any(c[:3] == ["docker", "buildx", "build"] for c in run.commands))
-        self.assertEqual(
-            run.lines()[-1], f"cosign sign --yes ghcr.io/owner/simon-ostendorf-site@{DIGEST}"
-        )
-
-    def test_a_lookup_without_exactly_one_digest_builds_nothing(self) -> None:
-        for output in (
-            "",
-            "WARNING: no digest here\n",
-            f"{DIGEST}\n{DIGEST}\n",
-            DIGEST[:-1] + "\n",
-            DIGEST + "a\n",
-        ):
-            run = Recorder({"docker buildx imagetools": output})
-            with self.subTest(output=output):
-                with self.assertRaises(ValueError):
-                    release.release_image(run, "site", "v1.0.0", "Owner", REPO, REVISION, True, NOW)
-                self.assertEqual(len(run.commands), 1)
-                self.assertEqual(run.commands[0][:4], ["docker", "buildx", "imagetools", "inspect"])
-
-    def test_an_image_that_is_signed_needs_nothing(self) -> None:
-        run = Recorder({"docker buildx imagetools": DIGEST + "\n"})
-        release.release_image(run, "site", "v1.0.0", "Owner", REPO, REVISION, True, NOW)
-        self.assertFalse(any(c[0] == "cosign" and c[1] == "sign" for c in run.commands))
-
-    def test_without_publish_only_a_build_runs(self) -> None:
-        run = Recorder()
-        release.release_image(run, "app", "v1.0.0", "Owner", REPO, REVISION, False, NOW)
-        self.assertEqual(len(run.commands), 1)
-        self.assertNotIn("--push", run.commands[0])
-
-    def test_a_bad_tag_runs_nothing(self) -> None:
-        run = Recorder()
-        with self.assertRaises(ValueError):
-            release.release_image(run, "site", "main", "o", REPO, REVISION, True, NOW)
-        self.assertEqual(run.commands, [])
 
 
 class ChartVersionTest(unittest.TestCase):
@@ -350,15 +261,8 @@ class VerifyTagTest(unittest.TestCase):
     def test_a_tag_that_is_not_on_main_is_refused_before_anything_else(self) -> None:
         run = Recorder(fail={"git merge-base": ""})
         with self.assertRaises(ValueError):
-            release.verify_tag(run, "v1.0.0", True)
+            release.verify_tag(run, "v1.0.0")
         self.assertEqual(run.lines(), ["git merge-base --is-ancestor refs/tags/v1.0.0 origin/main"])
-
-    def test_a_manual_run_needs_a_release_for_the_tag(self) -> None:
-        run = Recorder({"gh release list": "v0.9.0\nv1.0.0\n", "git show": self.CHART})
-        release.verify_tag(run, "v1.0.0", True)
-        run = Recorder({"gh release list": "v0.9.0\n", "git show": self.CHART})
-        with self.assertRaises(ValueError):
-            release.verify_tag(run, "v1.0.0", True)
 
     def test_a_chart_that_does_not_match_the_tag_is_refused(self) -> None:
         run = Recorder({"git show": "version: 0.0.0\nappVersion: 0.0.0\n"})
@@ -488,13 +392,18 @@ class RevisionTest(unittest.TestCase):
 
 
 class MainTest(unittest.TestCase):
+    def test_image_step_refuses_publish(self) -> None:
+        with self.assertRaises(SystemExit) as error:
+            release.main(["release.py", "--publish", "image", "site"])
+        self.assertEqual(error.exception.code, 2)
+
     def test_publishing_outside_the_workflow_fails_with_one(self) -> None:
         import os
 
         keep = {k: os.environ.pop(k, None) for k in ("GITHUB_ACTIONS", "GITHUB_WORKFLOW")}
         try:
             self.assertEqual(release.main(["release.py", "--publish", "chart"]), 1)
-            self.assertEqual(release.main(["release.py", "verify-release"]), 1)
+            self.assertEqual(release.main(["release.py", "verify"]), 1)
         finally:
             for key, value in keep.items():
                 if value is not None:

@@ -47,3 +47,14 @@ Change the imprint and the shared sections of the privacy policy in `@ostendorf-
 ## Operator values
 
 The values come from the deployment and never from the repository. The variables `operator_*` are in `build/site/static-server.yaml`. `compose.yaml` sets made-up values for local runs. A required value that is missing stops the start. A value is ASCII only (a rule of static-server), so the imprint writes `Muenster`.
+
+## Release images
+
+Pull requests build the site and API images for `linux/amd64` and `linux/arm64` on native GitHub runners. These jobs have a read-only token and publish nothing. In a release, each platform job pushes by digest with an SBOM and provenance. The shared workflow checks both platforms and their attestations before it sets the version tag and signs the image index. After GitHub makes a stable release public, the promotion jobs move each image's `latest` tag to the signed index.
+
+If a release fails, select **Re-run failed jobs** on the original GitHub Actions run while its digest artifacts are available. After the artifacts expire, release a new patch version.
+
+Use the OIDC issuer `https://token.actions.githubusercontent.com` to verify signatures. New image signatures use the identity in the first item. The chart and older images use the second.
+
+- `https://github.com/ostendorf-cloud/workflows/.github/workflows/common-image.yaml@276a8791650b0023834d02d721ac3f2cc8f06e9b`. When verifying an image signed by the shared workflow, also require `--certificate-github-workflow-repository ostendorf-cloud/simon-ostendorf.de` and `--certificate-github-workflow-ref refs/heads/main`.
+- `https://github.com/ostendorf-cloud/simon-ostendorf.de/.github/workflows/release.yaml@refs/heads/main`.
