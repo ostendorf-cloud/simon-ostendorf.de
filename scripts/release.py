@@ -1,21 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Local release image builds and the chart and GitHub release steps.
 
-The release workflow calls these steps through the tasks `release:verify`, `release:image`,
-`release:chart` and `release:publish`. Without `--publish` a step builds what it can without
-pushing, signing or uploading anything. With `--publish` it refuses to run outside the workflow
-`release` of GitHub Actions.
-
-The tag comes from RELEASE_TAG, for example `v1.2.3`. The registry owner comes from REPO_OWNER and
-is written in lower case. The revision is the full commit hash of the checkout.
-
-A chart that is already in the registry is only signed if it has no signature.
-
-Usage:
-    python scripts/release.py verify
-    python scripts/release.py image site
-    python scripts/release.py [--publish] chart
-    python scripts/release.py publish
+See Taskfile.yaml for the release tasks and .github/workflows/release.yaml for their CI calls.
 """
 
 from __future__ import annotations

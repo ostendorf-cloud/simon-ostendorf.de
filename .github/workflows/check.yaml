@@ -1,6 +1,4 @@
 # SPDX-License-Identifier: Apache-2.0
-# One job per check, named like the check. Each job runs exactly one task,
-# the same one a person runs locally.
 name: check
 
 on:
@@ -20,7 +18,6 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # The one job without a task: see the skill code-scanning.
   dependency-review:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
