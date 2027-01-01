@@ -56,9 +56,20 @@ The CV page hides the level of each skill by default. The levels of languages al
 
 ## 📇 CV service
 
-Enable `api.enabled` in the chart and set `api.cvdUrl` and `api.cvdTokenSecretName`. The chart sets `STATIC_SERVER_VAR_CV_API` for the site. Outside Helm, leave this variable empty unless the same host routes `/api` to the service. Any non-empty value enables the browser requests. The site image defaults to off.
+Enable `api.enabled` in the chart and set `api.cvdUrl` and `api.cvdTokenSecretName`. The chart sets `STATIC_SERVER_VAR_CV_API` for the site. Outside Helm, leave this variable empty unless the service is reachable. Any non-empty value enables the browser requests. The site image defaults to off.
 
-The service refreshes both languages together and keeps the last successful response if a refresh fails. It retries after one second, then with growing pauses of up to a minute. The JSON at `/api/v1/cv?lang=de` omits contact details and references. The download at `/api/v1/cv.pdf?lang=en` includes the contact block. Both accept `de` and `en`. The chart applies `showSkillLevels` to the page, JSON and PDF together.
+The service refreshes both languages together and keeps the last successful response if a refresh fails. It retries after one second, then with growing pauses of up to a minute. The JSON at `/v1/cv?lang=de` omits contact details and references. The download at `/v1/cv.pdf?lang=en` includes the contact block. Both accept `de` and `en`. The chart applies `showSkillLevels` to the page, JSON and PDF together.
+
+### Host of the API
+
+| `api.host` of the chart | Address of the CV | What the chart creates |
+| --- | --- | --- |
+| `api.example.com` | `https://api.example.com/v1/cv` | An Ingress or HTTPRoute of its own. Only the page may read the API from a browser on another origin. |
+| empty, the default | `https://example.com/api/v1/cv` | A path `/api` in the route of the page. No CORS header. |
+
+Outside Helm, set `STATIC_SERVER_VAR_CV_API_URL` of the site to the address of the API, for example `https://api.example.com`. The page then calls that address and its `connect-src` names it. Set `SIMON_OSTENDORF_API_PAGE_ORIGIN` of the service to the origin of the page. Leave both empty when the host of the page routes `/api` to the service.
+
+### Service settings
 
 The image `ghcr.io/ostendorf-cloud/simon-ostendorf-api` runs `serve`. Prefix these variables with `SIMON_OSTENDORF_API_`.
 
@@ -66,6 +77,7 @@ The image `ghcr.io/ostendorf-cloud/simon-ostendorf-api` runs `serve`. Prefix the
 | --- | --- |
 | `CVD_URL` | Required HTTPS origin. Local development uses HTTP on loopback. |
 | `CVD_TOKEN_FILE` | Required path to the mounted reader credential. Restart after rotation. A plain `CVD_TOKEN` stops startup. |
+| `PAGE_ORIGIN` | Origin of the page when the API has a host of its own, for example `https://example.com`. Only this origin gets CORS headers, and the prefix `/api` answers 404. Empty means the API shares the host of the page. |
 | `CVD_REFRESH_INTERVAL` | Default `10m`, between `1m` and `24h`. |
 | `SHOW_SKILL_LEVELS` | Empty hides skill levels. Any other value shows them. |
 | `LISTEN_ADDR` | Default `:8080`. Health checks use `/healthz` and `/readyz` even while cvd is offline. |
