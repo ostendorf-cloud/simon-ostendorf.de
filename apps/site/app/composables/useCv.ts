@@ -16,7 +16,7 @@ export function useCv() {
         live.value = undefined
         pdf.value = ''
         const lang = cvFor(code).language
-        const url = base + 'api/v1/cv'
+        const url = (settings.cvApiUrl.replace(/\/+$/, '') || base + 'api') + '/v1/cv'
         const file = url + '.pdf?lang=' + lang
         const controller = new AbortController()
         const { signal } = controller

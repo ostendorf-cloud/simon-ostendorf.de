@@ -24,8 +24,10 @@ export interface Settings {
   basePath: string
   /** Shows the level of each skill on the CV page. Any non-empty value shows the levels. */
   showSkillLevels: string
-  /** Loads the current CV and offers the PDF from the CV service below /api. Any non-empty value turns it on. */
+  /** Loads the current CV and offers the PDF from the CV service. Any non-empty value turns it on. */
   cvApi: string
+  /** The address of the CV service on a host of its own. Empty means /api on the host of the page. */
+  cvApiUrl: string
 }
 
 const defaults: Settings = {
@@ -36,6 +38,7 @@ const defaults: Settings = {
   basePath: '',
   showSkillLevels: '',
   cvApi: 'true',
+  cvApiUrl: '',
 }
 
 // The environment variable of each setting.
@@ -46,11 +49,12 @@ export const variables: Record<keyof Settings, string> = {
   privacyUrl: 'SIMON_OSTENDORF_PRIVACY_URL',
   basePath: 'SIMON_OSTENDORF_SITE_BASE',
   cvApi: 'SIMON_OSTENDORF_CV_API',
+  cvApiUrl: 'SIMON_OSTENDORF_CV_API_URL',
   showSkillLevels: 'SIMON_OSTENDORF_SHOW_SKILL_LEVELS',
 }
 
 // A setting that may be empty, and a setting that is a plain value and no address.
-const optional: (keyof Settings)[] = ['imprintUrl', 'privacyUrl', 'basePath', 'showSkillLevels']
+const optional: (keyof Settings)[] = ['imprintUrl', 'privacyUrl', 'basePath', 'showSkillLevels', 'cvApiUrl']
 const plain: (keyof Settings)[] = ['cvApi', 'basePath', 'showSkillLevels']
 
 /** Checks that a value is an http or https address and returns it without a trailing slash. */

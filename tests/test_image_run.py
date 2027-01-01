@@ -199,6 +199,21 @@ class EnvironmentTest(unittest.TestCase):
         text = (Path(__file__).resolve().parent.parent / "compose.yaml").read_text(encoding="utf-8")
         self.assertIn("${SHOW_SKILL_LEVELS-}", text)
 
+    def test_the_api_has_an_origin_of_its_own_only_when_asked(self) -> None:
+        self.assertEqual(
+            image_run.api_origin(True, 4000, 4001),
+            {
+                "API_PORT": "4001",
+                "CV_API_URL": "http://localhost:4001",
+                "PAGE_ORIGIN": "http://localhost:4000",
+            },
+        )
+        one_host = image_run.api_origin(False, 4000, 4001)
+        self.assertEqual((one_host["CV_API_URL"], one_host["PAGE_ORIGIN"]), ("", ""))
+        text = (Path(__file__).resolve().parent.parent / "compose.yaml").read_text(encoding="utf-8")
+        for name in ("API_PORT", "CV_API_URL", "PAGE_ORIGIN"):
+            self.assertIn("${" + name, text)
+
     def test_every_operator_variable_is_one_of_compose(self) -> None:
         text = (Path(__file__).resolve().parent.parent / "compose.yaml").read_text(encoding="utf-8")
         for name in image_run.OPERATOR:
@@ -267,6 +282,13 @@ class CheckImageTest(unittest.TestCase):
         self.assertEqual(sum(call.startswith("up") for call in fake.calls), 3)
         self.assertEqual(sum(call.startswith("refuses") for call in fake.calls), 1)
         self.assertEqual(sum(call == "browser" for call in fake.calls), 3)
+
+    def test_the_runs_cover_both_places_of_the_api(self) -> None:
+        seen: list[tuple[str, str]] = []
+        steps = Fake().steps()
+        steps.up = lambda env: seen.append((env["CV_API"], env["API_OWN_HOST"])) or 0
+        image_run.check_image(steps, sleep=lambda _seconds: None)
+        self.assertEqual(seen, [("true", "true"), ("true", ""), ("", "")])
 
     def test_an_image_that_starts_without_a_required_value_fails(self) -> None:
         self.assertEqual(self.run_check(Fake(refuses=False)), 1)

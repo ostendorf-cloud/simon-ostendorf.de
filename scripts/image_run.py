@@ -5,10 +5,11 @@ Four runs in an isolated project on a free port:
 
 1. Test operator values for every field. The imprint and the privacy policy hold them, no
    placeholder is left, the headers of the file server are there, and Chromium loads the site
-   without a policy violation. The CV shows skill levels. The privacy policy shows
-   rented hosting, server logs, Cloudflare and mail.
+   without a policy violation. The CV shows skill levels and comes from the API on an origin of
+   its own. The privacy policy shows rented hosting, server logs, Cloudflare and mail.
 2. The same values with optional ones empty. Their lines are gone from the pages, and the CV page
-   shows the skills without a level. The optional privacy blocks are absent.
+   shows the skills without a level. The API is below /api on the origin of the site. The optional
+   privacy blocks are absent.
 3. The site disables the CV API and makes no service request.
 4. A required value missing. The server refuses to start.
 
@@ -147,6 +148,18 @@ def environment(
     return env
 
 
+def api_origin(own_host: bool, site_port: int, api_port: int) -> dict[str, str]:
+    """The settings of the API on an origin of its own, or empty ones for the origin of the site.
+
+    Another port is another origin for a browser, so the check needs no second host name.
+    """
+    return {
+        "API_PORT": str(api_port),
+        "CV_API_URL": f"http://localhost:{api_port}" if own_host else "",
+        "PAGE_ORIGIN": f"http://localhost:{site_port}" if own_host else "",
+    }
+
+
 def site_problems(fetch: Fetch) -> list[str]:
     """Calls the pages of the site and returns what is wrong with the answers."""
     problems: list[str] = []
@@ -265,13 +278,14 @@ def check_image(steps: Steps, sleep: Callable[[float], None] = time.sleep) -> in
     """Runs the four runs and returns the exit code."""
     emptied = tuple(EMPTIED)
     try:
-        for label, values, gone, api in (
-            ("with every value", OPERATOR, (), "true"),
-            ("with optional values empty", OPERATOR, emptied, "true"),
-            ("without the CV service", OPERATOR, emptied, ""),
+        for label, values, gone, api, own_host in (
+            ("with every value", OPERATOR, (), "true", "true"),
+            ("with optional values empty", OPERATOR, emptied, "true", ""),
+            ("without the CV service", OPERATOR, emptied, "", ""),
         ):
             env = environment(values, gone)
             env["CV_API"] = api
+            env["API_OWN_HOST"] = own_host
             if steps.up(env) != 0:
                 print(f"image_run: the image did not start {label}", file=sys.stderr)
                 return 1
@@ -304,6 +318,8 @@ def real_steps(compose: str) -> Steps:
     """The steps against a real container engine, on a free port."""
     base = compose_command(compose, f"simon-ostendorf-image-run-{os.getpid()}")
     port = free_port()
+    api_port = free_port()
+    origins = api_origin(False, port, api_port)
 
     def process_env(values: Mapping[str, str]) -> dict[str, str]:
         return {**os.environ, **environment(values, (), port), **values}
@@ -319,12 +335,13 @@ def real_steps(compose: str) -> Steps:
     variants: set[bytes] = set()
 
     def up(env: dict[str, str]) -> int:
-        nonlocal enabled
+        nonlocal enabled, origins
         enabled = bool(env["CV_API"])
+        origins = api_origin(bool(env["API_OWN_HOST"]), port, api_port)
         return subprocess.run(
             [*base, "up", "--build", "--detach"],
             check=False,
-            env={**os.environ, **env, "SITE_PORT": str(port)},
+            env={**os.environ, **env, **origins, "SITE_PORT": str(port)},
         ).returncode
 
     def ready() -> bool:
@@ -378,6 +395,7 @@ def real_steps(compose: str) -> Steps:
         env = {
             **process_env(OPERATOR),
             **environment(OPERATOR, emptied, port),
+            **origins,
             "CV_API": "true" if enabled else "",
             "GONE_LABELS": json.dumps(gone),
         }

@@ -343,6 +343,37 @@ for (const { code } of locales) {
     await page.emulateMedia({ media: 'print' })
     await expect(link).toBeHidden()
   })
+  test(code + ' reads the CV from the API host', async ({ page }) => {
+    const calls: string[] = []
+    page.on('request', (req) => {
+      if (new URL(req.url()).pathname.includes('/v1/cv')) calls.push(req.url())
+    })
+    await page.route('https://api.example.test/v1/cv*', (route) => {
+      const headers = { 'Access-Control-Allow-Origin': new URL(page.url()).origin }
+      if (route.request().url().includes('.pdf'))
+        return route.fulfill({ headers, contentType: 'application/pdf', body: '' })
+      const data = JSON.parse(readFileSync(new URL(`../data/cv/cv.${lang}.json`, import.meta.url), 'utf8'))
+      data.experience[0].title = 'API host role ' + lang
+      return route.fulfill({ headers, json: data })
+    })
+    await page.route('**/' + code + '/cv', async (route) => {
+      const response = await route.fetch()
+      const html = await response.text()
+      const split = html.replace('cvApiUrl:""', 'cvApiUrl:"https://api.example.test/"')
+      expect(split).not.toEqual(html)
+      await route.fulfill({ response, body: split })
+    })
+    await page.goto('/' + code + '/cv', { waitUntil: 'networkidle' })
+    await expect(page.locator('#experience')).toContainText('API host role ' + lang)
+    await expect(page.locator('a[download]')).toHaveAttribute(
+      'href',
+      'https://api.example.test/v1/cv.pdf?lang=' + lang,
+    )
+    expect(calls.sort()).toEqual([
+      'https://api.example.test/v1/cv.pdf?lang=' + lang,
+      'https://api.example.test/v1/cv?lang=' + lang,
+    ])
+  })
   for (const failure of ['503', 'html', 'broken', 'language', 'offline']) {
     test(code + ' keeps the bundled CV on ' + failure, async ({ page }) => {
       const data = JSON.parse(readFileSync(new URL(`../data/cv/cv.${lang}.json`, import.meta.url), 'utf8'))
