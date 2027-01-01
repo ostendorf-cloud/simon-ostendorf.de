@@ -77,10 +77,12 @@ test('the privacy policy of the German page is German and names the sections', a
 
 test('the language switch keeps the page and stores the choice', async ({ page }) => {
   await page.goto('/de-DE/imprint')
+  await expect(page.getByRole('main')).toContainText('Streitbeilegungsverfahren')
   await page.getByRole('button', { name: /^(Sprache|Language): / }).click()
   await page.getByRole('menuitemradio', { name: 'English' }).click()
   await expect(page).toHaveURL(/\/en-US\/imprint$/)
   await expect(page.locator('html')).toHaveAttribute('lang', 'en-US')
+  await expect(page.getByRole('main')).toContainText('dispute resolution proceedings')
   await waitUntilIdle(page)
   expect((await storedKeys(page)).local).toEqual(['ui-locale'])
   expect(await page.context().cookies()).toEqual([])
