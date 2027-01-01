@@ -3,8 +3,16 @@ openapi: 3.0.3
 info:
   title: Public CV
   version: 1.0.0
+  description: On a host of its own, the API answers cross-origin reads only for the
+    origin of the page. It sends no CORS headers on the host of the page.
 servers:
+- url: https://{host}
+  description: The API on a host of its own
+  variables:
+    host:
+      default: api.simon-ostendorf.de
 - url: /api
+  description: The API on the host of the page
 paths:
   /v1/cv:
     get:

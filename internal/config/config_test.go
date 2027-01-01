@@ -24,6 +24,11 @@ func TestLoadRefuses(t *testing.T) {
 		{"no token file", "CVD_TOKEN_FILE", "", "CVD_TOKEN_FILE is missing"},
 		{"plain token", "CVD_TOKEN", "plain-value", "CVD_TOKEN must not be set"},
 		{"unknown level", "LOG_LEVEL", "loud", "LOG_LEVEL must be"},
+		{"origin with a path", "PAGE_ORIGIN", "https://example.test/", "PAGE_ORIGIN must be"},
+		{"origin in upper case", "PAGE_ORIGIN", "https://Example.test", "PAGE_ORIGIN must be"},
+		{"origin with the default port", "PAGE_ORIGIN", "https://example.test:443", "PAGE_ORIGIN must be"},
+		{"origin without a scheme", "PAGE_ORIGIN", "example.test", "PAGE_ORIGIN must be"},
+		{"every origin", "PAGE_ORIGIN", "*", "PAGE_ORIGIN must be"},
 		{"no duration", "CVD_REFRESH_INTERVAL", "often", interval},
 		{"interval too short", "CVD_REFRESH_INTERVAL", "59s", interval},
 		{"interval too long", "CVD_REFRESH_INTERVAL", "24h0m1s", interval},
@@ -60,6 +65,16 @@ func TestLoad(t *testing.T) {
 			cfg, err := config.Load()
 			if err != nil || *cfg.Reader.SkillLevels != want {
 				t.Fatalf("levels = %v, error = %v", *cfg.Reader.SkillLevels, err)
+			}
+		})
+	}
+	for _, value := range []string{"", "https://example.test", "http://localhost:3300"} {
+		t.Run("page origin "+value, func(t *testing.T) {
+			setRequired(t)
+			t.Setenv(prefix+"PAGE_ORIGIN", value)
+			cfg, err := config.Load()
+			if err != nil || cfg.PageOrigin != value {
+				t.Fatalf("page origin = %q, error = %v", cfg.PageOrigin, err)
 			}
 		})
 	}

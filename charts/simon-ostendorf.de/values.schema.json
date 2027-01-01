@@ -312,6 +312,13 @@
         "enabled": {
           "type": "boolean"
         },
+        "host": {
+          "type": "string",
+          "pattern": "^$|^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$"
+        },
+        "ingressTlsSecret": {
+          "type": "string"
+        },
         "cvdUrl": {
           "type": "string",
           "pattern": "^$|^https://[a-zA-Z0-9.-]+(:[0-9]{1,5})?/?$"

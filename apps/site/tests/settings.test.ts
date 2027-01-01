@@ -9,6 +9,7 @@ describe('readSettings', () => {
     expect(settings.siteUrl).toBe('https://simon-ostendorf.de')
     expect(settings.imprintUrl).toBe('https://simon-ostendorf.de/imprint')
     expect(readSettings({ SIMON_OSTENDORF_CV_API: '' }).cvApi).toBe('')
+    expect(settings.cvApiUrl).toBe('')
     expect(settings.basePath).toBe('')
     expect(settings.showSkillLevels).toBe('')
   })
@@ -21,6 +22,7 @@ describe('readSettings', () => {
       [variables.privacyUrl]: 'https://example.test/privacy',
       [variables.basePath]: '/site',
       [variables.showSkillLevels]: 'true',
+      [variables.cvApiUrl]: 'https://api.example.test/',
     })
     expect(settings).toEqual({
       siteUrl: 'https://example.test/site',
@@ -30,6 +32,7 @@ describe('readSettings', () => {
       basePath: '/site',
       showSkillLevels: 'true',
       cvApi: 'true',
+      cvApiUrl: 'https://api.example.test',
     })
   })
 

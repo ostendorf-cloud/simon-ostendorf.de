@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # The local environment: the built image of the site, as it ships. `task up` starts it.
-# The port is bound to 127.0.0.1: site 3300. Open http://localhost:3300/imprint.
+# The ports are bound to 127.0.0.1: site 3300, API 3301. Open http://localhost:3300/imprint.
 #
 # The operator values below are made up for local use. The real ones are set by the deployment and
 # are never in this repository. Set OPERATOR_* in your environment to see other values. An empty
@@ -29,6 +29,9 @@ services:
       STATIC_SERVER_VAR_PRIVACY_HETZNER_MAIL: ${PRIVACY_HETZNER_MAIL-}
       STATIC_SERVER_VAR_SHOW_SKILL_LEVELS: ${SHOW_SKILL_LEVELS-}
       STATIC_SERVER_VAR_CV_API: ${CV_API-true}
+      # Set both to give the API its own origin, as api.host of the chart does:
+      # CV_API_URL=http://localhost:3301 PAGE_ORIGIN=http://localhost:3300
+      STATIC_SERVER_VAR_CV_API_URL: ${CV_API_URL-}
       STATIC_SERVER_VAR_OPERATOR_NAME: ${OPERATOR_NAME-Max Mustermann}
       STATIC_SERVER_VAR_OPERATOR_STREET: ${OPERATOR_STREET-Musterstrasse 1}
       STATIC_SERVER_VAR_OPERATOR_POSTAL_CODE: ${OPERATOR_POSTAL_CODE-12345}
@@ -87,6 +90,7 @@ services:
     environment:
       SIMON_OSTENDORF_API_CVD_URL: http://127.0.0.1:8181
       SIMON_OSTENDORF_API_CVD_TOKEN_FILE: /run/secrets/cvd/token
+      SIMON_OSTENDORF_API_PAGE_ORIGIN: ${PAGE_ORIGIN-}
       SIMON_OSTENDORF_API_SHOW_SKILL_LEVELS: ${SHOW_SKILL_LEVELS-}
     volumes:
       # Made-up local fixture matching build/compose/readers.
@@ -99,7 +103,8 @@ services:
 
   gateway:
     profiles: [app]
-    # One address for the site and the API, as the Ingress gives them in the cluster.
+    # One address for the site and the API, as the Ingress gives them in the cluster. The second port
+    # is the API on an origin of its own.
     image: docker.io/library/caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
     read_only: true
     user: "65532:65532"
@@ -109,6 +114,7 @@ services:
       - /config
     ports:
       - "127.0.0.1:${SITE_PORT:-3300}:3000"
+      - "127.0.0.1:${API_PORT:-3301}:3001"
     volumes:
       - ./build/compose/Caddyfile:/etc/caddy/Caddyfile:ro
     depends_on:

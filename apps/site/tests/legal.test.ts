@@ -55,10 +55,12 @@ describe('legal-change markers', () => {
       'overview-analytics',
       'cookies-language',
       'overview-own-address',
+      'overview-cv-api-host',
       'overview-recipients',
       'cookies-cv',
       'other-links',
       'cv-page',
+      'cv-api-host',
     ]) {
       expect(all.has(id), id).toBe(true)
     }

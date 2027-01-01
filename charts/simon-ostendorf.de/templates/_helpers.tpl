@@ -53,6 +53,24 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- end -}}
 {{- end }}
 
+{{/* The origin of the page: the public address without its path. */}}
+{{- define "site.pageOrigin" -}}
+{{- regexFind "^https?://[^/]+" (include "site.publicUrl" .) | lower -}}
+{{- end }}
+
+{{/* The address of the API on a host of its own, or empty while it shares the host of the page. The
+scheme is the one of the page, because a browser blocks a call from HTTPS to HTTP. */}}
+{{- define "site.apiUrl" -}}
+{{- if and .Values.api.enabled .Values.api.host -}}
+{{- $page := include "site.pageOrigin" . | required "api.host needs the address of the page: set publicUrl or ingressHost" -}}
+{{- $url := printf "%s://%s" (splitList "://" $page | first) .Values.api.host -}}
+{{- if or (eq $url $page) (eq .Values.api.host .Values.ingressHost) -}}
+{{- fail "api.host must differ from the host of the page. Leave it empty to keep the API on that host" -}}
+{{- end -}}
+{{- $url -}}
+{{- end -}}
+{{- end }}
+
 {{/* The security context of the pod. With hardeningEnabled it is fixed and a value cannot weaken it
 (the schema rejects one). Without it the chart sets none and the podSecurityContext applies. */}}
 {{- define "site.podSecurityContext" -}}
@@ -88,7 +106,7 @@ seccompProfile:
 
 {{/* The variables the chart sets itself. extraEnv may not name one of them. */}}
 {{- define "site.ownedEnv" -}}
-STATIC_SERVER_LISTEN_ADDR STATIC_SERVER_PUBLIC_URL STATIC_SERVER_VAR_IMPRINT_URL STATIC_SERVER_VAR_PRIVACY_URL STATIC_SERVER_VAR_PRIVACY_SELF_HOSTING STATIC_SERVER_VAR_PRIVACY_HETZNER_HOSTING STATIC_SERVER_VAR_PRIVACY_CLOUDFLARE STATIC_SERVER_VAR_PRIVACY_HETZNER_MAIL STATIC_SERVER_VAR_REPOSITORY_URL STATIC_SERVER_VAR_CV_API STATIC_SERVER_VAR_SHOW_SKILL_LEVELS STATIC_SERVER_METRICS_LISTEN_ADDR STATIC_SERVER_TLS_CERT_FILE STATIC_SERVER_TLS_KEY_FILE STATIC_SERVER_BEHIND_TLS_PROXY STATIC_SERVER_LOG_LEVEL STATIC_SERVER_DIR STATIC_SERVER_MANIFEST STATIC_SERVER_MODE
+STATIC_SERVER_LISTEN_ADDR STATIC_SERVER_PUBLIC_URL STATIC_SERVER_VAR_IMPRINT_URL STATIC_SERVER_VAR_PRIVACY_URL STATIC_SERVER_VAR_PRIVACY_SELF_HOSTING STATIC_SERVER_VAR_PRIVACY_HETZNER_HOSTING STATIC_SERVER_VAR_PRIVACY_CLOUDFLARE STATIC_SERVER_VAR_PRIVACY_HETZNER_MAIL STATIC_SERVER_VAR_REPOSITORY_URL STATIC_SERVER_VAR_CV_API STATIC_SERVER_VAR_CV_API_URL STATIC_SERVER_VAR_SHOW_SKILL_LEVELS STATIC_SERVER_METRICS_LISTEN_ADDR STATIC_SERVER_TLS_CERT_FILE STATIC_SERVER_TLS_KEY_FILE STATIC_SERVER_BEHIND_TLS_PROXY STATIC_SERVER_LOG_LEVEL STATIC_SERVER_DIR STATIC_SERVER_MANIFEST STATIC_SERVER_MODE
 {{- end }}
 
 {{/* Fails when extraEnv names a variable that the chart owns, any other setting of the server
@@ -143,6 +161,8 @@ the pages. The values are made into the variables STATIC_SERVER_VAR_OPERATOR_*. 
   value: {{ .Values.repositoryUrl | quote }}
 - name: STATIC_SERVER_VAR_CV_API
   value: "{{ if .Values.api.enabled }}true{{ end }}"
+- name: STATIC_SERVER_VAR_CV_API_URL
+  value: {{ include "site.apiUrl" . | quote }}
 - name: STATIC_SERVER_VAR_SHOW_SKILL_LEVELS
   value: "{{ if .Values.showSkillLevels }}true{{ end }}"
 {{ include "site.operatorEnv" . }}
@@ -205,6 +225,10 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
   value: {{ .Values.api.cvdRefreshInterval | quote }}
 - name: SIMON_OSTENDORF_API_SHOW_SKILL_LEVELS
   value: "{{ if .Values.showSkillLevels }}true{{ end }}"
+{{- if include "site.apiUrl" . }}
+- name: SIMON_OSTENDORF_API_PAGE_ORIGIN
+  value: {{ include "site.pageOrigin" . | quote }}
+{{- end }}
 {{- if .Values.api.metricsEnabled }}
 - name: SIMON_OSTENDORF_API_METRICS_ADDR
   value: ":9092"

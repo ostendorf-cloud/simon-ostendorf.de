@@ -1,0 +1,24 @@
+{{- /* SPDX-License-Identifier: Apache-2.0 */ -}}
+{{- if and .Values.httpRouteEnabled (include "site.apiUrl" .) }}
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ include "site.apiFullname" . }}
+  labels:
+    {{- include "site.apiLabels" . | nindent 4 }}
+spec:
+  {{- with .Values.httpRouteParentRefs }}
+  parentRefs:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  hostnames:
+    - {{ .Values.api.host | quote }}
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: {{ include "site.apiFullname" . }}
+          port: 8080
+{{- end }}

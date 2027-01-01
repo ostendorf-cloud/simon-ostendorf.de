@@ -17,3 +17,8 @@
 		reverse_proxy site:3000
 	}
 }
+
+# The API on an origin of its own, as api.host of the chart gives it.
+:3001 {
+	reverse_proxy api:8080
+}

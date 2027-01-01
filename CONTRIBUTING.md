@@ -11,7 +11,7 @@ task up            # the built image with test operator values on http://localho
 task               # list every task
 ```
 
-For `task dev`, Compose starts cvd and the API. Nuxt proxies `/api` to port 8080. For `task up`, Caddy serves both images on one origin. The local reader fixture is made up. Run `task reset` before switching modes. A plain site build enables the API unless `SIMON_OSTENDORF_CV_API` is set to an empty string.
+For `task dev`, Compose starts cvd and the API. Nuxt proxies `/api` to port 8080. For `task up`, Caddy serves both images on one origin. To try the API on an origin of its own, run `CV_API_URL=http://localhost:3301 PAGE_ORIGIN=http://localhost:3300 task up`. The local reader fixture is made up. Run `task reset` before switching modes. A plain site build enables the API unless `SIMON_OSTENDORF_CV_API` is set to an empty string.
 
 ## Checks
 

@@ -24,12 +24,14 @@ const { locale } = useI18n()
       <!-- legal-change: cv-page -->
       <p>
         Der Lebenslauf auf dieser Website ist Teil der Seiten, die wir beim Erstellen der Website schreiben.
-        Beim Aufruf kann Ihr Browser zusätzlich den aktuellen Stand des Lebenslaufs von dieser Website laden
+        <!-- legal-change: cv-api-host -->
+        Beim Aufruf kann Ihr Browser zusätzlich den aktuellen Stand des Lebenslaufs von unserem Server laden
         und prüfen, ob er als PDF bereitsteht. Das PDF selbst lädt er erst, wenn Sie es herunterladen. Diese
-        Anfragen gehen nur an diese Website; es gelten die Angaben zu den Server-Log-Dateien. Unser Server
-        holt die Daten des Lebenslaufs unabhängig von Ihrem Besuch bei einem eigenen Dienst ab und übermittelt
-        dabei keine Daten über Sie. Die Links zu Projekten im Lebenslauf, etwa zu GitHub, sind einfache Links
-        wie oben beschrieben.
+        Anfragen gehen nur an unseren Server, unter der Adresse dieser Website oder unter einer eigenen
+        Adresse für diese Daten; es gelten die Angaben zu den Server-Log-Dateien. Unser Server holt die Daten
+        des Lebenslaufs unabhängig von Ihrem Besuch bei einem eigenen Dienst ab und übermittelt dabei keine
+        Daten über Sie. Die Links zu Projekten im Lebenslauf, etwa zu GitHub, sind einfache Links wie oben
+        beschrieben.
       </p>
     </section>
   </div>
@@ -50,12 +52,14 @@ const { locale } = useI18n()
       </p>
       <!-- legal-change: cv-page -->
       <p>
-        The CV on this website is part of the pages we write when the website is built. When you open it, your
-        browser may also load the current version of the CV from this website and check whether it is
-        available as a PDF. It loads the PDF itself only when you download it. These requests go only to this
-        website; the information on server log files applies. Our server fetches the data of the CV from a
-        service of our own, independently of your visit, and transmits no data about you in the process. The
-        links to projects in the CV, for example to GitHub, are simple links as described above.
+        The CV on this website is part of the pages we write when the website is built.
+        <!-- legal-change: cv-api-host -->
+        When you open it, your browser may also load the current version of the CV from our server and check
+        whether it is available as a PDF. It loads the PDF itself only when you download it. These requests go
+        only to our server, at the address of this website or at a separate address for this data; the
+        information on server log files applies. Our server fetches the data of the CV from a service of our
+        own, independently of your visit, and transmits no data about you in the process. The links to
+        projects in the CV, for example to GitHub, are simple links as described above.
       </p>
     </section>
   </div>

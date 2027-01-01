@@ -57,7 +57,7 @@ func TestService(t *testing.T) {
 				t.Fatal(err)
 			}
 			var logs bytes.Buffer
-			s, err := httpserver.New(cv.Config{BaseURL: upstream.URL, TokenFile: file, RefreshInterval: time.Minute, Contact: true, PDF: true, SkillLevels: &levels}, slog.New(slog.NewJSONHandler(&logs, nil)))
+			s, err := httpserver.New(cv.Config{BaseURL: upstream.URL, TokenFile: file, RefreshInterval: time.Minute, Contact: true, PDF: true, SkillLevels: &levels}, "", slog.New(slog.NewJSONHandler(&logs, nil)))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -117,7 +117,7 @@ func TestService(t *testing.T) {
 	}
 }
 
-func newOffline(t *testing.T, logs *bytes.Buffer) *httpserver.Server {
+func newOffline(t *testing.T, pageOrigin string, logs *bytes.Buffer) *httpserver.Server {
 	t.Helper()
 	upstream := httptest.NewServer(http.NotFoundHandler())
 	t.Cleanup(upstream.Close)
@@ -126,7 +126,7 @@ func newOffline(t *testing.T, logs *bytes.Buffer) *httpserver.Server {
 		t.Fatal(err)
 	}
 	levels := false
-	s, err := httpserver.New(cv.Config{BaseURL: upstream.URL, TokenFile: file, RefreshInterval: time.Minute, Contact: true, PDF: true, SkillLevels: &levels}, slog.New(slog.NewJSONHandler(logs, nil)))
+	s, err := httpserver.New(cv.Config{BaseURL: upstream.URL, TokenFile: file, RefreshInterval: time.Minute, Contact: true, PDF: true, SkillLevels: &levels}, pageOrigin, slog.New(slog.NewJSONHandler(logs, nil)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -142,10 +142,46 @@ func send(t *testing.T, h http.Handler, method, path, id string) *httptest.Respo
 	return w
 }
 
+func TestPageOrigin(t *testing.T) {
+	t.Parallel()
+	const page = "https://example.test"
+	for _, tc := range []struct {
+		name, setting, sent, path string
+		status                    int
+		allow, vary               string
+	}{
+		{"the page reads from the API host", page, page, "/v1/cv?lang=de", 503, page, "Origin"},
+		{"the page sees a refusal", page, page, "/v1/cv?lang=fr", 400, page, "Origin"},
+		{"another site", page, "https://evil.test", "/v1/cv?lang=de", 503, "", "Origin"},
+		{"a subdomain of the page", page, "https://www.example.test", "/v1/cv?lang=de", 503, "", "Origin"},
+		{"the page without TLS", page, "http://example.test", "/v1/cv?lang=de", 503, "", "Origin"},
+		{"no origin", page, "", "/v1/cv?lang=de", 503, "", "Origin"},
+		{"the API host has no prefix", page, page, "/api/v1/cv?lang=de", 404, page, "Origin"},
+		{"one host", "", page, "/api/v1/cv?lang=de", 503, "", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			var logs bytes.Buffer
+			s := newOffline(t, tc.setting, &logs)
+			r := httptest.NewRequestWithContext(t.Context(), "GET", tc.path, nil)
+			r.Header.Set("Origin", tc.sent)
+			w := httptest.NewRecorder()
+			s.ServeHTTP(w, r)
+			h := w.Header()
+			if w.Code != tc.status || h.Get("Access-Control-Allow-Origin") != tc.allow || h.Get("Vary") != tc.vary {
+				t.Errorf("status %d, headers %v", w.Code, h)
+			}
+			if h.Get("Access-Control-Allow-Credentials") != "" {
+				t.Error("credentials are allowed")
+			}
+		})
+	}
+}
+
 func TestRequestID(t *testing.T) {
 	t.Parallel()
 	var logs bytes.Buffer
-	s := newOffline(t, &logs)
+	s := newOffline(t, "", &logs)
 	seen := map[string]bool{}
 	for _, sent := range []string{"", "", "with space", strings.Repeat("a", 65)} {
 		id := send(t, s, "GET", "/v1/cv?lang=de", sent).Header().Get("X-Request-ID")
@@ -165,7 +201,7 @@ func TestRequestID(t *testing.T) {
 func TestMetrics(t *testing.T) {
 	t.Parallel()
 	var logs bytes.Buffer
-	s := newOffline(t, &logs)
+	s := newOffline(t, "", &logs)
 	for _, r := range []struct {
 		method, path string
 		status       int

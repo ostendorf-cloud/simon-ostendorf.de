@@ -2,7 +2,8 @@
 
 // Loads the site from a running image in Chromium and fails on a
 // Content-Security-Policy violation, a page error, a console warning or error, a failed request or a request
-// to another origin. The page must work with no call outside its own origin.
+// to another origin. The page must work with no call outside its own origin. Only CV_API_URL, the
+// API on an origin of its own, is allowed beside it.
 //
 // It opens the root addresses and both languages, switches the language and the theme with the controls of the page, and
 // opens the page of an unknown address. On the CV page it checks that the levels of the skills show
@@ -21,6 +22,9 @@ const origin = new URL(siteUrl).origin
 // The page may live below a path. The paths below are paths of the site.
 const base = new URL(siteUrl).pathname.replace(/\/+$/, '')
 const at = (path: string) => new URL(base + path, siteUrl).href
+
+const apiUrl = process.env.CV_API_URL || at('/api')
+const allowed = new Set([origin, new URL(apiUrl).origin])
 
 const problems: string[] = []
 const browser = await chromium.launch()
@@ -48,8 +52,8 @@ try {
   })
   page.on('request', (request) => {
     const url = request.url()
-    if (!process.env.CV_API && url.startsWith(at('/api/'))) problems.push('Disabled CV service was called')
-    if (!url.startsWith('data:') && !url.startsWith('blob:') && new URL(url).origin !== origin) {
+    if (!process.env.CV_API && url.startsWith(apiUrl + '/')) problems.push('Disabled CV service was called')
+    if (!url.startsWith('data:') && !url.startsWith('blob:') && !allowed.has(new URL(url).origin)) {
       problems.push(`request to another origin: ${url}`)
     }
   })
@@ -190,8 +194,11 @@ try {
     await page.locator('#skills li').first().waitFor({ timeout: 10_000 })
     await page.waitForLoadState('networkidle')
     const link = page.locator('a[download]')
-    if (process.env.CV_API) await link.waitFor({ timeout: 10000 })
-    else if (await link.count()) problems.push('PDF link visible without API')
+    if (process.env.CV_API) {
+      await link.waitFor({ timeout: 10000 })
+      const href = new URL((await link.getAttribute('href')) ?? '', siteUrl).href
+      if (!href.startsWith(`${apiUrl}/v1/cv.pdf?`)) problems.push(`${where}: the PDF link is ${href}`)
+    } else if (await link.count()) problems.push('PDF link visible without API')
     const file = new URL(`../data/cv/cv.${locale.slice(0, 2)}.json`, import.meta.url)
     const messages = new URL(`../i18n/locales/${locale}.json`, import.meta.url)
     const data = JSON.parse(readFileSync(file, 'utf8')) as { skills: unknown[] }
