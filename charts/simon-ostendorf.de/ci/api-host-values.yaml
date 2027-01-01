@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: Apache-2.0
+# The API on a host of its own, with both routes.
+operator:
+  name: Test Person
+  street: Teststrasse 1
+  postalCode: "12345"
+  city: Teststadt
+  email: kontakt@example.test
+ingressEnabled: true
+ingressClassName: nginx
+ingressAnnotations:
+  example.test/annotation: value
+ingressHost: example.test
+ingressTlsSecret: example-tls
+httpRouteEnabled: true
+httpRouteParentRefs:
+  - name: gateway
+    namespace: infra
+networkPolicyEnabled: true
+api:
+  enabled: true
+  host: api.example.test
+  ingressTlsSecret: api-example-tls
+  cvdUrl: https://cvd.example.test
+  cvdTokenSecretName: reader

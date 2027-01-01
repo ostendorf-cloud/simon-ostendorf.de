@@ -10,5 +10,5 @@ No Ingress and no HTTPRoute were created. To reach the site from your machine:
 No public address is set. Set publicUrl or ingressHost, or the pages carry the default address of the image.
 {{- end }}
 {{- if .Values.api.enabled }}
-The CV service answers under /api. Restart its pods after rotating the reader Secret.
+The CV service answers under {{ with include "site.apiUrl" . }}{{ . }}/v1{{ else }}/api/v1 on the host of the page{{ end }}. Restart its pods after rotating the reader Secret.
 {{- end }}

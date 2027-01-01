@@ -14,7 +14,7 @@ helm install simon-ostendorf oci://ghcr.io/ostendorf-cloud/charts/simon-ostendor
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | affinity | object | `{}` | Affinity. |
-| api | object | `{"affinity":{},"cvdRefreshInterval":"10m","cvdTokenSecretKey":"token","cvdTokenSecretName":"","cvdUrl":"","enabled":false,"extraEnv":[],"hardeningEnabled":true,"imageDigest":"","imagePullPolicy":"IfNotPresent","imageRepository":"ghcr.io/ostendorf-cloud/simon-ostendorf-api","imageTag":"","logLevel":"info","metricsEnabled":false,"networkPolicyCvdTo":[],"nodeSelector":{},"podAnnotations":{},"podLabels":{},"podSecurityContext":{},"replicaCount":1,"resources":{},"securityContext":{},"tolerations":[]}` | Optional CV service. |
+| api | object | `{"affinity":{},"cvdRefreshInterval":"10m","cvdTokenSecretKey":"token","cvdTokenSecretName":"","cvdUrl":"","enabled":false,"extraEnv":[],"hardeningEnabled":true,"host":"","imageDigest":"","imagePullPolicy":"IfNotPresent","imageRepository":"ghcr.io/ostendorf-cloud/simon-ostendorf-api","imageTag":"","ingressTlsSecret":"","logLevel":"info","metricsEnabled":false,"networkPolicyCvdTo":[],"nodeSelector":{},"podAnnotations":{},"podLabels":{},"podSecurityContext":{},"replicaCount":1,"resources":{},"securityContext":{},"tolerations":[]}` | Optional CV service. |
 | api.affinity | object | `{}` | Affinity. |
 | api.cvdRefreshInterval | string | `"10m"` | Time between refreshes, from 1m to 24h. |
 | api.cvdTokenSecretKey | string | `"token"` | Key in the reader Secret. |
@@ -23,10 +23,12 @@ helm install simon-ostendorf oci://ghcr.io/ostendorf-cloud/charts/simon-ostendor
 | api.enabled | bool | `false` | Enable the CV service and the PDF download. |
 | api.extraEnv | list | `[]` | Extra container variables. The API prefix, STATIC_SERVER_ and GODEBUG are reserved. |
 | api.hardeningEnabled | bool | `true` | Container hardening: user 65532 that is not root, read-only root file system, no capabilities, no privilege escalation and seccomp `RuntimeDefault`. Turn it off only when your platform needs other settings, for example a user that it assigns. With it off the chart sets no security context of its own and `podSecurityContext` and `securityContext` apply. With it on they must be empty, and the schema rejects any other value. |
+| api.host | string | `""` | Host of the API, for example `api.simon-ostendorf.de`. The API then has an Ingress or HTTPRoute of its own and answers at `/v1`, and only the page may call it from a browser. Set `publicUrl` or `ingressHost` too. Without `ingressTlsSecret`, set `publicUrl` with `https://` when a proxy or Gateway ends TLS, because the page calls the API with the scheme of its own address. Empty keeps the API below `/api` on `ingressHost`. |
 | api.imageDigest | string | `""` | Image digest, for example `sha256:...`. It wins over the tag. |
 | api.imagePullPolicy | string | `"IfNotPresent"` | Image pull policy. |
 | api.imageRepository | string | `"ghcr.io/ostendorf-cloud/simon-ostendorf-api"` | Image repository. |
 | api.imageTag | string | `""` | Image tag. Empty means the `appVersion` of the chart. |
+| api.ingressTlsSecret | string | `""` | Name of the TLS Secret of the Ingress for `api.host`. Empty means `ingressTlsSecret`, whose certificate must then name this host too. |
 | api.logLevel | string | `"info"` | Log level: `debug`, `info`, `warn` or `error`. |
 | api.metricsEnabled | bool | `false` | Turn on the Prometheus endpoint of the server, with a Service of its own. The server binds the port to all addresses of the pod, because the Service reaches it through the pod address. It has no sign-in: with `networkPolicyEnabled` only the sources in `networkPolicyMetricsFrom` may reach it, and without a network policy keep the Service off the public network. |
 | api.networkPolicyCvdTo | list | `[]` | Destination peers for cvd. Empty allows all on its port. |
@@ -43,14 +45,14 @@ helm install simon-ostendorf oci://ghcr.io/ostendorf-cloud/charts/simon-ostendor
 | fullnameOverride | string | `""` | Override of the base name of the resources. |
 | hardeningEnabled | bool | `true` | Container hardening: user 65532 that is not root, read-only root file system, no capabilities, no privilege escalation and seccomp `RuntimeDefault`. Turn it off only when your platform needs other settings, for example a user that it assigns. With it off the chart sets no security context of its own and `podSecurityContext` and `securityContext` apply. With it on they must be empty, and the schema rejects any other value. |
 | httpRouteEnabled | bool | `false` | Create an HTTPRoute of the Gateway API when `ingressHost` is set. |
-| httpRouteParentRefs | list | `[]` | Parent references of the HTTPRoute, as a list of `{name, namespace, sectionName}`. |
+| httpRouteParentRefs | list | `[]` | Parent references of the HTTPRoute, also of the one for `api.host`, as a list of `{name, namespace, sectionName}`. |
 | imageDigest | string | `""` | Image digest, for example `sha256:...`. It wins over the tag. |
 | imagePullPolicy | string | `"IfNotPresent"` | Image pull policy. |
 | imagePullSecrets | list | `[]` | Secrets for pulling the image, as a list of `{name: secret}`. |
 | imageRepository | string | `"ghcr.io/ostendorf-cloud/simon-ostendorf-site"` | Image repository. |
 | imageTag | string | `""` | Image tag. Empty means the `appVersion` of the chart. |
 | imprintUrl | string | `"https://simon-ostendorf.de/imprint"` | Address of the imprint. On this site the pages of the site itself, for example `https://simon-ostendorf.de/imprint`. The footer links it. Empty removes the link. |
-| ingressAnnotations | object | `{}` | Annotations of the Ingress. |
+| ingressAnnotations | object | `{}` | Annotations of the Ingress, also of the one for `api.host`. |
 | ingressClassName | string | `""` | Ingress class name. Empty means the default class of the cluster. |
 | ingressEnabled | bool | `false` | Create an Ingress when `ingressHost` is set. |
 | ingressHost | string | `""` | Host of the Ingress and the HTTPRoute. Empty means the site has no route. |

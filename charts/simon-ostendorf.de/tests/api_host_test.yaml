@@ -1,0 +1,108 @@
+# SPDX-License-Identifier: Apache-2.0
+suite: the API on a host of its own
+values:
+  - ../ci/api-host-values.yaml
+tests:
+  - it: gives the API host an HTTPRoute without a rewrite
+    template: httproute-api.yaml
+    asserts:
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-simon-ostendorf-api
+      - equal:
+          path: spec
+          value:
+            parentRefs: [{name: gateway, namespace: infra}]
+            hostnames: [api.example.test]
+            rules:
+              - matches: [{path: {type: PathPrefix, value: /}}]
+                backendRefs: [{name: RELEASE-NAME-simon-ostendorf-api, port: 8080}]
+  - it: gives the API host an Ingress with its own certificate
+    template: ingress-api.yaml
+    asserts:
+      - equal:
+          path: metadata.annotations["example.test/annotation"]
+          value: value
+      - equal:
+          path: spec
+          value:
+            ingressClassName: nginx
+            tls: [{hosts: [api.example.test], secretName: api-example-tls}]
+            rules:
+              - host: api.example.test
+                http:
+                  paths:
+                    - path: /
+                      pathType: Prefix
+                      backend: {service: {name: RELEASE-NAME-simon-ostendorf-api, port: {name: http}}}
+  - it: falls back to the certificate of the page
+    template: ingress-api.yaml
+    set: {api.ingressTlsSecret: ""}
+    asserts:
+      - equal:
+          path: spec.tls[0].secretName
+          value: example-tls
+  - it: takes the API off the host of the page
+    templates: [httproute.yaml, ingress.yaml]
+    asserts:
+      - equal:
+          path: spec.rules[0].matches[0].path.value
+          value: /
+        template: httproute.yaml
+      - lengthEqual:
+          path: spec.rules
+          count: 1
+      - equal:
+          path: spec.rules[0].http.paths[0].path
+          value: /
+        template: ingress.yaml
+  - it: tells the page where the API is
+    template: deployment.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: STATIC_SERVER_VAR_CV_API_URL, value: "https://api.example.test"}
+  - it: tells the API which page may read it, without the path of the page
+    template: deployment-api.yaml
+    set: {publicUrl: "https://example.test/site/"}
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: SIMON_OSTENDORF_API_PAGE_ORIGIN, value: "https://example.test"}
+  - it: creates no route of its own without a host
+    templates: [httproute-api.yaml, ingress-api.yaml]
+    set: {api.host: ""}
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: creates nothing for the host while the API is off
+    templates: [httproute-api.yaml, ingress-api.yaml]
+    set: {api.enabled: false}
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: names no address and no origin on one host
+    templates: [deployment.yaml, deployment-api.yaml]
+    set: {api.host: ""}
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: STATIC_SERVER_VAR_CV_API_URL, value: ""}
+        template: deployment.yaml
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: {name: SIMON_OSTENDORF_API_PAGE_ORIGIN}
+          any: true
+        template: deployment-api.yaml
+  - it: refuses the host of the page
+    template: ingress-api.yaml
+    set: {api.host: example.test}
+    asserts:
+      - failedTemplate:
+          errorMessage: api.host must differ from the host of the page. Leave it empty to keep the API on that host
+  - it: refuses an API host without the address of the page
+    template: ingress-api.yaml
+    set: {ingressHost: ""}
+    asserts:
+      - failedTemplate:
+          errorMessage: "api.host needs the address of the page: set publicUrl or ingressHost"

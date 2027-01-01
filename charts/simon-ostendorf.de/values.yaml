@@ -67,7 +67,7 @@ operator:
 ingressEnabled: false
 # -- Ingress class name. Empty means the default class of the cluster.
 ingressClassName: ""
-# -- Annotations of the Ingress.
+# -- Annotations of the Ingress, also of the one for `api.host`.
 ingressAnnotations: {}
 # -- Host of the Ingress and the HTTPRoute. Empty means the site has no route.
 ingressHost: ""
@@ -75,7 +75,7 @@ ingressHost: ""
 ingressTlsSecret: ""
 # -- Create an HTTPRoute of the Gateway API when `ingressHost` is set.
 httpRouteEnabled: false
-# -- Parent references of the HTTPRoute, as a list of `{name, namespace, sectionName}`.
+# -- Parent references of the HTTPRoute, also of the one for `api.host`, as a list of `{name, namespace, sectionName}`.
 httpRouteParentRefs: []
 
 # -- Create a NetworkPolicy.
@@ -132,6 +132,10 @@ affinity: {}
 api:
   # -- Enable the CV service and the PDF download.
   enabled: false
+  # -- Host of the API, for example `api.simon-ostendorf.de`. The API then has an Ingress or HTTPRoute of its own and answers at `/v1`, and only the page may call it from a browser. Set `publicUrl` or `ingressHost` too. Without `ingressTlsSecret`, set `publicUrl` with `https://` when a proxy or Gateway ends TLS, because the page calls the API with the scheme of its own address. Empty keeps the API below `/api` on `ingressHost`.
+  host: ""
+  # -- Name of the TLS Secret of the Ingress for `api.host`. Empty means `ingressTlsSecret`, whose certificate must then name this host too.
+  ingressTlsSecret: ""
   # -- HTTPS origin of cvd.
   cvdUrl: ""
   # -- Secret holding the reader credential.
