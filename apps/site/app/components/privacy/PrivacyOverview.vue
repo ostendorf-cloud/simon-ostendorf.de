@@ -13,8 +13,10 @@ const { locale } = useI18n()
       Cookie-Banner. Wenn Sie die Farbdarstellung oder die Sprache umstellen, speichert Ihr Browser diese Wahl
       in seinem lokalen Speicher auf Ihrem Gerät.
       <!-- legal-change: overview-own-address -->
-      Ihr Browser lädt keine Dienste von Drittanbietern und alle Inhalte ausschließlich über die Adresse
-      dieser Website. Wir setzen keine Werbedienste ein.
+      Ihr Browser lädt keine Dienste von Drittanbietern.
+      <!-- legal-change: overview-cv-api-host -->
+      Ihr Browser lädt die Inhalte über die Adresse dieser Website. Anfragen zum Lebenslauf können auch an
+      eine eigene Adresse unseres Servers gehen. Wir setzen keine Werbedienste ein.
       <!-- legal-change: covers-other-sites -->
       Diese Datenschutzerklärung gilt auch für unsere weiteren Websites und Dienste. Ihre Besonderheiten
       stehen im Abschnitt „Weitere Websites und Dienste“.
@@ -92,8 +94,10 @@ const { locale } = useI18n()
       no cookie banner. If you change the color scheme or the language, your browser stores that choice in its
       local storage on your device.
       <!-- legal-change: overview-own-address -->
-      Your browser loads no third-party services and loads everything exclusively from the address of this
-      website. We use no advertising services.
+      Your browser loads no third-party services.
+      <!-- legal-change: overview-cv-api-host -->
+      Your browser loads content from the address of this website. Requests for the CV may also go to a
+      separate address on our server. We use no advertising services.
       <!-- legal-change: covers-other-sites -->
       This privacy policy also covers our other websites and services. Their specifics are in the section
       "Other websites and services".
