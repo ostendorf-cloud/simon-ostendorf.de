@@ -1,5 +1,15 @@
 # Changelog
 
+## [v0.5.0](https://github.com/ostendorf-cloud/simon-ostendorf.de/compare/v0.4.0...v0.5.0) (2027-01-01)
+
+### Features
+
+- serve the CV API on a host of its own ([#32](https://github.com/ostendorf-cloud/simon-ostendorf.de/pull/32))
+
+### Bug Fixes
+
+- **site:** show the consumer dispute resolution notice ([#31](https://github.com/ostendorf-cloud/simon-ostendorf.de/pull/31))
+
 ## [v0.4.0](https://github.com/ostendorf-cloud/simon-ostendorf.de/compare/v0.3.1...v0.4.0) (2026-12-29)
 
 ### Features
