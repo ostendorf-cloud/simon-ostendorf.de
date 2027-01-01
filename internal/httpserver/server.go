@@ -38,14 +38,16 @@ type (
 	Server struct {
 		reader  *cv.Reader
 		levels  bool
+		origin  string
 		log     *slog.Logger
 		current atomic.Pointer[documents]
 		metrics *metrics
 	}
 )
 
-// New loads the reader without waiting for the upstream.
-func New(cfg cv.Config, log *slog.Logger) (*Server, error) {
+// New loads the reader without waiting for the upstream. The API has a host of its own when
+// pageOrigin is set, and only that origin may read it from another host.
+func New(cfg cv.Config, pageOrigin string, log *slog.Logger) (*Server, error) {
 	if !cfg.PDF || !cfg.Contact || cfg.SkillLevels == nil {
 		return nil, fmt.Errorf("missing PDF variant")
 	}
@@ -53,7 +55,7 @@ func New(cfg cv.Config, log *slog.Logger) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Server{reader: reader, levels: *cfg.SkillLevels, log: log, metrics: newMetrics()}, nil
+	return &Server{reader: reader, levels: *cfg.SkillLevels, origin: pageOrigin, log: log, metrics: newMetrics()}, nil
 }
 
 // Refresh publishes both formats together and reports whether it did. A failed round keeps the
@@ -106,9 +108,17 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	start := time.Now()
 	id := requestID(r.Header.Get("X-Request-ID"))
 	w.Header().Set("X-Request-ID", id)
-	path := strings.TrimPrefix(r.URL.Path, "/api/")
-	if path != r.URL.Path {
-		path = "/" + path
+	path := r.URL.Path
+	if s.origin == "" {
+		// An Ingress on the host of the page passes the prefix on.
+		if rest, ok := strings.CutPrefix(path, "/api/"); ok {
+			path = "/" + rest
+		}
+	} else {
+		w.Header().Set("Vary", "Origin")
+		if r.Header.Get("Origin") == s.origin {
+			w.Header().Set("Access-Control-Allow-Origin", s.origin)
+		}
 	}
 	switch path {
 	case "/healthz", "/readyz", "/v1/cv", "/v1/cv.pdf":

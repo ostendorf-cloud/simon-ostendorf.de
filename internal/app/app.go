@@ -22,7 +22,7 @@ func Run(ctx context.Context) error {
 		return err
 	}
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: cfg.Level}))
-	service, err := httpserver.New(cfg.Reader, logger)
+	service, err := httpserver.New(cfg.Reader, cfg.PageOrigin, logger)
 	if err != nil {
 		return err
 	}
