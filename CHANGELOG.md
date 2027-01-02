@@ -1,5 +1,11 @@
 # Changelog
 
+## [v0.5.1](https://github.com/ostendorf-cloud/simon-ostendorf.de/compare/v0.5.0...v0.5.1) (2027-01-02)
+
+### Bug Fixes
+
+- **deps:** name the Cloudflare contract with ui 0.21.0 ([#34](https://github.com/ostendorf-cloud/simon-ostendorf.de/pull/34))
+
 ## [v0.5.0](https://github.com/ostendorf-cloud/simon-ostendorf.de/compare/v0.4.0...v0.5.0) (2027-01-01)
 
 ### Features
