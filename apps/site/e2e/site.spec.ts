@@ -75,6 +75,13 @@ test('the privacy policy of the German page is German and names the sections', a
   await expect(page.locator('main')).not.toContainText('Umami')
 })
 
+test('the privacy policy names the contract with Cloudflare in both languages', async ({ page }) => {
+  await page.goto('/de-DE/privacy')
+  await expect(page.locator('#cloudflare')).toContainText('Vertrag über Auftragsverarbeitung')
+  await page.goto('/en-US/privacy')
+  await expect(page.locator('#cloudflare')).toContainText('data processing agreement')
+})
+
 test('the language switch keeps the page and stores the choice', async ({ page }) => {
   await page.goto('/de-DE/imprint')
   await expect(page.getByRole('main')).toContainText('Streitbeilegungsverfahren')
